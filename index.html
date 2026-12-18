@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="en">
+  <meta charset="utf-8" /><meta
+    name="viewport"
+    content="width=device-width, initial-scale=1"
+  /><title>PassThePlanet</title>
+  <style>
+    body {
+      margin: 0;
+      overflow: hidden;
+      touch-action: none;
+      color: white;
+      font: 700 14px system-ui;
+      user-select: none;
+      text-shadow: 0 2px 5px #12465088;
+    }
+    header,
+    footer,
+    button,
+    #pad {
+      position: absolute;
+    }
+    header {
+      left: 4%;
+      top: 4%;
+      font-size: clamp(20px, 3vw, 32px);
+      letter-spacing: -1.3px;
+    }
+    footer,
+    button,
+    #pad {
+      background: #14364499;
+      border: 1px solid #ffffff66;
+      border-radius: 50px;
+      padding: 13px 20px;
+    }
+    footer {
+      bottom: 5%;
+      left: 50%;
+      transform: translateX(-50%);
+      white-space: nowrap;
+    }
+    button {
+      right: 5%;
+      bottom: 6%;
+      color: white;
+      font: inherit;
+    }
+    #pad,
+    button {
+      display: none;
+    }
+    @media (pointer: coarse), (max-width: 650px) {
+      footer {
+        display: none;
+      }
+      button,
+      #pad {
+        display: grid;
+        place-items: center;
+      }
+      #pad {
+        bottom: 5%;
+        left: 6%;
+        width: 92px;
+        height: 92px;
+        padding: 0;
+      }
+      i {
+        background: white;
+        width: 36px;
+        height: 36px;
+        border-radius: 100%;
+      }
+    }
+  </style>
+  <body>
+    <header>PassThePlanet</header>
+    <footer>
+      WASD　 Move　　 Drag　 Look　　 Shift　 Run　　 Space　 Jump
+    </footer>
+    <div id="pad"><i></i></div>
+    <button>Jump</button>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>
