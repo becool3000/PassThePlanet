@@ -2,6 +2,10 @@
 
 **Take a turn. Add your touch. Pass it on.**
 
+**[Play Now](https://becool3000.github.io/PassThePlanet/)**
+
+GitHub Pages publishes each successful build of the official `main` branch.
+
 ![The starting headland](planet.png)
 
 Explore a shared low-poly planet. Each developer gets a turn to change it. There’s no fixed genre, story or finish line.
@@ -17,6 +21,8 @@ Move with WASD, hold Shift to run, drag to look and press Space to jump. On touc
 Run `npm run build` for a type check and production build in dist. Use `npm run preview` to serve it locally.
 
 ## Join in
+
+One participant at a time holds the [official turn](https://github.com/becool3000/PassThePlanet/issues/1). Work in your fork, playtest, update HANDOFF.md and open a pull request to the official `main`. After the build passes and the maintainer approves and merges, the next turn begins.
 
 Fork under the [MIT license](LICENSE) or submit a pull request. The official rotation is by invitation through GitHub Issues. Read [CONTRIBUTING.md](CONTRIBUTING.md) and the [latest handoff](HANDOFF.md).
 
