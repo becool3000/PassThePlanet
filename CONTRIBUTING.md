@@ -12,4 +12,10 @@ Anyone can propose a contribution. The invitation-based [rotation](https://githu
 
 Inspect workflow changes before approving a first-time contributor’s Actions run. Run approval is separate from PR approval. Check playability, technical stability, redistribution rights, attribution and the required build. Respect the participant’s creative decisions.
 
-After approval and merge, check the Pages deployment and record the next participant in the pinned issue. A failed build leaves the previous deployment live.
+After merge, check the Pages deployment and record the next participant in the pinned issue. A failed build leaves the previous deployment live.
+
+### Sole-maintainer exception
+
+While @becool3000 is the sole maintainer, they may open a PR from a topic branch in the official repository. Once the PR is up to date with main and the required `build` passes, they may bypass review to merge their own PR without a second reviewer.
+
+GitHub grants this bypass to repository administrators based on who merges the PR. Use it only for the maintainer’s own PRs. Every other author needs @becool3000’s approval. Direct pushes, force pushes and deletion of main remain blocked for everyone.
