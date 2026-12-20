@@ -1,0 +1,399 @@
+{
+ "fps": 20,
+ "events": {
+  "intro_0": [
+   {
+    "file": "q000.mp3",
+    "who": null,
+    "mood": "happy",
+    "text": "Good evening. I'm Cirra Vane, high above the cloud city for the Breeze Cup. Lark, Ember and Fern fly for the Wingdians. And, well, a human. Pilots ready.",
+    "sec": 10.22
+   }
+  ],
+  "intro_1": [
+   {
+    "file": "q001.mp3",
+    "who": null,
+    "mood": "happy",
+    "text": "Cirra Vane with you again. This is Gale: fourteen rings and a crosswind that punishes the careless. Our Wingdians know it well. The visitor does not.",
+    "sec": 10.61
+   }
+  ],
+  "intro_2": [
+   {
+    "file": "q002.mp3",
+    "who": null,
+    "mood": "happy",
+    "text": "This is Cirra Vane, and this is Storm, the hardest course in the sky. Sixteen rings, four tight gaps. Wingdians only, I'd have said. Until today.",
+    "sec": 10.06
+   }
+  ],
+  "go": [
+   {
+    "file": "q003.mp3",
+    "who": null,
+    "mood": "happy",
+    "text": "And they're away! Clean start from the Wingdians.",
+    "sec": 3.41
+   },
+   {
+    "file": "q004.mp3",
+    "who": null,
+    "mood": "happy",
+    "text": "Lights out over the city, and we are racing!",
+    "sec": 2.78
+   },
+   {
+    "file": "q005.mp3",
+    "who": null,
+    "mood": "happy",
+    "text": "Off they go. Lark, Ember and Fern, wings wide.",
+    "sec": 4.46
+   }
+  ],
+  "leadWing": [
+   {
+    "file": "q006.mp3",
+    "who": "Lark",
+    "mood": "happy",
+    "text": "Lark takes the lead! That is how it's done.",
+    "sec": 3.34
+   },
+   {
+    "file": "q007.mp3",
+    "who": "Ember",
+    "mood": "happy",
+    "text": "Ember takes the lead! That is how it's done.",
+    "sec": 3.34
+   },
+   {
+    "file": "q008.mp3",
+    "who": "Fern",
+    "mood": "happy",
+    "text": "Fern takes the lead! That is how it's done.",
+    "sec": 3.1
+   },
+   {
+    "file": "q009.mp3",
+    "who": "Lark",
+    "mood": "happy",
+    "text": "Lark back in front, and the city breathes again.",
+    "sec": 3.5
+   },
+   {
+    "file": "q010.mp3",
+    "who": "Ember",
+    "mood": "happy",
+    "text": "Ember back in front, and the city breathes again.",
+    "sec": 3.5
+   },
+   {
+    "file": "q011.mp3",
+    "who": "Fern",
+    "mood": "happy",
+    "text": "Fern back in front, and the city breathes again.",
+    "sec": 3.02
+   },
+   {
+    "file": "q012.mp3",
+    "who": "Lark",
+    "mood": "happy",
+    "text": "There's Lark, right where a Wingdian belongs. At the front.",
+    "sec": 4.78
+   },
+   {
+    "file": "q013.mp3",
+    "who": "Ember",
+    "mood": "happy",
+    "text": "There's Ember, right where a Wingdian belongs. At the front.",
+    "sec": 3.89
+   },
+   {
+    "file": "q014.mp3",
+    "who": "Fern",
+    "mood": "happy",
+    "text": "There's Fern, right where a Wingdian belongs. At the front.",
+    "sec": 4.06
+   }
+  ],
+  "leadHuman": [
+   {
+    "file": "q015.mp3",
+    "who": null,
+    "mood": "worried",
+    "text": "Oh dear. The human has the lead. I don't love this.",
+    "sec": 4.06
+   },
+   {
+    "file": "q016.mp3",
+    "who": null,
+    "mood": "worried",
+    "text": "A ground-walker out in front. Come on, Wingdians, wake up.",
+    "sec": 4.06
+   },
+   {
+    "file": "q017.mp3",
+    "who": null,
+    "mood": "worried",
+    "text": "The visitor leads. Let's not make a habit of this.",
+    "sec": 3.5
+   }
+  ],
+  "attack": [
+   {
+    "file": "q018.mp3",
+    "who": "Lark",
+    "mood": "happy",
+    "text": "Here comes Lark, diving on the outside!",
+    "sec": 3.34
+   },
+   {
+    "file": "q019.mp3",
+    "who": "Ember",
+    "mood": "happy",
+    "text": "Here comes Ember, diving on the outside!",
+    "sec": 4.3
+   },
+   {
+    "file": "q020.mp3",
+    "who": "Fern",
+    "mood": "happy",
+    "text": "Here comes Fern, diving on the outside!",
+    "sec": 3.58
+   },
+   {
+    "file": "q021.mp3",
+    "who": "Lark",
+    "mood": "happy",
+    "text": "Lark has seen the gap. This is the moment.",
+    "sec": 3.26
+   },
+   {
+    "file": "q022.mp3",
+    "who": "Ember",
+    "mood": "happy",
+    "text": "Ember has seen the gap. This is the moment.",
+    "sec": 3.34
+   },
+   {
+    "file": "q023.mp3",
+    "who": "Fern",
+    "mood": "happy",
+    "text": "Fern has seen the gap. This is the moment.",
+    "sec": 3.5
+   },
+   {
+    "file": "q024.mp3",
+    "who": "Lark",
+    "mood": "happy",
+    "text": "Lark winds up the attack. Go on!",
+    "sec": 3.74
+   },
+   {
+    "file": "q025.mp3",
+    "who": "Ember",
+    "mood": "happy",
+    "text": "Ember winds up the attack. Go on!",
+    "sec": 3.17
+   },
+   {
+    "file": "q026.mp3",
+    "who": "Fern",
+    "mood": "happy",
+    "text": "Fern winds up the attack. Go on!",
+    "sec": 3.34
+   }
+  ],
+  "block": [
+   {
+    "file": "q027.mp3",
+    "who": null,
+    "mood": "worried",
+    "text": "The human covers the line. Annoyingly well judged.",
+    "sec": 3.98
+   },
+   {
+    "file": "q028.mp3",
+    "who": null,
+    "mood": "worried",
+    "text": "Blocked. Rather cynical, if you ask me.",
+    "sec": 3.1
+   }
+  ],
+  "shortcut": [
+   {
+    "file": "q029.mp3",
+    "who": null,
+    "mood": "worried",
+    "text": "Straight through the gap. Bold. Very bold.",
+    "sec": 3.34
+   },
+   {
+    "file": "q030.mp3",
+    "who": null,
+    "mood": "worried",
+    "text": "The human threads the shortcut. I'd rather not have seen that.",
+    "sec": 5.33
+   },
+   {
+    "file": "q031.mp3",
+    "who": null,
+    "mood": "worried",
+    "text": "Through the needle. Lucky, I'd call it.",
+    "sec": 2.93
+   }
+  ],
+  "clip": [
+   {
+    "file": "q032.mp3",
+    "who": null,
+    "mood": "happy",
+    "text": "Clipped it! A costly little wobble for the visitor.",
+    "sec": 3.65
+   },
+   {
+    "file": "q033.mp3",
+    "who": null,
+    "mood": "happy",
+    "text": "Ooh, caught the edge. That will slow things down.",
+    "sec": 4.13
+   }
+  ],
+  "fall": [
+   {
+    "file": "q034.mp3",
+    "who": null,
+    "mood": "happy",
+    "text": "Down through the cloud they go. That will hurt the lap.",
+    "sec": 4.16
+   },
+   {
+    "file": "q035.mp3",
+    "who": null,
+    "mood": "happy",
+    "text": "And the human drops into the cloud. Three seconds gone.",
+    "sec": 4.08
+   }
+  ],
+  "chain": [
+   {
+    "file": "q036.mp3",
+    "who": null,
+    "mood": "worried",
+    "text": "Three cores in a row from the human. Uncomfortably tidy.",
+    "sec": 4.24
+   },
+   {
+    "file": "q037.mp3",
+    "who": null,
+    "mood": "worried",
+    "text": "Another clean core. Somebody stop this visitor.",
+    "sec": 4.08
+   }
+  ],
+  "lastRings": [
+   {
+    "file": "q038.mp3",
+    "who": null,
+    "mood": "worried",
+    "text": "Last rings now. Everything still to fly for.",
+    "sec": 4.08
+   },
+   {
+    "file": "q039.mp3",
+    "who": null,
+    "mood": "worried",
+    "text": "Final stretch over the city. Hold your breath.",
+    "sec": 3.04
+   }
+  ],
+  "winWing": [
+   {
+    "file": "q040.mp3",
+    "who": "Lark",
+    "mood": "happy",
+    "text": "Lark wins it! A Wingdian victory over the cloud city!",
+    "sec": 4.24
+   },
+   {
+    "file": "q041.mp3",
+    "who": "Ember",
+    "mood": "happy",
+    "text": "Ember wins it! A Wingdian victory over the cloud city!",
+    "sec": 4.56
+   },
+   {
+    "file": "q042.mp3",
+    "who": "Fern",
+    "mood": "happy",
+    "text": "Fern wins it! A Wingdian victory over the cloud city!",
+    "sec": 3.36
+   },
+   {
+    "file": "q043.mp3",
+    "who": "Lark",
+    "mood": "happy",
+    "text": "And it's Lark! The sky belongs to the Wingdians today.",
+    "sec": 4.08
+   },
+   {
+    "file": "q044.mp3",
+    "who": "Ember",
+    "mood": "happy",
+    "text": "And it's Ember! The sky belongs to the Wingdians today.",
+    "sec": 4.24
+   },
+   {
+    "file": "q045.mp3",
+    "who": "Fern",
+    "mood": "happy",
+    "text": "And it's Fern! The sky belongs to the Wingdians today.",
+    "sec": 3.92
+   },
+   {
+    "file": "q046.mp3",
+    "who": "Lark",
+    "mood": "happy",
+    "text": "Lark takes the flag! Wonderful, simply wonderful.",
+    "sec": 4.56
+   },
+   {
+    "file": "q047.mp3",
+    "who": "Ember",
+    "mood": "happy",
+    "text": "Ember takes the flag! Wonderful, simply wonderful.",
+    "sec": 3.92
+   },
+   {
+    "file": "q048.mp3",
+    "who": "Fern",
+    "mood": "happy",
+    "text": "Fern takes the flag! Wonderful, simply wonderful.",
+    "sec": 4.0
+   }
+  ],
+  "winHuman": [
+   {
+    "file": "q049.mp3",
+    "who": null,
+    "mood": "sad",
+    "text": "The human wins. Well. Congratulations, I suppose.",
+    "sec": 3.92
+   },
+   {
+    "file": "q050.mp3",
+    "who": null,
+    "mood": "sad",
+    "text": "A human on top of the podium. The city goes very quiet.",
+    "sec": 4.16
+   },
+   {
+    "file": "q051.mp3",
+    "who": null,
+    "mood": "sad",
+    "text": "Victory to the visitor. I need a moment.",
+    "sec": 3.6
+   }
+  ]
+ }
+}

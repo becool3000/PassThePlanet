@@ -50,6 +50,19 @@
     button {
       display: none;
     }
+    /* Batch 6: skip button for Flight School, shown only during practice (set by sky.ts on mode change). */
+    button#skip {
+      top: 12%;
+      bottom: auto;
+      right: 3%;
+      min-width: 44px;
+      min-height: 44px;
+      display: none !important;
+    }
+    button#skip.on {
+      display: grid !important;
+      place-items: center;
+    }
     @media (pointer: coarse), (max-width: 650px) {
       footer {
         display: none;
@@ -73,6 +86,114 @@
         border-radius: 100%;
       }
     }
+    #sky {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      text-align: center;
+    }
+    #skyhint {
+      margin-top: calc(4% + clamp(34px, 5vw, 50px));
+      font-size: clamp(13px, 1.6vw, 17px);
+    }
+    #skyline {
+      margin-top: 8px;
+      font-size: clamp(14px, 1.8vw, 20px);
+    }
+    #skybig {
+      position: absolute;
+      top: 38%;
+      width: 100%;
+      font-size: clamp(28px, 5vw, 56px);
+    }
+    /* Batch 7: villager talk bubble, Talk button and Wren's shop panel (shown with .on, set by sky.ts on change). */
+    #skytalk {
+      position: absolute;
+      left: 50%;
+      bottom: 24%;
+      transform: translateX(-50%);
+      max-width: min(86vw, 560px);
+      padding: 10px 16px;
+      border-radius: 14px;
+      background: #fff4ddee;
+      color: #253853;
+      font-size: clamp(14px, 1.8vw, 19px);
+      display: none;
+    }
+    #skytalk.on {
+      display: block;
+    }
+    button#talk {
+      top: auto;
+      bottom: 26%;
+      right: 5%;
+      min-width: 64px;
+      min-height: 44px;
+      display: none !important;
+    }
+    button#talk.on {
+      display: grid !important;
+      place-items: center;
+    }
+    #shop {
+      position: absolute;
+      left: 50%;
+      top: 14%;
+      transform: translateX(-50%);
+      width: min(90vw, 420px);
+      padding: 12px 16px;
+      border-radius: 16px;
+      background: #253853ee;
+      color: #fff4dd;
+      display: none;
+      font-size: clamp(14px, 1.7vw, 17px);
+    }
+    #shop.on {
+      display: block;
+    }
+    #shop p {
+      margin: 6px 0;
+      color: #ffbb38;
+    }
+    #shop button {
+      position: static;
+      display: block !important;
+      width: 100%;
+      min-height: 44px;
+      margin: 6px 0;
+      border-left: 14px solid var(--c, #fff);
+      text-align: left;
+      padding: 0 10px;
+    }
+    #shop button.close {
+      text-align: center;
+      border-left: 0;
+    }
+    #skyspd {
+      position: absolute;
+      left: 4%;
+      bottom: 18%;
+      font-size: clamp(26px, 4vw, 40px);
+      color: #ffb347;
+      pointer-events: none;
+    }
+    #skymap {
+      position: fixed;
+      right: 3%;
+      top: 3%;
+      width: clamp(96px, 14vw, 150px);
+      height: clamp(96px, 14vw, 150px);
+      pointer-events: none;
+      display: none;
+    }
+    #err {
+      position: absolute;
+      inset: 0;
+      display: grid;
+      place-items: center;
+      background: #14364499;
+      font-size: 22px;
+    }
   </style>
   <body>
     <header>PassThePlanet</header>
@@ -81,6 +202,8 @@
     </footer>
     <div id="pad"><i></i></div>
     <button>Jump</button>
+    <button id="skip">Skip practice</button>
+    <button id="talk">Talk</button>
     <script type="module" src="/src/main.ts"></script>
   </body>
 </html>

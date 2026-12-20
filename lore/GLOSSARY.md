@@ -1,0 +1,13 @@
+# Glossary: Open planet lore (PassThePlanet turn)
+
+- **Light**: one of the two first forces. Has no will and makes no choices.
+- **Darkness**: the other first force. Has no will and makes no choices. Not the same as evil.
+- **Jamference**: the creation moment, when Light and Darkness collided and formed the world and its 12 races.
+- **Lean**: a race's typical tilt toward Light or Darkness, like sun or shade. Says nothing about good or evil.
+- **Wingdian**: one of the 12 races, formed in the high air above the peaks, living in the clouds. Racers and gliders. Spelling fixed. Never "Windia".
+- **Guardian**: one of the 12 races. Few and ancient giant stone heads from the stone core. They creep one head-length per in-game day, unseen. Original design, not a copy of the Easter Island statues.
+- **Aletian**: one of the 12 races, a water-dwelling blend of human and sea life, with a sunken homeland. Spelling fixed, not "Atlantean".
+- **Molepeople**: one of the 12 races, formed in the deep earth. Lean toward Darkness.
+- **Humans**: one of the 12 races, formed on the open land by the shore where Light and Darkness touched equally. No lean.
+- **???**: placeholder for the 7 races not yet told, left for other participants.
+- **The Hollow** (working name): creatures left over from the nothing before Jamference. They hide in hollows deep in the planet and despise life. Not one of the 12 races.

@@ -1,0 +1,28 @@
+{
+  "_note": "Approved by leo 2026-12-19. One line per villager, max 14 words. Keys match wingdian/villagers.md and molepeople/villagers.md ids.",
+  "wingdian": {
+    "w0": "Our songs remember Jamference. Light struck these peaks before anywhere else.",
+    "w1": "Thread the stone gaps clean to keep your chain. Clip one and you slow.",
+    "w2": "A walker who wants wings? Take this glider. Hold Space to pedal!",
+    "w3": "Lark's racing today! When I grow up, I'll beat every rival in the sky!",
+    "w4": "I spin cloud thread at dawn, before the sun burns it thin.",
+    "w5": "Light lifts our wings, Darkness brings the storms. Every Wingdian carries both.",
+    "w6": "Candy floss, fresh from the cloud! Racers fly lighter on sugar, they say.",
+    "w7": "Missing the ground? Step into the blue circle and I'll fly you down.",
+    "w8": "Off the air, darling, but between us? The Wingdian win. Always. Mostly.",
+    "shop": "Welcome to the Updraft Stall! Spend your plumes on charms and wing colours."
+  },
+  "molepeople": {
+    "v0": "Rock walls hold if you set them right. Mine haven't cracked in forty years.",
+    "v1": "Glow-moss is the Light that Darkness kept. Tread gently around it.",
+    "v2": "Jamference poured Darkness deep into the earth, and we woke in it. Lucky us.",
+    "v3": "Lamp oil coming through! Don't tell anyone I ran the narrow path.",
+    "v4": "Dig on the beat, sing with the choir. Stone listens to a good song.",
+    "v5": "Drink my beer on the beat to fill your Brew, then Space pours it!",
+    "v6": "Mind your feet on the narrow paths. The dark is deep and patient.",
+    "v7": "The lift goes up to the bright place. Too much sun for my eyes.",
+    "v8": "Dark-born and kind-hearted, that's a Molepeople crew. Now grab a pick!",
+    "v9": "Every cart of rock is ore for Mother Ore's stall. Keep them coming!",
+    "shop": "Ore from the song, tools from my stall. What'll it be, dear?"
+  }
+}
