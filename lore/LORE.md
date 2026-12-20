@@ -1,0 +1,56 @@
+# Lore bible: creation (Open planet turn)
+
+Scope of this turn: creation of the Wingdian, Guardian, Aletian, Molepeople and Humans. The other 7 of the 12 races (shown as ???) are left for later turns.
+
+## The story of Jamference (canon, approved 2026-12-19)
+
+In the beginning there was nothing. There was no ground, no sea and no sky, only Light and Darkness drifting through the empty. Neither one wanted anything, and neither one chose anything.
+
+Then they met.
+
+That meeting was Jamference. Where Light and Darkness collided, the world was born: stone, water, air and the deep places under the earth. From then on nothing could be pure again. Light carried Darkness inside it, and Darkness carried Light. So good and evil came into the world together. Every living thing would carry both, in its nature and in its body, down to the smallest part of its blood.
+
+Wherever Jamference marked the new world, life stirred, and twelve races were born. Each one rose in its own place.
+
+In the high air above the peaks, where Light struck first, the **Wingdian** spread their wings. They made their home in the clouds, and there they still race and glide on the winds where they were born.
+
+In the stone core of the world, where the two forces pressed hardest against each other, a few ancient **Guardians** woke. They rose until their great stone heads broke through the surface, and there they stand still, their bodies buried in the earth beneath them. They remember Jamference and revere it. They keep the peace between the races, as mediators when words will do and as warriors when they won't. No one has ever seen a Guardian move. Yet each day, by the time anyone looks again, it has crept forward the length of its own head.
+
+In the waters, the **Aletians** rose already whole: part human, part creature of the sea, at home in the deep.
+
+In the deep earth, where Darkness settled, the **Molepeople** opened their eyes.
+
+On the open land by the shore, where sky, sea and stone all meet, Light and Darkness touched in equal measure. There the **Humans** stood up. They had no wings, no gills and no claws for digging, and no lean toward either force. Because nothing in them weighed more than anything else, they could become anything: the most restless of the twelve, and the hardest to predict. They looked out from the headland at the bay and wondered what lay beyond it.
+
+And there were others: **???**, **???**, **???**, **???**, **???**, **???** and **???**. Their stories have not yet been told.
+
+But Jamference did not fill everything. Deep in the planet, below even the deepest Molepeople digs, hollows remained where Light and Darkness never reached. In them the old nothing lingered, and from it crept **the Hollow**: things that are neither light nor dark and want only for the world to be empty again. They despise every living thing. The Guardians remember why they keep watch.
+
+Every race leans a little toward Light or toward Darkness, the way one place lies in sun and another in shade. But a lean is not a fate. Good and evil belong to each one alone.
+
+## Settled (2026-12-19, leo)
+1. In the beginning there was nothing. Light and Darkness are forces without will. Their collision, **Jamference**, formed the world.
+2. Good and evil exist because of that mix. No being is pure: every creature carries both, in nature and in body, down to its blood and DNA (yin-yang).
+3. Each race formed in its own place, where Jamference marked the planet.
+4. Races draw on the kinds found in Breath of Fire and Suikoden (winged folk, ancient guardians, burrowing folk, sea folk) but keep original names, looks and stories, since the turn is public under MIT.
+5. Each race has a typical lean toward Light or Darkness (Humans have none); any individual can drift from it.
+6. A lean is only toward Light or Darkness, like sun or shade. Good and evil are each person's choice; no race is good or evil.
+7. The name Jamference is an owner decision: a nod to the jam group the participants belong to (the README states no official affiliation).
+
+## The four races
+- **Wingdian**: formed in the high air above the peaks; they live in the clouds. They love to race and glide.
+- **Guardian**: a few ancient beings who woke in the stone core. Giant stone heads on the surface, their bodies buried below. They revere Jamference and keep the peace as mediators and warriors. Each moves forward one head-length per in-game day, slowly, mostly while no player is watching. (Added 2026-12-20, leo. In-game movement is a later build batch, needs leo's OK.)
+- **Aletian**: a blend of human and sea life from the start (not descended from Humans). They live in water.
+- **Molepeople**: formed in the deep earth. They lean toward Darkness.
+- **Humans**: formed on the open land by the shore (the starting headland), where both forces touched equally. No lean; the most changeable race.
+
+## Other beings
+- **The Hollow** (working name): remnants of the nothing before Jamference, in hollows below the deepest Molepeople digs, away from the stone core. Neither light nor dark; despise all life. Not one of the 12 races. The Guardians keep them down. (Added 2026-12-20, leo.)
+
+## Deferred (outside this turn's creation scope)
+- How the Aletian homeland sank (a later event, not creation).
+- How the four races meet and relate to each other.
+- The other 7 races (???): for other participants.
+
+## Open to change
+Everything in this lore is open for later participants to add to, retell or change, as PassThePlanet intends.

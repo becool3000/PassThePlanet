@@ -307,7 +307,7 @@ try {
   }
   // 5. Villagers and Wren's stall (batch 7): real key presses, no bot. Lines must match the approved lore file.
   {
-    const lore = JSON.parse(readFileSync(process.env.LORE_LINES || "/mnt/project-files/open-planet/lore/villager_lines.json", "utf8")).wingdian;
+    const lore = JSON.parse(readFileSync(process.env.LORE_LINES || "lore/villager_lines.json", "utf8")).wingdian;
     const page = await browser.newPage({ viewport: { width: 1280, height: 720 } });
     const errors = [];
     page.on("pageerror", (e) => errors.push(String(e)));

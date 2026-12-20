@@ -4,6 +4,10 @@ import { CONFIG } from "./config";
 import { createSky, type Player } from "./sky";
 import { createSkyFx } from "./skyfx";
 import { audioState, musicPcm } from "./audio";
+import { MOLE } from "./moleconfig";
+import { createMole } from "./mole";
+import { createGuardians } from "./guardian";
+import { GUARDIAN } from "./guardianconfig";
 const scene = new T.Scene(),
   camera = new T.PerspectiveCamera(57, 1, 0.05, 650);
 const renderer = new T.WebGLRenderer({ antialias: true });
@@ -147,6 +151,9 @@ onpointercancel = onpointerup = (e) => {
 const P: Player = { up, forward, altitude: height(up), velocity: 0 };
 const sky = CONFIG.skyEnabled ? createSky(scene, actor, P) : null;
 const fx = sky ? createSkyFx(scene, camera) : null;
+const mole = MOLE.enabled
+  ? createMole(scene, actor, P, camera, { sun, fill, bg: sky_, fog: scene.fog as T.FogExp2 })
+  : null;
 let time = 0,
   stride = 0,
   acc = 0,
@@ -155,6 +162,19 @@ let time = 0,
 const params = new URLSearchParams(location.search);
 // Logic speed multiplier for tests only (?speed=4).
 const gameSpeed = Math.max(1, Number(params.get("speed")) || 1);
+// Guardians (src/guardian.ts). Test flags: ?gday=N seconds per day, ?gglide=N glide seconds,
+// ?gmutate moves them even when seen (the monitor must catch it), ?noguardians for perf baselines,
+// ?gquarrel=N starts a quarrel N game seconds after load, ?nopeace turns quarrels off.
+const guardians =
+  GUARDIAN.enabled && !params.has("noguardians")
+    ? createGuardians(scene, camera, {
+        dayLength: Number(params.get("gday")) || GUARDIAN.dayLength,
+        glideTime: Number(params.get("gglide")) || GUARDIAN.glideTime,
+        mutate: params.has("gmutate"),
+        quarrelAt: params.has("gquarrel") ? Number(params.get("gquarrel")) || 0 : -1,
+        peace: !params.has("nopeace"),
+      })
+    : null;
 const clock = new T.Clock();
 const key = (s: string) => Number(keys.has(s));
 const move = new T.Vector3(),
@@ -167,17 +187,20 @@ const input = { x: 0, y: 0, beat: false, pedal: 0, skip: false, talk: false, buy
 let speed = 0;
 // @frame-begin
 function step(dt: number) {
-  const b = sky && sky.bot ? sky.bot() : null;
+  const mb = mole && mole.bot ? mole.bot() : null;
+  const sb = !mb && sky && sky.bot ? sky.bot() : null;
+  const b = mb || sb;
+  const under = !!mole && mole.active();
   input.x = b ? b.x : key("KeyD") - key("KeyA") + stick.x;
   input.y = b ? b.y : key("KeyW") - key("KeyS") - stick.y;
   input.beat = b ? b.beat : jump;
-  input.pedal = b ? b.pedal : key("Space") || btnId >= 0 ? 1 : 0;
-  input.skip = b ? b.skip : skipTap || key("Enter") > 0 || key("Escape") > 0;
-  input.talk = b ? b.talk : talkTap || talkKey;
-  input.buy = b ? b.buy : buyKey;
+  input.pedal = sb ? sb.pedal : mb ? 0 : key("Space") || btnId >= 0 ? 1 : 0;
+  input.skip = sb ? sb.skip : mb ? false : skipTap || key("Enter") > 0 || key("Escape") > 0;
+  input.talk = sb ? sb.talk : mb ? false : talkTap || talkKey;
+  input.buy = sb ? sb.buy : mb ? -1 : buyKey;
   skipTap = talkTap = talkKey = false;
   buyKey = -1;
-  if (!sky || sky.walking()) {
+  if (under ? mole.walking() : !sky || sky.walking()) {
     right.crossVectors(forward, up);
     move
       .copy(forward)
@@ -185,15 +208,21 @@ function step(dt: number) {
       .addScaledVector(right, T.MathUtils.clamp(input.x, -1, 1))
       .clampLength(0, 1);
     speed =
-      height(up) < 0 && (!sky || sky.mode === "ground")
+      !under && height(up) < 0 && (!sky || sky.mode === "ground")
         ? 4
         : key("ShiftLeft") || stick.length() > 0.95
           ? 11
           : 5;
     up.addScaledVector(move, (speed * dt) / (R + P.altitude)).normalize();
-    if (sky) sky.clampWalk(up);
+    if (under) mole.clampWalk(up);
+    else if (sky) sky.clampWalk(up);
+    if (guardians && !under && (!sky || sky.mode === "ground")) guardians.collide(up);
     forward.projectOnPlane(up).normalize();
-    const floor = sky ? sky.floor(up) : Math.max(-0.87, height(up));
+    const floor = under
+      ? mole.floor(up)
+      : sky
+        ? sky.floor(up)
+        : Math.max(-0.87, height(up));
     if (jump && P.altitude <= floor + 0.15) P.velocity = 7;
     P.velocity -= 19 * dt;
     P.altitude += P.velocity * dt;
@@ -204,6 +233,11 @@ function step(dt: number) {
     stride += dt * speed * 2;
   } else move.set(0, 0, 0);
   jump = false;
+  if (guardians) guardians.step(dt);
+  if (mole) {
+    mole.step(dt);
+    if (mole.bot) mole.check();
+  }
   if (sky) {
     sky.step(dt, input);
     if (sky.bot) sky.check();
@@ -233,7 +267,10 @@ function frame(dt: number) {
     legs[i].rotation.x = (i ? 1 : -1) * swing;
   if (sky) sky.frame(time, P);
   focus.copy(actor.position).addScaledVector(up, 1.3);
-  if (!sky || !sky.cameraFor(camera, actor.position)) {
+  if (
+    !(mole && mole.cameraFor(camera, actor.position)) &&
+    (!sky || !sky.cameraFor(camera, actor.position))
+  ) {
     camera.position
       .copy(focus)
       .addScaledVector(forward, -6 * Math.cos(pitch))
@@ -248,6 +285,7 @@ function frame(dt: number) {
     camera.lookAt(focus);
   }
   if (sky && fx) fx.update(dt, sky.fx());
+  if (guardians) guardians.frame();
   const phase = (time * Math.PI) / 180 + 0.85;
   sun.position
     .set(48 * Math.cos(phase), 48 * Math.sin(phase), 25)
@@ -261,6 +299,7 @@ function frame(dt: number) {
   sun.intensity = day * 2.2;
   fill.intensity = 0.57 + day;
   sky_.copy(night).lerp(noon, day);
+  if (mole) mole.frame(time, dt);
   renderer.render(scene, camera);
 }
 // @frame-end
@@ -286,14 +325,19 @@ function warmUp() {
   far.lookAt(0, 0, 0);
   if (sky) sky.warmup(true);
   if (fx) fx.warmup(true);
+  if (mole) mole.warmup(true);
+  if (guardians) guardians.warmup(true);
   renderer.compile(scene, far);
   renderer.render(scene, far);
   if (sky) sky.warmup(false);
   if (fx) fx.warmup(false);
+  if (mole) mole.warmup(false);
+  if (guardians) guardians.warmup(false);
 }
 warmUp();
 renderer.setAnimationLoop(loop);
 function release() {
+  if (mole) mole.release();
   keys.clear();
   stick.set(0, 0);
   jump = false;
@@ -303,15 +347,18 @@ function release() {
 document.addEventListener("visibilitychange", () => {
   paused = document.hidden;
   release();
+  if (mole) mole.pause(document.hidden);
   clock.getDelta();
 });
 renderer.domElement.addEventListener("webglcontextlost", (e) => {
   e.preventDefault();
   paused = true;
+  if (mole) mole.pause(true);
   renderer.setAnimationLoop(null);
 });
 renderer.domElement.addEventListener("webglcontextrestored", () => {
   paused = document.hidden;
+  if (mole) mole.pause(document.hidden);
   clock.getDelta();
   warmUp();
   renderer.setAnimationLoop(loop);
@@ -319,6 +366,10 @@ renderer.domElement.addEventListener("webglcontextrestored", () => {
 // Read-only test hooks (see HANDOFF.md).
 (window as unknown as { __game: object }).__game = {
   stats: () => (sky ? sky.stats() : null),
+  mole: () => (mole ? mole.stats() : null),
+  guardians: () => (guardians ? guardians.stats() : null),
+  guardianWatch: (i: number) => guardians && guardians.watch(i),
+  player: () => ({ up: up.toArray(), forward: forward.toArray() }),
   visit: (i: number) => (sky ? sky.visit(i) : null),
   courseReport: () => (sky ? sky.courseReport() : null),
   where: () => (sky ? sky.where() : null),
