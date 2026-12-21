@@ -1,0 +1,267 @@
+body.choosing-form #adventure,
+body.choosing-form #pad,
+body.choosing-form > button,
+body.choosing-form #sky,
+body.choosing-form #mole {
+  visibility: hidden;
+}
+body.mouse-look #form-wheel button {
+  cursor: none;
+}
+#form-wheel {
+  --size: min(85dvh, 94vw, 555px);
+  --accent: #ffeab7;
+  position: fixed;
+  inset: 0;
+  z-index: 15;
+  background: radial-gradient(ellipse at center, #0a2235ad, #07192baa 55%, #040c1ec2);
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  text-shadow: 0 2px 2px #09172977;
+  font-weight: 800;
+  touch-action: none;
+  user-select: none;
+  color: var(--paper);
+  line-height: 1.2;
+}
+#form-wheel[hidden] {
+  display: none;
+}
+#form-wheel button {
+  position: absolute;
+  display: grid;
+  margin: 0;
+  inset: auto;
+  place-items: center;
+  border-radius: 50%;
+  padding: 0;
+  color: inherit;
+  font: inherit;
+  opacity: 1;
+}
+#form-wheel .wheel-exit {
+  right: max(14px, env(safe-area-inset-right));
+  top: max(14px, env(safe-area-inset-top));
+  width: 44px;
+  height: 44px;
+  background: #122b47fb;
+  border: 2px solid #ffebbb;
+  box-shadow: var(--rim);
+}
+.wheel-ring {
+  width: var(--size);
+  height: var(--size);
+  position: relative;
+  margin-bottom: 5dvh;
+  border-radius: 50%;
+  background:
+    radial-gradient(circle closest-side, #142843 46%, #2b5879 46.5%, #0f254000 47%),
+    repeating-conic-gradient(from 22.5deg, #cce9ee5c 0deg 0.6deg, transparent 0.6deg 45deg),
+    radial-gradient(closest-side, #1b3b58b8, #20466aea 88%, #0f2846f0);
+  box-shadow:
+    0 0 0 3px #a5ebffb5,
+    0 0 0 8px #12345269,
+    0 11px 40px #101e3750,
+    inset 0 0 0 6px #142f52;
+  container-type: inline-size;
+}
+@keyframes spread {
+  from {
+    transform: scale(0.9);
+    opacity: 0.2;
+  }
+  to {
+    transform: scale(1);
+    opacity: 1;
+  }
+}
+#form-wheel:not(.still) .wheel-ring {
+  animation: spread 0.16s cubic-bezier(0.1, 0.6, 0.3, 1.35);
+}
+.wheel-pointer {
+  position: absolute;
+  inset: 0;
+  transform: rotate(var(--bearing));
+  border-radius: 50%;
+  background: conic-gradient(from 68deg, #ffffff32, #ffffff2e 44deg, transparent 44deg);
+  pointer-events: none;
+}
+.wheel-pointer::before {
+  content: "";
+  position: absolute;
+  inset: -1%;
+  border-radius: 50%;
+  background: conic-gradient(from 68deg, var(--accent), var(--accent) 44deg, transparent 44deg);
+  mask: radial-gradient(closest-side, transparent 96%, black 96.5%);
+}
+.wheel-pointer::after {
+  content: "";
+  position: absolute;
+  top: 48%;
+  left: 72%;
+  height: 4%;
+  width: 4%;
+  background: var(--accent);
+  transform: rotate(45deg);
+  border-radius: 22%;
+}
+#form-wheel .wheel-ring > button {
+  width: 20%;
+  aspect-ratio: 1;
+  transform: translate(-50%, -50%);
+  border: 2px solid #f4ffff4a;
+  background: radial-gradient(#31718d, #132e4c);
+  box-shadow: 0 3px 0 #0a23399c;
+}
+#form-wheel:not(.still) .wheel-ring > button {
+  transition: transform 0.14s ease-out;
+}
+#form-wheel .wheel-ring > button[aria-selected="true"] {
+  background: radial-gradient(ellipse at 50% 0, #467c91, #1b486a);
+  border: 3px solid var(--accent);
+  box-shadow:
+    0 0 0 2px #0c273f,
+    0 0 20px #ffd57c80;
+  transform: translate(-50%, -50%) scale(1.105);
+  z-index: 1;
+}
+#form-wheel .wheel-ring > button.equipped:before {
+  content: "";
+  position: absolute;
+  left: 3%;
+  bottom: 4%;
+  width: 15%;
+  height: 15%;
+  border-radius: 50%;
+  background: #ffdc7b;
+  border: 2px solid #153049;
+}
+#form-wheel .portrait {
+  width: 95%;
+  filter: drop-shadow(0 4px 0 #0b24444d);
+}
+#form-wheel .locked .portrait {
+  opacity: 0.65;
+  filter: grayscale(0.57);
+}
+#form-wheel .locked[aria-selected="true"] .portrait {
+  opacity: 0.94;
+  filter: grayscale(0.16);
+}
+#form-wheel .wheel-ring button i,
+#form-wheel .wheel-ring button b {
+  display: none;
+  position: absolute;
+  place-items: center;
+  color: #fff0b5;
+  background: #112a43;
+  border: 1px solid #a0cbd7;
+  border-radius: 50%;
+  width: 29%;
+  height: 29%;
+  font-size: clamp(11px, 3.2cqw, 16px);
+}
+#form-wheel .wheel-ring button i {
+  right: 1%;
+  bottom: 1%;
+}
+#form-wheel .wheel-ring button i svg {
+  width: 70%;
+  height: 70%;
+}
+#form-wheel .wheel-ring button.locked i {
+  display: grid;
+}
+#form-wheel[data-device="keys"] .wheel-ring button b {
+  top: -5%;
+  left: 0%;
+  display: grid;
+}
+.wheel-core {
+  width: 44%;
+  height: 44%;
+  position: absolute;
+  left: 28%;
+  top: 28%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  background: radial-gradient(circle at 47% 0%, #275a78, #152d4a 70%);
+  border-radius: 50%;
+  text-align: center;
+  box-shadow:
+    0 0 0 3px var(--accent),
+    0 2px 13px #0619348a;
+}
+.wheel-core span {
+  color: var(--accent);
+  font-size: 5cqw;
+  line-height: 1;
+}
+.wheel-core strong {
+  font-size: 6.5cqw;
+  color: var(--accent);
+}
+.wheel-core small {
+  max-width: 82%;
+  font-size: clamp(11px, 3.45cqw, 18px);
+  text-wrap: balance;
+  line-height: 1.25;
+  margin-top: 1cqw;
+}
+.wheel-tip {
+  position: absolute;
+  top: calc(48% + var(--size) / 2 + 13px);
+  font-size: clamp(12px, 2.18vw, 17px);
+  padding: 7px 17px;
+  border-radius: 28px;
+  background: #13283ff0;
+  max-width: 91%;
+  text-align: center;
+}
+#picker .wheel-key {
+  grid-column: 2;
+  grid-row: 2;
+  width: 36px;
+  height: 36px;
+  border: 2px solid #ffda76;
+  border-radius: 50%;
+  box-shadow: 0 2px 0 #12243b;
+  background: #24526c;
+  font-size: 13px;
+  color: #ffecab;
+}
+#picker .wheel-key svg {
+  width: 25px;
+  height: 25px;
+}
+#picker .wheel-key:hover {
+  background: #35769b;
+}
+@media (max-height: 485px) {
+  #form-wheel {
+    --size: min(81dvh, 94vw);
+  }
+  .wheel-tip {
+    top: auto;
+    bottom: 1dvh;
+    font-size: 12px;
+    padding: 4px 10px;
+  }
+  .wheel-core small {
+    font-size: clamp(10px, 3.65cqw, 15px);
+  }
+}
+@media (max-height: 335px) and (min-width: 485px) {
+  #form-wheel {
+    --size: 88dvh;
+  }
+  .wheel-tip {
+    max-width: 19vw;
+    bottom: 5dvh;
+    left: 1vw;
+    text-align: left;
+  }
+}

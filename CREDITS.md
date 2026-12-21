@@ -14,13 +14,19 @@
 
 **[vendatta77](https://github.com/heavenfort77-cpu)** introduced the world's lore, the Wingdian sky city and Sky Race, the Molepeople cavern and rhythm game, and the Guardians. Claude Code assisted with development. [View the contribution](https://github.com/becool3000/PassThePlanet/pull/4).
 
-### Turn 3 · In progress
+### Turn 3 · Secrets of the Deep
 
-**azzaisme** has started the third turn. Add the turn title, contribution summary and collaborators here before submitting the PR.
+**[Aaron Annuscheit (@azzaisme)](https://github.com/azzaisme)** led Turn 3 and introduced Drip, eight forms, twelve biomes, Queen Nymara’s underwater kingdom, the Planet Journal and the opening cinematic. Development included AI assistance with programming, artwork and automated playtesting.
 
 ## Special thanks
 
 Thanks to the Jamference community for sharing ideas, following the devlogs and helping pass the planet along.
+
+## Turn 3 assets
+
+Drip, the mentors, black gloops, gems, buildings, terrain refinements, animations, icons and visual effects are original procedural artwork for this turn. The glider, Wren’s pendants, wearable keepsakes, digging tools, gem cuts and pickup effects extend the original activities. The wing gates, Choir Stone, carved foot, star charts and sliding temple doors are new models built in code. New synthesised chimes, movement effects, the Choir Stone and Guardian tones use Web Audio. Lamp Square’s backup instrumental is an original arrangement generated in code in `src/digBeat.ts`. Each pickup is an original sound generated from oscillators and filtered noise. The SVG in `public/drop.svg` is the game icon. `src/gem-cuts.webp` is a local rendering of the game's six gem meshes, reproducible with `node checks/render-gems.mjs`. `src/portraits.webp` uses the on-screen models, poses and materials rendered by `node checks/render-portraits.mjs`. The landscapes, local mentors, animal families, flying kites, sea life and original ambient sound loops are also built from code. The portrait script renders `src/animals.webp` for the Journal. The code and new artwork use the project's MIT licence. The sunrise illustrations in `src/sunrise.webp` and `src/sunrise-phone.webp` were generated with OpenAI image generation from the Drip gameplay concept. The in-engine Jamference sequence uses the actual terrain function, Drip rig and original synthesised chords. No additional runtime libraries or recordings were added.
+
+The bundled Nunito Black typeface is copyright 2014 The Nunito Project Authors. [Nunito](https://fonts.google.com/specimen/Nunito) is distributed under the [SIL Open Font License 1.1](public/Nunito-OFL.txt).
 
 ## Turn 2 assets
 

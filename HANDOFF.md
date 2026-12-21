@@ -1,25 +1,120 @@
-# Turn 2 · Open planet: races, a sky city, a cavern and the stone heads
+# Turn 3 · Secrets of the Deep
 
-Completed by [vendatta77](https://github.com/heavenfort77-cpu) in [PR #4](https://github.com/becool3000/PassThePlanet/pull/4). Record the next accepted turn in the pinned issue.
+[Aaron Annuscheit (@azzaisme)](https://github.com/azzaisme) built this turn on the [Turn 2 handoff](https://github.com/becool3000/PassThePlanet/tree/989b7cb). Check the [rotation](https://github.com/becool3000/PassThePlanet/issues/1) before starting another turn. The [public game](https://becool3000.github.io/PassThePlanet/) follows the official main branch. A fork or local build may be ahead of it.
 
-## Open items for Turn 3
+See [development and asset credits](CREDITS.md).
 
-- Guardian positions reset on reload. Wren mentions charms but currently sells only wing colours.
-- Complete the Turn 3 entry in [CREDITS.md](CREDITS.md) when updating this handoff.
-- The [asset credits](CREDITS.md#turn-2-assets) flag the three music tracks for follow-up. The maintainer should confirm redistribution terms with the contributor and record them there.
+## First play
 
-## What to explore
+On the title screen, choose New game. An existing Drip save offers Continue and Replay intro. Neither clears the collection. The opening uses the live actor and a miniature terrain globe. Test Escape, Skip intro, controller A and Start, and the handoff at twelve seconds. The title settings and Journal share volume, reduced motion and graphics preferences. Press the arrows or use the D-pad to navigate and confirm with Enter or A. Use `?play` for direct gameplay tests. Check the portrait illustration by rotating the device.
 
-[Play the current build](https://becool3000.github.io/PassThePlanet/) and check [the pinned rotation](https://github.com/becool3000/PassThePlanet/issues/1). Turns now use forks and reviewed pull requests. Merges publish automatically.
+Start in a fresh profile. Press M or Start for the Planet Journal. The World page has twelve outdoor destinations plus two villages. Pick a name or a dot on the globe. Close the book to follow the arrow. There’s no required first region.
 
-The planet now has a story and three of its peoples. Read [lore/LORE.md](lore/LORE.md) and [lore/GLOSSARY.md](lore/GLOSSARY.md) first: light and darkness collided (the Jamference) and the races were born. Humans, Wingdian, Guardians, Aletians and Molepeople are written; seven races are left open (???), and everything in the lore is open to change by later turns.
+- **Queen Nymara** waits at the water’s edge. Follow the blue gems, accept Ocean’s Blessing, then hold C or B to dive. Find the striped fish, three hoops, moon clam, wreck and abyss. Take all five Royal Pearls to the palace.
+- **Zephyr Quill** waits near the first cloud house after the ride from Kite Highlands. Hold Jump in a rising current, ease off Run and glide onto a pink rooftop. Look for the stars from above. Talk to Wren, try Flight School and race Breeze, Gale and Storm.
+- **Mica** waits in the cavern beyond Copper Bluffs. Learn to slam the cracked ground back on the headland. Cross the plank bridges beneath the train. Try Mother Ore’s stall and the rhythm dig before leaving Lamp Square.
+- **Mossbell** lives in Bramblebell Wood. Hold Action near a golden bud, release on the way up, then try a mushroom bounce. Look above the treetop houses.
+- **Saffra** teaches Cinder Dash beside the caldera. Watch the lava rise and fall. Cross once in Fire, then in another form. Try the steam route.
+- **Skell** gives skating lessons at Mirrorfrost Sound. Hold Action on the water. Try turning early through the arches, then look for the lighthouse.
+- **Orra** shows Drip how to Orbit in Starfall Basin. Catch a little sun and release on the upswing. Try the telescope once you have the four great relics and all four beacons.
 
-- **Wingdian sky city and Sky Race.** Walk to the glowing circle on the headland and a Wingdian carries you up to a cotton-candy city on the clouds. Talk to the villagers (E / Talk), spend plumes at Wren Quill's stall, and race a borrowed pedal glider through three tracks (Breeze, Gale, Storm) with a commentator, a Flight School practice, gap shortcuts and cloud banks. Code: src/sky.ts, src/skyfx.ts, src/audio.ts, src/config.ts.
-- **Molepeople cavern and dig.** A cave mouth on the headland leads to a lantern-lit cavern with rock houses, villagers and Mother Ore's stall, and a note-highway dig game set to "The Old Stone Choir" (Easy/Medium/Hard). Code: src/mole.ts, src/dig.ts, src/moleconfig.ts.
-- **Guardians.** Three giant stone heads, their bodies buried, creep one head-length per in-game day, but only while nobody is looking. Rarely, one rises in plain sight to break up a quarrel between villagers of different races. Code: src/guardian.ts, src/guardianconfig.ts.
+Drip has three hearts. Stomp or roll through black gloops. The first lesson from each mentor is free. Use Tab or LT for the eight-way wheel. Hold, aim and release, or tap and confirm. Arrow keys and the D-pad still select Air, Rock, Water and Base directly. Base changes with the action. Try changing form on the way down from a jump.
 
-All three are box-and-shape prototypes in one style taken from the explorer; final art and sound are left to the next turn or the owner. Every tuning value sits in a CONFIG block with a comment above it.
+There are 821 loose gems and 73 secrets worth 5,000 in total. The four beacon islands share the Far Shores badge, giving eleven regional badges. All 24 lessons and routes together cost 273. Each gem cut has a trail reward. At three quarters of a destination’s loose gems, use **World → Track next gem**. The arrow should stop at the last loose gem in that place. Completing all its secrets as well earns a gold check. **Treasure** retains the combined Far Shores compass. At 250 lifetime value try a return trip to a mentor you’ve learned from or a beacon you’ve lit. At 500 try the Light Bridge above the bay.
 
-Checks (run after `npm run build`): `node checks/static-frame.mjs` (no allocation in per-frame code), `node --experimental-strip-types checks/dig-logic.ts`, `node checks/bot-dig.mjs`, `node checks/bot-guardian.mjs`, `node checks/bot-race.mjs`. The bot runs use a software GPU (counts and correctness, not fps). Physical phones and a real GPU remain unverified.
+The [README](README.md) lists each biome and the controls. [DESIGN.md](DESIGN.md) has the code map. See [the story](lore/LORE.md) and [glossary](lore/GLOSSARY.md) before expanding any of the open peoples.
 
-Possible next turn: give an open race (???) a home, let the Guardians walk the sea floor in Aletian waters, or replace the boxes with real art.
+### Take the long way around
+
+1. Follow the buoys to the four beacon islands. Try the teacup climb, the musical pedals, the sprint through the wind gates and the two clock faces. Leave in the middle of each and come back. Some challenges reset a single attempt. Earned rewards should stay earned.
+2. Pick a direction between two main trails. Look for a second line of blue gems. Each of the twelve biomes has its own puzzle off the main road. Try the submerged whale bones in Aletian Waters and the little ship at Whistler’s Rest. The local field notes give clues.
+3. Choose Kite Highlands in the Journal, then **Nearest pennant** in its field notes. Approach the red pennant from the side and watch the wind rise. With a missing heart, look for a heart over a ripe berry bush at The Long Picnic. Collect it, take damage again and check that the same bush waits 33 seconds before it can heal you again. The heart and musical notes should stay visible with Light graphics. Reduce Motion should keep them still.
+4. Look for a gem in a huge flower. Invite a friend for free on **Treasure → Wild friends**. Try switching animals or leaving one at home. Meet the family at all three flowers for a gold star.
+5. With 250 gems in the wallet and at least one sighting, look at that biome on **World**. Cancel a pass purchase, then confirm it. Fly from a discovered flower. Lean left and right, brake with Action and boost with Run. Follow a pink flower or gold star down with C or B. Jump from the kite to carry speed. Ride again and stay aboard to return to where you started. The same pass works for all three flowers.
+6. Try a companion and a flight with reduced motion. Open the Journal during a ride, release the stick, close with B and check that Drip is still aboard. Return home from a second flight and check that the kite and sign disappear.
+
+### Revisit the old routes
+
+1. On **World**, try the village game guides. Wren and Mother Ore keep the original inventories and currencies. Finish a race and a full dig, then wear the wing pins and glow lantern from **Treasure**. Reload with a prior Turn 2 time or dig depth and check both awards.
+2. At the dig face, look for Drip and the lead digger on opposite sides of the tracks. Try the two hit circles on a small phone, then rotate it. Play through carts, waiters and Brew. Each practice stage and the scored song should start with a fresh score and clear the previous hit message. In the races, cross the final ring with a boost and check the result remains readable.
+3. Listen to each gem on **Treasure**. Sprint through a trail of the same colour to hear the rising strikes. Check reduced motion and mute.
+4. Learn Tremor from Mica. Follow the Guardian guides from **World**. Send a Rock pulse near each head. Their memories and the three-note reply are on **Stories**. The Guardian band is in **Treasure**. These memories are separate from the 894 finds.
+
+### Check the three seals
+
+Open **World → The three seals** early or examine the closed temple door on the trench floor. Choose a seal for directions. Visit the Wingdian flags, Molepeople drum and underwater current in any order. The [README](README.md) describes each solution. Try three specific interruptions.
+
+1. Touch down after the second winged ring. Check that the run resets and shows a route back to the flags. The blue return circle stays clear of the course.
+2. Stand on the Choir Stone with sound muted. Send a Tremor. Jump at the cue, then Ground Pound into the lit part of the bar. Miss twice to widen it. Pause in the Journal and come back. The beat clock should have stopped and prior notes should still be lit.
+3. Claim one reward and reload. A seal lights when you take the associated treasure. Earlier finds and seals from existing saves count. At the door, all three lights open the entrance.
+
+Try marking the giant footprint by the first Guardian too. Keep the mark in view and check that nothing moves, then let the whole flag leave the frame for a second. Go back to see what landed.
+
+### Check the return routes
+
+- Start at the first gold hoop in the shallows and look east for the striped coral. Swim slowly against it, then Tidal Dash. Release the stick and hold Jump to reach the skylight. Steer toward the flag. In Base, the Water and Air forms should take turns during one held jump. Also try launching straight from the water beside the shelf.
+- Examine the north rim star chart to track a missing light. Watch the chart fill in any order. In a separate save, wake the underwater statue before visiting the sky city. Follow its eyes and take the chest from the carved foot. Both mysteries should be solvable.
+- Break a pot and a crate on the eastern route. Return after a reload. Each vessel follows one gem, so the vessel and the gem should both be gone. Try this again with reduced motion.
+- Walk away from a Guardian, turn the camera and let it move. Hide the tab and reload. Its most recent ground position should return. In a test profile, an invalid entry in `planet.guardians.v1` should restore the starting position for that head alone.
+
+## Reproduce the checks
+
+Use Node.js 24. Install with `npm ci`. Use `npm run dev` to play, `npm run build` to type-check and build, then `npm run preview` for the production bundle. Keep Vite asset URLs relative so a project page serves correctly.
+
+Run these from the repository root. The fixed-step and geometry checks use the development dependencies only.
+
+```sh
+node checks/static-frame.mjs
+node --experimental-strip-types checks/dig-logic.ts
+node --experimental-strip-types checks/dig-beat.mjs
+node checks/field-games.mjs
+node checks/cove.mjs
+node checks/guardian-paths.mjs
+node checks/motion.mjs
+node checks/poses.mjs
+node checks/elements.mjs
+node checks/chase.mjs
+node checks/terrain.mjs
+node checks/habitats.mjs
+node checks/footing.mjs
+node checks/outcrops.mjs
+node checks/sea-life.mjs
+node checks/wildlife.mjs
+node checks/flights.mjs
+node checks/field-records.mjs
+node checks/field-audio.mjs
+node checks/progress.mjs
+node checks/gloops.mjs
+node checks/chimes.mjs
+```
+
+The browser checks expect an external Playwright installation and its Chromium browser. A temporary installation keeps the project's dependencies unchanged. For example, on a POSIX shell with the required browser system libraries installed, run the following.
+
+```sh
+tools_dir="$(mktemp -d)"
+npm install --prefix "$tools_dir" playwright
+"$tools_dir/node_modules/.bin/playwright" install chromium
+export NODE_PATH="$tools_dir/node_modules"
+node checks/opening.mjs
+node checks/input.mjs
+node checks/bot-drip.mjs
+node checks/bot-guardian.mjs
+node checks/bot-dig.mjs
+node checks/bot-race.mjs
+```
+
+Run the browser suites one at a time and leave the production build in place until they exit. A software GPU can take a long time to run the races. These five accept `CHROMIUM_PATH` for a local browser. `checks/preview.mjs` starts and closes Vite for the production suites. Set `PTP_DIST` if you built to a custom directory. The race comparisons fly each path in its own page and sample the pedal after one second on the race clock. This keeps the first bend out of the spin-up measurement. `checks/input.mjs` uses the production build. `checks/bot-drip.mjs` starts a private Vite server with a fixed clock, exercises all six orders of meeting Nymara, Zephyr and Mica and plays a fresh save through to completion. Pass `--expedition --trace` to run just the full route with a detailed log. The driver in `checks/expedition.mjs` and `checks/tour.mjs` uses stick and button input. It reads positions for steering and never awards itself gems.
+
+### Optional one-file playtest
+
+After `npm run build`, run `node tools/standalone.mjs` to create `dist/Play-Drip.html`. Run `node checks/standalone.mjs` with the same Playwright setup to verify that the export boots offline, responds to input and survives a reload. Each command also accepts an explicit HTML output or test path. This export includes the existing recorded music and the licenses for the bundled code. Keep it for local playtesting pending the rights check below. Leave it out of the Pages build.
+
+Use a WebGL 2 browser. If the browser blocks opening local files, serve the directory on localhost. The browser treats file URLs and localhost as separate places to store progress. Export a backup before switching between them.
+
+## Carry forward
+
+- Verify on physical phones, controllers and GPUs. Emulated touch, a scripted standard gamepad and software WebGL check behaviour only. A browser may require a click to reconnect mouse capture or enable sound.
+- Progress is per browser and origin. With storage blocked the game stays playable in memory. Save an adventure from Journal → Settings before closing the tab. Try combining a backup in another profile. Confirm the new gem balance and check that the local control settings, race and dig records are unchanged.
+- Wren’s four wing sets include matching gem charms. Check that an earlier purchase still grants both, that equipping is free and that buying another set costs plumes. Keep approved dialogue in sync with `lore/villager_lines.json`.
+- [The three Turn 2 tracks](CREDITS.md#turn-2-assets) still need confirmation of public redistribution rights from the original contributor. No new recorded music is included in this turn.
+- Keep the fork and review workflow in [CONTRIBUTING.md](CONTRIBUTING.md). Only a successful official main push publishes to Pages.

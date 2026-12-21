@@ -1,0 +1,435 @@
+@font-face {
+  font-family: Planet;
+  src: url("./nunito.ttf") format("truetype");
+  font-weight: 900;
+  font-display: swap;
+}
+body.opening > :not(#title):not(canvas),
+body.opening #skymap {
+  visibility: hidden !important;
+}
+#title {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  background: #102f47;
+  font:
+    900 min(3.55vw, 6.25vh) Planet,
+    system-ui,
+    sans-serif;
+  --stroke: #092644;
+}
+#title .painting {
+  position: absolute;
+  inset: 0;
+  background: center/100% 100% no-repeat url("./sunrise.webp");
+}
+#title i {
+  position: absolute;
+  left: 56.6%;
+  top: 32.5%;
+  color: white;
+  font-style: normal;
+  animation: twinkle 2.6s infinite;
+  text-shadow: 0 0 0.4em #ffdd90;
+}
+#title i:nth-child(2) {
+  left: 36%;
+  top: 37%;
+  animation-delay: -1.4s;
+}
+#title i:nth-child(3) {
+  left: 92%;
+  top: 76%;
+  animation-delay: -0.8s;
+}
+@keyframes twinkle {
+  0%,
+  65%,
+  100% {
+    transform: translate(-50%, -50%) scale(0) rotate(0);
+  }
+  80% {
+    transform: translate(-50%, -50%) scale(1.14) rotate(90deg);
+  }
+}
+#title nav {
+  position: absolute;
+  left: 28%;
+  top: 74%;
+  transform: translate(-50%, -50%);
+  display: grid;
+  justify-items: center;
+  gap: 0.25em;
+}
+#title button {
+  display: block;
+  position: relative;
+  inset: auto;
+  white-space: nowrap;
+  transform: none;
+  color: #fff6de;
+  background: none;
+  outline: none;
+  box-shadow: none;
+  border: 0.075em solid transparent;
+  font: inherit;
+  line-height: 1.08;
+  width: max-content;
+  min-width: 7.5em;
+  height: auto;
+  padding: 0.17em 0.67em 0.2em;
+  border-radius: 2em;
+  letter-spacing: -0.035em;
+  -webkit-text-stroke: 0.16em var(--stroke);
+  paint-order: stroke fill;
+  text-shadow:
+    0 0.11em var(--stroke),
+    0 0.15em 0.13em #00143299;
+}
+#title nav button.chosen {
+  color: var(--stroke);
+  background: linear-gradient(#fff193, #ffd343 48%, #ffb508 55%, #ffcc24);
+  border-color: var(--stroke);
+  box-shadow:
+    inset 0 0.065em 0.025em #fffde5,
+    inset 0 -0.09em #ee8a09,
+    0 0.12em var(--stroke),
+    0 0.22em 0.18em #0d223674;
+  -webkit-text-stroke: 0.07em #fff5cc;
+  text-shadow: none;
+}
+#title nav .chosen:before {
+  content: "";
+  display: inline-block;
+  border: 0.28em solid transparent;
+  border-right: 0;
+  border-left: 0.41em solid var(--stroke);
+  margin-right: 0.29em;
+}
+#title button:active {
+  scale: 0.96;
+}
+#title.options:before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: #071d3da8;
+  z-index: 1;
+}
+#title.options nav {
+  top: 50%;
+  left: 50%;
+  z-index: 2;
+  background: #112e4ded;
+  border: 4px solid #ffdf87;
+  border-radius: 1em;
+  padding: 0.7em;
+  font-size: 0.78em;
+  gap: 0.48em;
+}
+#title.story {
+  background: linear-gradient(#0c0d26 0 5%, transparent 5% 84%, #050e26a6 95%, #0c0d26 95%);
+  pointer-events: auto;
+}
+#title.story p {
+  position: absolute;
+  bottom: 8%;
+  margin: 0;
+  width: 96%;
+  left: 2%;
+  font-size: 0.64em;
+  text-align: center;
+  line-height: 1.21;
+  text-shadow: 0 2px 6px #081c42;
+  -webkit-text-stroke: 0.14em var(--stroke);
+  paint-order: stroke fill;
+}
+#title.story button {
+  position: absolute;
+  right: 3%;
+  top: 7%;
+  background: #0b2346ac;
+  border: 2px solid #fff4da;
+  font-size: max(0.39em, 14px);
+  min-height: 36px;
+  padding: 0.36em 0.88em;
+  cursor: pointer;
+}
+#title.still i {
+  display: none;
+}
+@media (min-aspect-ratio: 2/1) {
+  #title .painting {
+    background-size: auto 100%;
+    mask-image: linear-gradient(
+      90deg,
+      transparent calc(50% - 89vh),
+      black calc(50% - 81vh) calc(50% + 81vh),
+      transparent calc(50% + 89vh)
+    );
+  }
+  #title nav {
+    left: calc(50% - 39vh);
+  }
+  #title i {
+    display: none;
+  }
+}
+@media (max-aspect-ratio: 6/5) {
+  #title {
+    background: linear-gradient(#255f6b, #113352 88%);
+    font-size: min(7.4vw, 5vh);
+  }
+  #title .painting {
+    background-position: center top;
+    background-size: 100% auto;
+    mask-image: linear-gradient(black 47vw, transparent 56.25vw);
+  }
+  #title nav {
+    left: 50%;
+    top: calc(50% + 21vw);
+  }
+  #title i {
+    display: none;
+  }
+  #title.story p {
+    font-size: max(0.62em, 17px);
+  }
+}
+@media (max-aspect-ratio: 4/5) {
+  #title {
+    background: #032d30;
+    font-size: min(7.8vw, 4.7vh);
+  }
+  #title .painting {
+    background-image: url("./sunrise-phone.webp");
+    background-size: 100% auto;
+    mask-image: linear-gradient(black 185vw, transparent 216vw);
+  }
+  #title nav {
+    top: 80%;
+  }
+}
+@media (min-aspect-ratio: 1/2) and (max-aspect-ratio: 4/5) {
+  #title .painting {
+    background-size: auto 100%;
+    background-position: 50% 50%;
+    mask-image: linear-gradient(
+      90deg,
+      transparent calc(50% - 23.1vh),
+      black calc(50% - 19vh) calc(50% + 19vh),
+      transparent calc(50% + 23.1vh)
+    );
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  #title i {
+    display: none;
+  }
+}
+#title nav button {
+  touch-action: manipulation;
+}
+#adventure,
+#form-wheel,
+#journal h2,
+#journal h3,
+#journal button {
+  font-family: Planet, system-ui, sans-serif;
+}
+#adventure .wallet {
+  background: #0c2542;
+  border-color: #fff0c4;
+  font-size: 20px;
+}
+#adventure #region,
+#adventure #hints {
+  background: none;
+  border: 0;
+  box-shadow: none;
+  paint-order: stroke fill;
+  -webkit-text-stroke: 0.24em #0b2444;
+  text-shadow: 0 0.15em 0.14em #001e45aa;
+}
+#adventure #region .icon,
+#adventure .book span {
+  display: none;
+}
+#adventure #region {
+  top: 34px;
+  font-size: clamp(14px, 1.65vw, 26px);
+  padding: 2px;
+  line-height: 1.12;
+}
+#bearing {
+  overflow: visible;
+  width: clamp(112px, 21vw, 330px);
+  height: 33px;
+  position: absolute;
+  left: 50%;
+  bottom: 85%;
+  transform: translateX(-50%);
+  filter: drop-shadow(0 2px 2px #023b6966);
+}
+#adventure .book {
+  background: none;
+  border: 0;
+  box-shadow: none;
+  padding: 0;
+  filter: drop-shadow(0 3px 2px #0d264980);
+}
+#adventure .book:hover {
+  transform: rotate(-6deg);
+}
+#adventure .book .icon {
+  height: clamp(40px, 5.7vw, 76px);
+  width: auto;
+  transform: rotate(-5deg);
+}
+#adventure .book b {
+  margin: 0;
+}
+#adventure #hints {
+  left: auto;
+  right: 2%;
+  bottom: 4%;
+  transform: none;
+  padding: 0;
+  font-size: clamp(15px, 1.6vw, 24px);
+  gap: 1em;
+}
+#adventure #hints kbd,
+#adventure .book kbd {
+  background: #fffae8;
+  color: #0d2844;
+  border: 2px solid #0a2647;
+  border-radius: 30px;
+  min-width: 1.6em;
+  height: 1.6em;
+  box-sizing: border-box;
+  box-shadow: 0 2px #0a2445;
+  font:
+    900 0.96em Planet,
+    sans-serif;
+  -webkit-text-stroke: 0;
+  text-shadow: none;
+  padding: 0 0.34em;
+  display: inline-grid;
+  place-items: center;
+}
+#adventure #hints:not(.special) span:first-child,
+#adventure #hints:not(.special) span:nth-child(n + 4) {
+  display: none;
+}
+#adventure #picker {
+  display: block;
+  width: clamp(57px, 8vw, 108px);
+  height: auto;
+  aspect-ratio: 1;
+}
+#adventure #picker::before,
+#adventure #picker .pick,
+#adventure #picker small {
+  display: none;
+}
+#adventure #picker .wheel-key {
+  display: grid;
+  place-items: center;
+  position: relative;
+  inset: auto;
+  width: 100%;
+  height: 100%;
+  padding: 0;
+  background: radial-gradient(#2783a3, #092748 70%);
+  border: 4px solid #ffc339;
+  box-shadow:
+    inset 0 0 0 2px #ffedaa,
+    0 0 0 3px #112551,
+    0 4px 3px #091e4099;
+}
+#adventure #picker .wheel-key .portrait {
+  position: absolute;
+  inset: 4%;
+  width: 92%;
+  height: 92%;
+  pointer-events: none;
+}
+#picker .wheel-key b {
+  position: absolute;
+  bottom: 0;
+  right: -14%;
+  font:
+    900 clamp(12px, 1.5vw, 20px) Planet,
+    sans-serif;
+  background: #fff6d8;
+  color: #102440;
+  border: 3px solid #102440;
+  padding: 0 0.32em;
+  border-radius: 12px;
+  pointer-events: none;
+}
+#picker .wheel-key:hover {
+  scale: 1.06;
+}
+@media (max-width: 600px) {
+  #adventure #region {
+    top: 28px;
+    max-width: 40vw;
+    font-size: 13px;
+  }
+  #adventure .wallet {
+    font-size: 15px;
+  }
+  #bearing {
+    height: 25px;
+  }
+}
+@media (max-height: 500px) {
+  #adventure #region {
+    top: 24px;
+    font-size: 14px;
+  }
+  #bearing {
+    height: 24px;
+  }
+}
+
+#adventure #lookTip {
+  top: clamp(88px, 8vw, 108px);
+  font:
+    700 13px/1.4 system-ui,
+    sans-serif;
+}
+@media (min-width: 761px) {
+  #adventure #notice {
+    top: clamp(94px, 8vw, 110px);
+  }
+}
+@media (max-height: 500px) {
+  #adventure #notice {
+    top: 58px;
+  }
+}
+@media (max-width: 970px) {
+  #adventure #hints.special {
+    font-size: 13px;
+    gap: 0.66em;
+  }
+}
+@media (min-width: 761px) and (pointer: fine) {
+  #adventure #hp svg {
+    height: clamp(40px, 5vw, 60px);
+    width: clamp(40px, 5vw, 60px);
+  }
+  #adventure .wallet {
+    height: clamp(31px, 3.5vw, 46px);
+    font-size: clamp(20px, 2.1vw, 29px);
+    padding-left: 1.41em;
+  }
+  #adventure .wallet .cut {
+    height: 2.1em;
+    width: 2.1em;
+    left: -0.78em;
+  }
+}

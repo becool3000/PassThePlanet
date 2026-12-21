@@ -1,6 +1,10 @@
 // Sky audio: one-shot tones, a 4-stem music loop and a wind loop, all rendered once offline after the first input.
 // The music is leo's Tiny Throttle race loop (drums, bass, pad, lead stems), rendered the same way; no narrator voice.
 import { CONFIG } from "./config";
+import { undertow } from "./undertow";
+import type { Climate } from "./climate";
+import { fieldSound } from "./soundscape";
+import { gemTone, shimmerDelay } from "./chime";
 
 const S = CONFIG.sound,
   M = CONFIG.music;
@@ -12,6 +16,7 @@ const SONGS = [CONFIG.music.citySong, CONFIG.music.raceSong];
 const songEl: HTMLAudioElement[] = [],
   songGain: GainNode[] = [],
   songTries: number[] = [];
+let landscape: ReturnType<typeof fieldSound> | null = null;
 let songFailed = false,
   track = 0,
   songQ = -1;
@@ -21,6 +26,8 @@ let ctx: AudioContext | null = null,
   musicBus: GainNode | null = null,
   voiceGain: GainNode | null = null,
   bed: GainNode | null = null,
+  deepGain: GainNode | null = null,
+  deepLast = 0,
   windGain: GainNode | null = null,
   windSrc: AudioBufferSourceNode | null = null,
   ready = false,
@@ -198,6 +205,8 @@ async function build() {
   windSrc.loop = true;
   windSrc.connect(windGain);
   windSrc.start(t0);
+  deepGain=undertow(ctx,master);
+  landscape = fieldSound(ctx, master);
   // Songs: one media element per track, streamed, routed through a gain so iOS volume works.
   for (let i = 0; i < SONGS.length; i++) {
     const el = new Audio();
@@ -279,7 +288,8 @@ export function unlockAudio() {
   try {
     ctx = new AudioContext();
     master = ctx.createGain();
-    master.gain.value = S.volume;
+    master.gain.value = S.volume*level;
+    makeDripSounds(ctx);
     const comp = ctx.createDynamicsCompressor();
     master.connect(comp).connect(ctx.destination);
     musicBus = ctx.createGain();
@@ -291,6 +301,23 @@ export function unlockAudio() {
   } catch {
     ctx = null;
   }
+}
+
+// Keep the first input responsive even on a 96 kHz device. Synthesize
+// once when the planet loads and leave the AudioContext to a user gesture.
+const chimeRate=48000;
+const flashes=shimmerDelay.map((_,i)=>"cut"+i);
+const glints=Array.from({length:8},(_,i)=>"coin"+i);
+const chimes=new Map<string,Float32Array>();
+export function prepareChimes() {
+  if(chimes.size || bufs.cut0)return;
+  flashes.forEach((name,i)=>chimes.set(name,gemTone(chimeRate,"cut",i)));
+  glints.forEach((name,i)=>chimes.set(name,gemTone(chimeRate,"strike",i)));
+}
+
+export function playGem(tier:number,chain=0) {
+  play(glints[chain]);
+  play(flashes[tier]);
 }
 
 export function play(name: string) {
@@ -430,6 +457,18 @@ function stemMusic(on: boolean, intensity: number, urgency: number, now: number)
   for (let k = 0; k < stemSrc.length; k++)
     stemSrc[k].playbackRate.setTargetAtTime(rate, now, 1.2);
 }
+export function outsideSound(place: Climate | null, day = 1, depth = 0) {
+  landscape?.update(place, day, depth);
+}
+// Based on the lens depth. The transition follows the picture when Drip
+// looks back at the beach or swims out of the reef.
+export function seaLevel(depth:number) {
+  if(!ctx || !deepGain)return;
+  const next=Math.round(20*Math.min(1,depth/1.6)*(.49+.51*Math.min(1,depth/23)));
+  if(deepLast===next)return;
+  deepLast=next;
+  deepGain.gain.setTargetAtTime(next/20,ctx.currentTime,depth?.34:.11);
+}
 // Wind rush level (0-1): louder and higher with speed. Writes only when the rounded value changes.
 export function windLevel(level: number) {
   if (!ready || !ctx || !windGain || !windSrc) return;
@@ -472,6 +511,9 @@ export function audioState() {
     stems: stemSrc.length,
     bed: bedOn,
     windLast,
+    sea: deepLast,
+    surroundings: landscape?.state(),
+    volume: level,
     voiceLoaded,
     said,
     lastEvent,
@@ -499,4 +541,136 @@ export function musicPcm(lv: number[]) {
   for (let i = 0; i < u8.length; i += 8192)
     b += String.fromCharCode.apply(null, Array.from(u8.subarray(i, i + 8192)));
   return { sr: d.sampleRate, b64: btoa(b) };
+}
+
+let level=1;
+export function volume(v:number) {
+  level=v;
+  if(master&&ctx)master.gain.setTargetAtTime(S.volume*level,ctx.currentTime,0.03);
+}
+
+// Short original one-shots synthesised once on first interaction.
+function makeDripSounds(c:AudioContext) {
+  function note(name:string,hz:number,slide:number,duration:number,gain:number,noise=0,delay=0) {
+    const b=c.createBuffer(1,Math.ceil((duration+delay)*c.sampleRate),c.sampleRate);
+    const d=b.getChannelData(0);
+    for(let i=0;i<d.length;i++) {
+      const t=i/c.sampleRate-delay;
+      if(t<=0) continue;
+      const k=t/duration;
+      const a=6.2831853*t*(hz+0.5*slide*k);
+      const env=Math.min(1,t*200)*Math.exp(-k*5.5)*(1-k);
+      d[i]=gain*env*(Math.sin(a)+0.24*Math.sin(2.01*a)+noise*(Math.random()*2-1));
+    }
+    bufs[name]=b;
+  }
+  // Lamp Square's practice rhythm shares the dig chart's downbeat.
+  note("wood",680,-218,.131,.218,.26);
+  note("tap",1230,-161,.099,.134,.27);
+  note("choirLow",293.66,1.4,1.13,.38,.022,.058);
+  note("choirMid",369.99,.5,1.03,.36,.022,.058);
+  note("choirHigh",440,.5,1.05,.355,.022,.058);
+  note("hop",245,600,0.22,0.27);
+  // The three stone answers stack into one D major chord at the last head.
+  note("ridge",146.83,.3,1.64,.27,.002,.25);
+  note("kettle",185,-.45,1.48,.235,.002,.32);
+  note("bells",220,.9,1.59,.24,.005,.395);
+  note("spring",240,1280,0.36,0.34);
+  // A soft toe tap precedes a much lower body sound. The quiet pitched
+  // return follows the same recovery as the spring in Motion.finish.
+  function contact(name: string, heavy: boolean) {
+    const b=c.createBuffer(1,Math.ceil(c.sampleRate*0.39),c.sampleRate);
+    const d=b.getChannelData(0);
+    let noise=0;
+    for(let i=0;i<d.length;i++) {
+      const t=i/c.sampleRate;
+      noise=0.82*noise+0.18*(Math.random()*2-1);
+      const toe=Math.min(1,800*t)*Math.exp(-t*79) * (0.145*Math.sin(2*Math.PI*373*t)+0.51*noise);
+      const u=Math.max(0,t-0.018), v=Math.max(0,t-0.104);
+      const pitch=2*Math.PI*((heavy?72:115)*u+(heavy?2.9:2.1)*(1-Math.exp(-u*43)));
+      const hit=Math.min(1,74*u)*Math.exp(-u*(heavy?15:24))*(heavy?0.71:0.385);
+      const body=hit*(Math.sin(pitch)+0.157*Math.sin(2.026*pitch)+0.31*noise);
+      const bounce=(heavy?0.122:0.082)*Math.min(1,45*v)*Math.exp(-19*v)
+        *Math.sin(2*Math.PI*v*((heavy?148:192)+330*v));
+      d[i]=(toe+body+bounce)*Math.min(1,(0.39-t)*90);
+    }
+    bufs[name]=b;
+  }
+  contact("thump",true);
+  contact("land",false);
+  note("scuff",83,-24,0.19,0.09,1.36);
+  note("step1",134,-49,0.085,0.1,0.29);
+  note("step2",162,-75,0.1,0.087,0.37);
+  note("stone1",104,-36,.13,.18,.58);
+  note("stone2",136,-37,.14,.17,.49);
+  note("drop1",248,392,.137,.099,.09);
+  note("drop2",295,335,.144,.086,.14);
+  note("wisp1",531,93,.15,.028,.46);
+  note("wisp2",439,96,.16,.03,.53);
+  note("jet",149,466,.42,.17,.7);
+  note("flit",493,975,.31,.104,.51);
+  note("rumble",101,-65,.78,.39,.46);
+  note("spout",278,1369,.64,.28,.38);
+  note("drain",482,394,.28,.21,.19);
+  note("dunk",381,-302,.55,.28,.17);
+  note("whoosh",144,-90,0.29,0.087,1.23);
+  note("splash",260,-215,0.42,0.18,0.96);
+  note("splat",239,-190,0.35,0.4,0.23);
+  note("ouch",330,-270,0.43,0.43,0.03);
+  note("change",523,562,0.32,0.18);
+  note("sprout",329,722,.49,.16,.095);
+  note("frost",2184,-1541,.46,.086,.27);
+  note("blaze",113,-63,.367,.225,1.17);
+  note("stardust",988,497,1.06,.121,.025,.063);
+  note("capture",415,204,.27,.128);
+  note("vine",221,427,.225,.14,.097);
+  note("sling",391,534,.218,.1,.25);
+  note("petal",679,289,0.069,0.052);
+  note("echo",454,45,1.3,0.2);
+  note("treasure",784,0,0.8,0.27,0,0.105);
+  note("pearl",1046,0,1.1,0.25,0,0.22);
+  for(const [name,samples] of chimes){
+    const buffer=c.createBuffer(1,samples.length,chimeRate);
+    buffer.getChannelData(0).set(samples);
+    bufs[name]=buffer;
+  }
+  chimes.clear();
+}
+
+// A short rising chord per shot. Use the game bus so mute, volume and
+// compression also cover the opening. Fade the whole chord on a skip.
+export function overture() {
+  const ac = ctx;
+  if (!ac || !master) return;
+  const bus = ac.createGain();
+  bus.connect(master);
+  return {
+    chord(cue: number) {
+      if (ac.state !== "running") return;
+      const now = ac.currentTime;
+      const notes = [
+        [38, 45, 62, 69],
+        [34, 41, 57, 65],
+        [41, 48, 60, 67, 76],
+        [43, 50, 59, 74],
+        [50, 57, 62, 69, 78],
+      ][cue];
+      notes.forEach((note, i) => {
+        const voice = ac.createOscillator(),
+          amp = ac.createGain();
+        voice.frequency.value = midiHz(note);
+        const start = now + i * 0.102;
+        amp.gain.setValueAtTime(0, start);
+        amp.gain.linearRampToValueAtTime(i < 2 ? 0.054 : 0.033, start + 0.19);
+        amp.gain.exponentialRampToValueAtTime(0.0001, start + 3.2);
+        voice.connect(amp).connect(bus);
+        voice.start(start);
+        voice.stop(start + 3.3);
+      });
+    },
+    end() {
+      bus.gain.setTargetAtTime(0, ac.currentTime, 0.06);
+      setTimeout(() => bus.disconnect(), 500);
+    },
+  };
 }

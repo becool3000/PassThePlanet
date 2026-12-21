@@ -6,8 +6,8 @@ export const MOLE = {
   enabled: true,
 
   cave: {
-    // Direction (before normalising) of the cave mouth: the hillside behind and right of spawn.
-    dir: [0.0306, 1, 0.0526] as [number, number, number],
+    // The copper mine beyond Lantern Strand, 206 m along the emerald trail.
+    dir: [0.44790599, 1, 0.77579593] as [number, number, number],
     // Walk this close (metres) to the cave mouth to be led underground.
     radius: 2.2,
     // Seconds of the black loading card going down (the song decodes and the cavern warms up here).
@@ -21,8 +21,8 @@ export const MOLE = {
   },
 
   cavern: {
-    // Direction (before normalising) of the cavern centre, deep under the hills behind spawn.
-    dir: [0.08, 1, 0.15] as [number, number, number],
+    // Lamp Square is carved into the next hill beyond the mine.
+    dir: [0.53876049, 1, 0.93316054] as [number, number, number],
     // Altitude of the walkable ledges and paths (metres below sea level).
     floorAlt: -40,
     // Altitude of the pit floor below the narrow paths.
@@ -35,6 +35,7 @@ export const MOLE = {
     domeRadius: 34,
     domeSquash: 0.55,
     // Ledges [x, z, radius] in cavern metres. 0: Lamp Square (lift), 1-5: rock houses, 6: dig face.
+    // 7 and 8 hold the choir crowd. 9 overlaps the south ledge and carries the drum.
     ledges: [
       [0, 0, 6],
       [-15, -7, 4.5],
@@ -45,6 +46,7 @@ export const MOLE = {
       [0, -25, 7.5],
       [-12.5, -27, 4.8],
       [12.5, -27, 4.8],
+      [6.25, 19.65, 3.6],
     ] as [number, number, number][],
     // Narrow paths over the drop, as pairs of ledge numbers.
     paths: [
@@ -78,8 +80,7 @@ export const MOLE = {
     digCam: [0, 3.4, -13.6] as [number, number, number],
     digLook: [0, 0.2, -26] as [number, number, number],
     // Camera distance and pitch (radians) behind the explorer while walking underground.
-    camDist: 5,
-    camPitch: 0.42,
+    camDist: 6.45,
   },
 
   // Festival crowd at the dig face (owner ask 2026-12-19: "more molepeople ... festival feel, some
@@ -208,13 +209,13 @@ export const MOLE = {
   // Underground lighting: the hemisphere light turns warm, the sun drops to a glow, fog closes in.
   light: {
     // Hemisphere sky colour underground (lamp light from above).
-    skyColor: 0xffc58a,
+    skyColor: 0xffdaae,
     // Hemisphere ground colour underground.
-    groundColor: 0x2a2440,
+    groundColor: 0x9f90db,
     // Hemisphere intensity underground.
-    fill: 1.15,
+    fill: 1.54,
     // Sun intensity underground (kept above zero so no light is ever at zero).
-    sun: 0.12,
+    sun: 0.58,
     // Background and fog colour underground.
     background: 0x0d0b12,
     // Fog density underground.
@@ -234,13 +235,13 @@ export const MOLE = {
     rock: 0x6a6574,
     rockDark: 0x3d3a4a,
     // Cavern dome.
-    dome: 0x2b2733,
+    dome: 0x36254d,
     // Glowing edge strip along every narrow path (the visible tell for the drop).
     edge: 0xffb347,
     // Lamp glow (emissive cards stand in for extra lights).
     lamp: 0xffb347,
     // DIG lane and note colour.
-    digLane: 0x9a93a8,
+    digLane: 0x53c3de,
     // DRINK lane and note colour.
     drinkLane: 0xffbb38,
   },
@@ -426,21 +427,21 @@ export const MOLE = {
     levelLabel: "Difficulty",
     chartAuto: "Notes follow the song's beat",
     loading: "Loading the song…",
-    songFailed: "Song did not load. Playing to a click track",
-    keys: "F dig · J drink · Space pour Brew (when the bar is half full) · Esc leave",
+    songFailed: "Song unavailable. Lamp Square’s band is keeping time.",
+    keys: "Space pour Brew · Esc leave",
     keysTouch: "DIG left · DRINK right · BREW (when the bar is half full)",
     perfect: "Perfect",
     good: "Good",
     miss: "Miss",
     stumble: "Stumble",
-    brewOn2: "BREW x2 · double points, double depth · beats left ",
-    brewOnFull: "FULL BREW x{x} · beats left ",
+    brewOn2: "Brew ×2 · Beats left ",
+    brewOnFull: "Full brew ×{x} · Beats left ",
     perfectX: "Perfect x",
     goodX: "Good x",
-    brewReady: "Brew ready! Space = x2 now, or fill it for more (misses spill it)",
-    brewReadyTouch: "Brew ready! BREW = x2 now, or fill it for more (misses spill it)",
-    brewFull: "Brew FULL! Space = x",
-    brewFullTouch: "Brew FULL! Tap BREW = x",
+    brewReady: "Space for ×2 or fill for more",
+    brewReadyTouch: "Tap BREW for ×2 or fill for more",
+    brewFull: "Full brew! Space for ×",
+    brewFullTouch: "Full brew! Tap BREW for ×",
     spilled: "Spilled!",
     goldHit: "GOLD! +",
     goldMiss: "Gold cart lost! (stamina)",
@@ -451,8 +452,8 @@ export const MOLE = {
     cartHow: "Rock carts roll in on the left: F to dig them out. Waiters bring beer from the booth on the right: J to drink. Gold carts pay ore if you hit them Perfect, but missing one tires you.",
     depth: "Depth",
     stamina: "Stamina",
-    brew: "Brew (Space when half full)",
-    brewTouch: "Brew (BREW when half full)",
+    brew: "Brew · Space at halfway",
+    brewTouch: "Brew · Tap at halfway",
     streak: "Streak",
     score: "Score",
     resultTitle: "Dig done",
@@ -486,11 +487,11 @@ export const MOLE = {
     betLost: "Vein missed: lost ",
     depthTarget: " / target ",
     practiceDig: "Practice 1/3: carts roll in on the left. Press F as a cart reaches the ring · ",
-    practiceDigTouch: "Practice 1/3: carts roll in on the left. Tap DIG as a cart reaches the ring · ",
+    practiceDigTouch: "1/3 · Tap DIG as a cart reaches the ring · ",
     practiceDrink: "Practice 2/3: waiters bring beer on the right. Press J as one reaches you · ",
-    practiceDrinkTouch: "Practice 2/3: waiters bring beer on the right. Tap DRINK as one reaches you · ",
+    practiceDrinkTouch: "2/3 · Tap DRINK when a waiter reaches the ring · ",
     practiceBrew: "Practice 3/3: your Brew is half full. Press Space to pour it, then keep playing",
-    practiceBrewTouch: "Practice 3/3: your Brew is half full. Tap BREW to pour it, then keep playing",
+    practiceBrewTouch: "3/3 · Tap BREW when half full. Keep playing!",
     practiceLeft: " to go",
     practiceSkip: "Enter: skip practice · Esc: leave",
     skipButton: "SKIP",

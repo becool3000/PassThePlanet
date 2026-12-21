@@ -11,3 +11,11 @@
 - **Humans**: one of the 12 races, formed on the open land by the shore where Light and Darkness touched equally. No lean.
 - **???**: placeholder for the 7 races not yet told, left for other participants.
 - **The Hollow** (working name): creatures left over from the nothing before Jamference. They hide in hollows deep in the planet and despise life. Not one of the 12 races.
+
+## Turn 3
+
+- **Drip** is a little drop from Jamference who can take the form of water, air or rock.
+- **Queen Nymara** keeps the Aletian court. The five Royal Pearls carry a memory of her homeland.
+- **Zephyr Quill** is a Wingdian cloud shepherd and Drip’s Air mentor.
+- **Mica** listens to stone in Lamp Square and teaches Drip the Rock form.
+- **Black gloops** are small, springy creatures that leap at travellers. Their origin is unknown.

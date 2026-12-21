@@ -1,11 +1,7 @@
 // Headless bot run of the whole Wingdian journey on the built game (npm run build first).
 // Software GPU: correctness and counts only, never fps. Usage: node checks/bot-race.mjs
-import { createRequire } from "node:module";
-const { chromium } = createRequire(import.meta.url)("playwright");
-import { spawn } from "node:child_process";
+import { openBuild } from "./preview.mjs";
 import { readFileSync } from "node:fs";
-const PORT = 4179;
-const server = spawn("npx", ["vite", "preview", "--port", String(PORT), "--strictPort"], { stdio: "ignore" });
 const results = [];
 const ok = (name, pass, detail = "") => { results.push({ name, pass }); console.log(`${pass ? "PASS" : "FAIL"} ${name} ${detail}`); };
 async function waitMode(page, modes, gameSecs) {
@@ -21,17 +17,17 @@ async function waitMode(page, modes, gameSecs) {
 }
 async function run(browser, query, opts = {}) {
   const page = await browser.newPage(opts);
+  page.setDefaultNavigationTimeout(150000); // Cold software WebGL on shared runners
   const errors = [];
   page.on("pageerror", (e) => errors.push(String(e)));
-  await page.goto(`http://localhost:${PORT}/?${query}`);
+  await page.goto(`${url}?play&${query}`);
   await page.waitForFunction(() => window.__game && __game.steps() > 5, null, { timeout: 60000 });
   return { page, errors };
 }
 async function sampleCounts(page) {
   return page.evaluate(() => __game.info());
 }
-await new Promise((r) => setTimeout(r, 2500));
-const browser = await chromium.launch({ args: ["--use-gl=swiftshader", "--enable-unsafe-swiftshader"] });
+const { browser, url, close } = await openBuild(4179);
 try {
   // 1. Full journey, good bot.
   {
@@ -189,56 +185,56 @@ try {
   // 2d. Risk and reward mechanics: every gap on every track can be flown and is faster; skim and slingshot fire.
   for (const trk of [0, 1, 2]) {
     const plain = await run(browser, `bot&speed=4&track=${trk}&profile=expert`);
-    const via = await run(browser, `bot&speed=4&track=${trk}&profile=expert&shortcut`);
+    // These are independent courses. Finish one before starting another
+    // so the first page cannot leave the results screen in the background.
     await waitMode(plain.page, ["result"], 300);
-    await waitMode(via.page, ["result"], 300);
     await waitMode(plain.page, ["city"], 10);
-    await waitMode(via.page, ["city"], 10);
     const a = (await plain.page.evaluate(() => __game.stats())).last;
+    await plain.page.close();
+    const via = await run(browser, `bot&speed=4&track=${trk}&profile=expert&shortcut`);
+    await waitMode(via.page, ["result"], 300);
+    await waitMode(via.page, ["city"], 10);
     const bs = await via.page.evaluate(() => __game.stats());
     const b = bs.last;
     // Passability: the expert bot threads every gap first time. The full-race time is reported, not gated: the bot
     // cannot plan a line into a gap the way a person does, so it is not proof either way (batch 3 note).
     ok(`${NAMES[trk]}: every shortcut gap threaded first time (no clips, no misses)`, b.shortcuts === bs.gaps && b.clips === 0 && b.misses === 0 && bs.invariantFails === 0, `gaps ${b.shortcuts}/${bs.gaps} clips ${b.clips} misses ${b.misses}; race ${a.finishTime.toFixed(1)} -> ${b.finishTime.toFixed(1)} s (not gated)`);
     if (trk === 0) ok("Breeze: threading the gaps pays at least 1.5 s, and earns plumes", a.finishTime - b.finishTime >= 1.5 && bs.plumes > 0, `${a.finishTime.toFixed(1)} -> ${b.finishTime.toFixed(1)} s, plumes ${bs.plumes}`);
-    await plain.page.close();
     await via.page.close();
   }
   // 2f. Cloud banks (owner option B): a tight line skims them; a greedy low line goes in and pays for it (Gale).
   {
     const line = await run(browser, "bot&speed=4&track=1&profile=expert");
-    const low = await run(browser, "bot&speed=4&track=1&profile=expert&skim");
     const b0 = await line.page.evaluate(() => __game.stats());
     ok("cloud banks only (no scattered puffs): 2-3 banks per track", b0.coursePuffs === 0 && b0.bankPuffs >= 12, `bank puffs ${b0.bankPuffs}`);
     await waitMode(line.page, ["result"], 300);
-    await waitMode(low.page, ["result"], 300);
-    let dips = 0;
-    const lowSt = await low.page.evaluate(() => __game.stats());
-    dips = lowSt.cloudDips;
     await waitMode(line.page, ["city"], 10);
-    await waitMode(low.page, ["city"], 10);
     const a = (await line.page.evaluate(() => __game.stats())).last;
+    await line.page.close();
+    const low = await run(browser, "bot&speed=4&track=1&profile=expert&skim");
+    await waitMode(low.page, ["result"], 300);
+    const dips = await low.page.evaluate(() => __game.stats().cloudDips);
+    await waitMode(low.page, ["city"], 10);
     const b = (await low.page.evaluate(() => __game.stats())).last;
     ok("cloud banks: the tight line skims for a boost, the low line goes in and is slower", a.skimBoosts > 0 && dips > 0 && b.finishTime > a.finishTime, `line ${a.finishTime.toFixed(1)} s skims ${a.skimBoosts}; low ${b.finishTime.toFixed(1)} s dips ${dips}`);
-    await line.page.close();
     await low.page.close();
   }
   // 2g. Flight School: first Breeze run is a practice, one step at a time, rivals wait; skippable at any time.
   {
     // Real speed for the practice run so the first step can be seen before the bot does it.
     const sch = await run(browser, "bot&speed=1&school");
-    const skp = await run(browser, "bot&speed=4&school&skipschool");
     await waitMode(sch.page, ["race"], 80);
-    await waitMode(skp.page, ["race"], 80);
     const h = await sch.page.evaluate(() => ({ t: document.querySelector("#skyhint").textContent, s: __game.stats() }));
     ok("Flight School: practice starts on the first Breeze run with step 1 shown and the skip button", h.s.schoolRun && h.t.includes("1/7") && (await sch.page.evaluate(() => document.querySelector("#skip").classList.contains("on"))), h.t);
     const ok1 = await waitMode(sch.page, ["city"], 240);
     const s1 = await sch.page.evaluate(() => __game.stats());
     ok("Flight School: every step done in order, rivals waited, back to the city", ok1 && s1.schoolDone && s1.schoolStep === 7 && s1.invariantFails === 0 && sch.errors.length === 0, `step ${s1.schoolStep} done ${s1.schoolDone} ${s1.firstFail}`);
+    await sch.page.close();
+    const skp = await run(browser, "bot&speed=4&school&skipschool");
+    await waitMode(skp.page, ["race"], 80);
     const ok2 = await waitMode(skp.page, ["city"], 60);
     const s2 = await skp.page.evaluate(() => __game.stats());
     ok("Flight School: the player can skip it at any time", ok2 && s2.schoolDone && s2.schoolStep < 7, `step ${s2.schoolStep}`);
-    await sch.page.close();
     await skp.page.close();
   }
   {
@@ -251,19 +247,29 @@ try {
   }
   // 2e. Pedal flight (batch 5, Prop-Cycle-style controls) and no course clouds.
   {
+    // The pilot eases off for the bend after 119 ticks. Sample a second
+    // into continuous pedalling. Wall time can land in that turn, or even
+    // before spin-up on a software GPU.
     const ped = await run(browser, "bot&speed=4&track=0&profile=expert");
-    const cst = await run(browser, "bot&speed=4&track=0&profile=expert&coast");
     await waitMode(ped.page, ["race"], 80);
-    await ped.page.waitForTimeout(2500);
-    const mid = await ped.page.evaluate(() => __game.stats());
-    ok("pedal: holding pedal spins the propeller up", mid.rpm > 0.9, `rpm ${mid.rpm.toFixed(2)}`);
+    const sample = await ped.page.waitForFunction(() => {
+      const {raceTime, rpm, coursePuffs} = __game.stats();
+      return raceTime >= 1 && {raceTime, rpm, coursePuffs};
+    }, null, {timeout: 60000});
+    const mid = await sample.jsonValue();
+    ok("pedal: holding pedal spins the propeller up", mid.raceTime < 1.98 && mid.rpm > 0.9,
+      `rpm ${mid.rpm.toFixed(2)} at ${mid.raceTime.toFixed(2)} s`);
     ok("no cloud puffs along the course", mid.coursePuffs === 0, `puffs ${mid.coursePuffs}`);
+    // The final table is copied into last on return to the deck.
     await waitMode(ped.page, ["result"], 300);
-    await waitMode(cst.page, ["result"], 400);
+    await waitMode(ped.page, ["city"], 10);
     const a = (await ped.page.evaluate(() => __game.stats())).last;
+    await ped.page.close();
+    const cst = await run(browser, "bot&speed=4&track=0&profile=expert&coast");
+    const coastingResult = await waitMode(cst.page, ["result"], 400);
+    if (coastingResult) await waitMode(cst.page, ["city"], 10);
     const b = (await cst.page.evaluate(() => __game.stats())).last;
     ok("pedal: pedalling beats coasting on Breeze (coasting may not finish at all)", a && b && a.finishTime > 0 && (b.finishTime === 0 || a.finishTime < b.finishTime), `pedal ${a && a.finishTime.toFixed(1)} s, coast ${b && b.finishTime.toFixed(1)} s`);
-    await ped.page.close();
     await cst.page.close();
   }
   {
@@ -309,6 +315,7 @@ try {
   {
     const lore = JSON.parse(readFileSync(process.env.LORE_LINES || "lore/villager_lines.json", "utf8")).wingdian;
     const page = await browser.newPage({ viewport: { width: 1280, height: 720 } });
+    page.setDefaultNavigationTimeout(150000); // Cold software WebGL on shared runners
     const errors = [];
     page.on("pageerror", (e) => errors.push(String(e)));
     await page.addInitScript(() => {
@@ -318,7 +325,7 @@ try {
         sessionStorage.setItem("seeded", "1");
       }
     });
-    await page.goto(`http://localhost:${PORT}/`);
+    await page.goto(url+"?play");
     await page.waitForFunction(() => window.__game && __game.steps() > 5, null, { timeout: 60000 });
     // Waits a number of game steps (a game condition, not wall-clock).
     const tick = async (n = 4) => {
@@ -380,9 +387,10 @@ try {
   // 6. Phone: the Talk button shows near a villager, a tap talks, and Sorrel's line names the Pedal button.
   {
     const page = await browser.newPage({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
+    page.setDefaultNavigationTimeout(150000); // Cold software WebGL on shared runners
     const errors = [];
     page.on("pageerror", (e) => errors.push(String(e)));
-    await page.goto(`http://localhost:${PORT}/`);
+    await page.goto(url+"?play");
     await page.waitForFunction(() => window.__game && __game.steps() > 5, null, { timeout: 60000 });
     await page.evaluate(() => __game.visit(2));
     const s0 = await page.evaluate(() => __game.steps());
@@ -398,8 +406,7 @@ try {
     await page.close();
   }
 } finally {
-  await browser.close();
-  server.kill();
+  await close();
 }
 const passed = results.filter((r) => r.pass).length;
 console.log(`bot-race: ${passed} of ${results.length} PASS`);

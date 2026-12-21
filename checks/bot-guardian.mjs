@@ -1,19 +1,16 @@
 // Headless checks for the Guardians on the built game (npm run build first).
 // Software GPU: correctness and counts only, never fps. Usage: node checks/bot-guardian.mjs
 // Waits are capped in game steps (60 per game second), never wall-clock.
-import { createRequire } from "node:module";
-const { chromium } = createRequire(import.meta.url)("playwright");
-import { spawn } from "node:child_process";
-const PORT = 4181;
-const server = spawn("npx", ["vite", "preview", "--port", String(PORT), "--strictPort"], { stdio: "ignore" });
+import { openBuild } from "./preview.mjs";
 const results = [];
 const ok = (name, pass, detail = "") => { results.push({ name, pass }); console.log(`${pass ? "PASS" : "FAIL"} ${name} ${detail}`); };
 const arc = (a, b) => Math.acos(Math.max(-1, Math.min(1, a[0] * b[0] + a[1] * b[1] + a[2] * b[2])));
 async function open(browser, query) {
   const page = await browser.newPage({ viewport: { width: 1280, height: 720 } });
+  page.setDefaultNavigationTimeout(150000); // Cold software WebGL on shared runners
   const errors = [];
   page.on("pageerror", (e) => errors.push(String(e)));
-  await page.goto(`http://localhost:${PORT}/?${query}`);
+  await page.goto(`${url}?${query}`);
   await page.waitForFunction(() => window.__game && __game.steps() > 5, null, { timeout: 60000 });
   return { page, errors };
 }
@@ -61,8 +58,7 @@ async function turn(page, rad) {
   for (let i = 1; i <= n; i++) await page.mouse.move(640 + (px * i) / n, 500);
   await page.mouse.up();
 }
-await new Promise((r) => setTimeout(r, 2500));
-const browser = await chromium.launch({ args: ["--use-gl=swiftshader", "--enable-unsafe-swiftshader"] });
+const { browser, url, close } = await openBuild(4181);
 try {
   // 1. Unwatched Guardians (2 and 3, round the planet) step exactly one head-length per day.
   {
@@ -287,8 +283,7 @@ try {
     ok("spawn scene within budget (500 calls, 0.5M tris)", counts[1].calls < 500 && counts[1].triangles < 500000);
   }
 } finally {
-  await browser.close();
-  server.kill();
+  await close();
 }
 const fails = results.filter((r) => !r.pass).length;
 console.log(`bot-guardian: ${results.length - fails} of ${results.length} PASS`);

@@ -1,27 +1,56 @@
+import { Chase, followDistance, travelAngle, cameraLead } from "./chase";
+import { habitats, wildSpots } from "./habitats";
+import { shoals } from "./shoals";
+import { sightTarget } from "./models";
+import { villageWalls } from "./neighborhoods";
+import { createAdventure } from "./adventure";
+import { createEffects } from "./effects";
+import { Motion, type Area, type Controls } from "./motion";
+import { createDrip } from "./drip";
+import { createControls } from "./controls";
 import * as T from "three";
-import { landscape, height, R } from "./world";
+import { climateAt, landscape, height, R, shelfFloor } from "./world";
 import { CONFIG } from "./config";
 import { createSky, type Player } from "./sky";
 import { createSkyFx } from "./skyfx";
-import { audioState, musicPcm } from "./audio";
+import { audioState, musicPcm, seaLevel, prepareChimes, outsideSound, windLevel } from "./audio";
 import { MOLE } from "./moleconfig";
 import { createMole } from "./mole";
 import { createGuardians } from "./guardian";
 import { GUARDIAN } from "./guardianconfig";
+import { clearings } from "./atlas";
+import { title } from "./title";
+import { jamference } from "./jamference";
 const scene = new T.Scene(),
   camera = new T.PerspectiveCamera(57, 1, 0.05, 650);
-const renderer = new T.WebGLRenderer({ antialias: true });
+const arrival = document.getElementById("arrival");
+function createRenderer() {
+  try {
+    return new T.WebGLRenderer({ antialias: true });
+  } catch (error) {
+    const reason = arrival?.querySelector("span");
+    if (reason)
+      reason.textContent = "Drip needs WebGL 2. Enable hardware acceleration or try a different browser.";
+    throw error;
+  }
+}
+const renderer = createRenderer();
 document.body.append(renderer.domElement);
 renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = T.PCFSoftShadowMap;
+let detail = true;
 function resize() {
-  renderer.setPixelRatio(Math.min(devicePixelRatio, CONFIG.maxPixelRatio));
+  renderer.setPixelRatio(Math.min(devicePixelRatio, detail ? CONFIG.maxPixelRatio : 0.85));
   renderer.setSize(innerWidth, innerHeight);
   camera.aspect = innerWidth / innerHeight;
   camera.updateProjectionMatrix();
 }
 onresize = resize;
 resize();
-landscape(scene);
+const planet = landscape(scene);
+const formations = wildSpots();
+const farShore = habitats(scene, formations);
+const shoalFrame = shoals(scene, formations);
 const sun = new T.DirectionalLight(0xffefd2, 2),
   fill = new T.HemisphereLight(0xfffaff, 0xb6afd0, 1.55);
 sun.castShadow = true;
@@ -38,124 +67,28 @@ sun.shadow.mapSize.set(1024, 1024);
 sun.shadow.normalBias = 0.045;
 scene.add(sun, sun.target, fill);
 const sky_ = new T.Color();
+const seaFill = new T.Color(0x9df4ff),
+  seaBounce = new T.Color(0x849fff);
 scene.background = sky_;
 scene.fog = new T.FogExp2(sky_, 0.006);
 const actor = new T.Group();
 scene.add(actor);
-function part(
-  x: number,
-  y: number,
-  z: number,
-  w: number,
-  h: number,
-  d: number,
-  color: number,
-  round = false,
-) {
-  const m = new T.Mesh(
-    round ? new T.DodecahedronGeometry(0.55, 1) : new T.BoxGeometry(),
-    new T.MeshLambertMaterial({ color, flatShading: true }),
-  );
-  m.scale.set(w, h, d);
-  m.position.set(x, y, z);
-  m.castShadow = true;
-  actor.add(m);
-  return m;
-}
-const white = 0xfff4dd,
-  ink = 0x253853,
-  orange = 0xff5622;
-part(0, 0.88, 0, 0.65, 0.77, 0.52, orange, true);
-part(0, 1.53, 0, 0.95, 0.87, 0.91, white, true);
-part(0, 1.51, -0.24, 0.9, 0.61, 0.58, ink, true);
-part(0, 1.21, 0, 0.7, 0.14, 0.66, orange);
-part(0, 0.91, 0.29, 0.44, 0.54, 0.24, ink);
-part(0, 0.95, 0.42, 0.31, 0.27, 0.04, 0xffbb38);
-const legs = [-1, 1].map((s) => {
-  part(0.46 * s, 1.53, 0, 0.13, 0.34, 0.34, orange, true);
-  part(0.39 * s, 0.85, 0, 0.19, 0.53, 0.24, white, true);
-  return part(0.18 * s, 0.31, 0, 0.26, 0.6, 0.34, ink, true);
-});
+const motion = new Motion();
+const drip = createDrip(actor);
+const effects = createEffects(scene);
+const controls = createControls(renderer.domElement);
 const up = new T.Vector3(0, 1, 0),
   forward = new T.Vector3(0, 0, -1),
   right = new T.Vector3();
-const keys = new Set<string>(),
-  stick = new T.Vector2();
-let pitch = 0.32,
-  jump = false,
-  look = -1,
-  padId = -1,
-  btnId = -1,
-  skipTap = false,
-  talkTap = false,
-  talkKey = false,
-  buyKey = -1;
-const pad = document.querySelector("#pad")!,
-  knob = document.querySelector("i")!;
-onkeydown = (e) => {
-  keys.add(e.code);
-  if (e.code === "Space" && !e.repeat) jump = true;
-  if (e.code === "Space") e.preventDefault();
-  // Batch 7: E talks, 1-4 pick in Wren's shop (one press each; key repeat and modifiers ignored).
-  if (e.repeat || e.ctrlKey || e.metaKey || e.altKey) return;
-  if (e.code === "KeyE") talkKey = true;
-  if (e.code.startsWith("Digit")) buyKey = Number(e.code.slice(5)) - 1;
-};
-onkeyup = (e) => keys.delete(e.code);
-onblur = () => {
-  keys.clear();
-  stick.set(0, 0);
-  look = padId = btnId = -1;
-};
-function steer(e: PointerEvent) {
-  const b = pad.getBoundingClientRect();
-  stick
-    .set(e.clientX - b.x - b.width / 2, e.clientY - b.y - b.height / 2)
-    .divideScalar(34)
-    .clampLength(0, 1);
-  knob.style.transform =
-    "translate(" + stick.x * 34 + "px," + stick.y * 34 + "px)";
-}
-onpointerdown = (e) => {
-  const el = e.target as Element;
-  // Shop panel buttons are handled by their own click listener (sky.ts).
-  if (el.closest("#shop")) return;
-  el.setPointerCapture(e.pointerId);
-  if (el.id === "skip") skipTap = true;
-  else if (el.id === "talk") talkTap = true;
-  else if (el.closest("button")) {
-    jump = true;
-    btnId = e.pointerId;
-  }
-  else if (pad.contains(el)) {
-    padId = e.pointerId;
-    steer(e);
-  } else look = e.pointerId;
-};
-onpointermove = (e) => {
-  if (e.pointerId === padId) steer(e);
-  if (e.pointerId === look) {
-    forward.applyAxisAngle(up, -e.movementX * 0.006);
-    pitch = T.MathUtils.clamp(pitch + e.movementY * 0.005, 0.04, 1.28);
-  }
-};
-onpointercancel = onpointerup = (e) => {
-  if (e.pointerId === look) look = -1;
-  if (e.pointerId === btnId) btnId = -1;
-  if (e.pointerId === padId) {
-    padId = -1;
-    stick.set(0, 0);
-    knob.style.transform = "";
-  }
-};
+let pitch = 0.245;
 const P: Player = { up, forward, altitude: height(up), velocity: 0 };
 const sky = CONFIG.skyEnabled ? createSky(scene, actor, P) : null;
 const fx = sky ? createSkyFx(scene, camera) : null;
 const mole = MOLE.enabled
   ? createMole(scene, actor, P, camera, { sun, fill, bg: sky_, fog: scene.fog as T.FogExp2 })
   : null;
+if (mole) controls.onActivity(mole.activityKey);
 let time = 0,
-  stride = 0,
   acc = 0,
   paused = false,
   steps = 0;
@@ -165,6 +98,28 @@ const gameSpeed = Math.max(1, Number(params.get("speed")) || 1);
 // Guardians (src/guardian.ts). Test flags: ?gday=N seconds per day, ?gglide=N glide seconds,
 // ?gmutate moves them even when seen (the monitor must catch it), ?noguardians for perf baselines,
 // ?gquarrel=N starts a quarrel N game seconds after load, ?nopeace turns quarrels off.
+// Accelerated tests and scripted races must never read or replace a
+// player's world. Positions belong to this browser, like village records.
+const headsKey = "planet.guardians.v1";
+const rememberHeads = !["bot", "speed", "gday", "gglide", "gmutate", "gquarrel", "nopeace", "noguardians"].some(
+  (flag) => params.has(flag),
+);
+function readHeads() {
+  if (!rememberHeads) return;
+  try {
+    return JSON.parse(localStorage.getItem(headsKey) || "null");
+  } catch {
+    return;
+  }
+}
+function saveHeads() {
+  if (!rememberHeads || !guardians) return;
+  try {
+    localStorage.setItem(headsKey, JSON.stringify(guardians.positions()));
+  } catch {
+    // Browsers that block storage still support a whole play session.
+  }
+}
 const guardians =
   GUARDIAN.enabled && !params.has("noguardians")
     ? createGuardians(scene, camera, {
@@ -173,10 +128,49 @@ const guardians =
         mutate: params.has("gmutate"),
         quarrelAt: params.has("gquarrel") ? Number(params.get("gquarrel")) || 0 : -1,
         peace: !params.has("nopeace"),
+        clearings,
+        positions: readHeads(),
       })
     : null;
+// Waiting at the clam, dials or a remote shrine advances only the light.
+// A new destination can ask for a different hour while the sky is turning.
+let sunOffset = 0,
+  waitTime = 0,
+  waitFrom = 0,
+  waitTo = 0,
+  waitAim = 0;
+function waitForMoon(sun?: boolean) {
+  const aim = sun === undefined ? Math.PI * 1.24 : Math.atan2(up.y, up.x) + (sun ? 0 : Math.PI);
+  if (waitTime > 0 && Math.cos(aim - waitAim) > 0.995) return;
+  const phase = ((time * Math.PI) / 180 + 0.85 + sunOffset) % (Math.PI * 2);
+  waitFrom = sunOffset;
+  waitAim = aim;
+  waitTo = waitFrom + ((aim - phase + Math.PI * 4) % (Math.PI * 2));
+  waitTime = 1.75;
+}
+const adventure = createAdventure(
+  scene,
+  camera,
+  P,
+  motion,
+  controls,
+  effects,
+  sky,
+  mole,
+  (high) => {
+    if (detail === high) return;
+    detail = high;
+    drip.detail(high);
+    renderer.shadowMap.enabled = high;
+    resize();
+  },
+  waitForMoon,
+  guardians,
+  formations,
+);
+planet.obstacles.join(adventure.obstacles);
+const barriers = { meadow: planet.obstacles, ...villageWalls() };
 const clock = new T.Clock();
-const key = (s: string) => Number(keys.has(s));
 const move = new T.Vector3(),
   tmp = new T.Vector3(),
   focus = new T.Vector3(),
@@ -184,55 +178,117 @@ const move = new T.Vector3(),
   night = new T.Color(0x243257),
   noon = new T.Color(0x82dafa);
 const input = { x: 0, y: 0, beat: false, pedal: 0, skip: false, talk: false, buy: -1 };
-let speed = 0;
+// A scripted journey owns all its inputs. A key used to enable audio
+// during a ride must never start a roll or a special move.
+const scripted: Controls = {
+  jump: false,
+  held: false,
+  run: false,
+  action: false,
+  actionHeld: false,
+  down: false,
+  downHeld: false,
+  pulse: false,
+};
+let camY = P.altitude,
+  walking = true,
+  padHints = false;
+const lead = new T.Vector3(),
+  chase = new Chase();
+const lastUp = up.clone(),
+  lastForward = forward.clone(),
+  drawUp = up.clone(),
+  drawForward = forward.clone();
+let lastAltitude = P.altitude,
+  lastPitch = pitch;
+let skyView = 0;
+let spring = 0,
+  springSpeed = 0;
+function region(): Area {
+  return mole?.active() ? "cave" : sky?.mode === "city" ? "sky" : "meadow";
+}
+function context() {
+  if (adventure.journal.active) return "menu";
+  if (mole?.active()) {
+    const m = mole.mode;
+    if (m === "cavern" || m === "ready" || m === "result" || m === "dig" || m === "talk" || m === "shop") return m;
+    return "other";
+  }
+  if (sky?.inShop) return "skyshop";
+  if (sky?.talking) return "skytalk";
+  return sky && !sky.walking() ? "fly" : "explore";
+}
+motion.reset(P, region());
 // @frame-begin
 function step(dt: number) {
+  lastUp.copy(up);
+  lastForward.copy(forward);
+  lastAltitude = P.altitude;
+  lastPitch = pitch;
   const mb = mole && mole.bot ? mole.bot() : null;
   const sb = !mb && sky && sky.bot ? sky.bot() : null;
   const b = mb || sb;
   const under = !!mole && mole.active();
-  input.x = b ? b.x : key("KeyD") - key("KeyA") + stick.x;
-  input.y = b ? b.y : key("KeyW") - key("KeyS") - stick.y;
-  input.beat = b ? b.beat : jump;
-  input.pedal = sb ? sb.pedal : mb ? 0 : key("Space") || btnId >= 0 ? 1 : 0;
-  input.skip = sb ? sb.skip : mb ? false : skipTap || key("Enter") > 0 || key("Escape") > 0;
-  input.talk = sb ? sb.talk : mb ? false : talkTap || talkKey;
-  input.buy = sb ? sb.buy : mb ? -1 : buyKey;
-  skipTap = talkTap = talkKey = false;
-  buyKey = -1;
-  if (under ? mole.walking() : !sky || sky.walking()) {
-    right.crossVectors(forward, up);
-    move
-      .copy(forward)
-      .multiplyScalar(T.MathUtils.clamp(input.y, -1, 1))
-      .addScaledVector(right, T.MathUtils.clamp(input.x, -1, 1))
-      .clampLength(0, 1);
-    speed =
-      !under && height(up) < 0 && (!sky || sky.mode === "ground")
-        ? 4
-        : key("ShiftLeft") || stick.length() > 0.95
-          ? 11
-          : 5;
-    up.addScaledVector(move, (speed * dt) / (R + P.altitude)).normalize();
-    if (under) mole.clampWalk(up);
-    else if (sky) sky.clampWalk(up);
-    if (guardians && !under && (!sky || sky.mode === "ground")) guardians.collide(up);
-    forward.projectOnPlane(up).normalize();
-    const floor = under
-      ? mole.floor(up)
-      : sky
-        ? sky.floor(up)
-        : Math.max(-0.87, height(up));
-    if (jump && P.altitude <= floor + 0.15) P.velocity = 7;
-    P.velocity -= 19 * dt;
-    P.altitude += P.velocity * dt;
-    if (P.altitude <= floor) {
-      P.altitude = floor;
-      P.velocity = 0;
+  // The racing and digging pilots run the long outdoor approach. Keep
+  // village footwork at walking pace, especially on the narrow mine ledges.
+  if (b) scripted.run = !under && (!sky || sky.mode === "ground");
+  const c = b ? scripted : controls.sample();
+  input.x = b ? b.x : controls.x;
+  input.y = b ? b.y : controls.y;
+  input.beat = b ? b.beat : c.jump;
+  input.pedal = sb ? sb.pedal : mb ? 0 : c.held ? 1 : 0;
+  input.skip = sb ? sb.skip : mb ? false : controls.skip;
+  input.talk = sb ? sb.talk : mb ? false : controls.talk;
+  input.buy = sb ? sb.buy : mb ? -1 : controls.buy;
+  const here = region();
+  const reading = !!sky?.talking || mole?.mode === "talk" || mole?.mode === "shop";
+  const free = under ? !!mole?.walking() || (reading && !b) : !sky || sky.walking();
+  // A villager or shop owns input until its dialogue closes. Keep the
+  // current pose and velocity, including a jump interrupted by a conversation.
+  const conversing = reading && !b;
+  if (free && !conversing) {
+    if (!walking || motion.area !== here) motion.reset(P, here);
+    if (!b) {
+      adventure.before(here);
+      if (!motion.onKite) forward.applyAxisAngle(up, controls.yaw);
+      pitch = T.MathUtils.clamp(pitch + controls.pitch, -1.05, 1.28);
+      if (!motion.swimming && pitch < -0.08) pitch = Math.min(-0.08, pitch + dt * 3.8);
     }
-    stride += dt * speed * 2;
-  } else move.set(0, 0, 0);
-  jump = false;
+    if (motion.onKite) {
+      adventure.ride.step(dt, c, input.x, input.y, controls.yaw, controls.pitch);
+    } else {
+      right.crossVectors(forward, up);
+      move
+        .copy(forward)
+        .multiplyScalar(T.MathUtils.clamp(input.y, -1, 1))
+        .addScaledVector(right, T.MathUtils.clamp(input.x, -1, 1))
+        .clampLength(0, 1);
+      const terrain = here === "meadow" ? shelfFloor(up, P.altitude, height(up), adventure.lightBridge) : 0;
+      motion.begin(dt, P, move, c, planet.obstacles.support(up, P.altitude, terrain));
+      if (under) mole.clampWalk(up);
+      else if (sky) sky.clampWalk(up);
+      const roof = barriers[here].contact(up, P.altitude, motion.horizontal);
+      if (guardians && !under && (!sky || sky.mode === "ground")) guardians.collide(up);
+      forward.projectOnPlane(up).normalize();
+      const h = here === "meadow" ? height(up) : 0;
+      const floor = under ? mole.floor(up) : here === "sky" && sky ? sky.floor(up) : motion.seaFloor(h, c);
+      const level = Math.max(
+        roof,
+        here === "meadow" ? shelfFloor(up, P.altitude, floor, adventure.lightBridge) : floor,
+      );
+      motion.finish(dt, P, here === "meadow" && !b ? adventure.landing(level) : level);
+    }
+    if (motion.justLanded > 6 && !motion.reduced && !motion.floating)
+      springSpeed = -Math.min(2.8, (motion.justLanded - 6) * 0.17);
+    springSpeed += (-169 * spring - 17 * springSpeed) * dt;
+    spring += springSpeed * dt;
+  } else if (!free && walking) motion.reset(P, here);
+  const explore = free && !conversing && !b;
+  if (adventure.step(dt, here, explore, input.talk)) input.talk = false;
+  else if (explore && under && input.talk) mole?.activityKey("KeyE", true);
+  effects.step(dt, motion, P, free && !conversing);
+  walking = free;
+  controls.flush();
   if (guardians) guardians.step(dt);
   if (mole) {
     mole.step(dt);
@@ -244,62 +300,128 @@ function step(dt: number) {
   }
   steps++;
 }
-function frame(dt: number) {
+function frame(dt: number, establishing = false) {
+  if (!establishing) controls.poll(context(), dt);
+  if ((controls.device === "pad") !== padHints) {
+    padHints = controls.device === "pad";
+    sky?.showGamepad(padHints);
+    mole?.showGamepad(padHints);
+  }
+  if (adventure.journal.active || adventure.wheel.active) {
+    seaLevel(0);
+    outsideSound(null);
+    windLevel(0);
+    return;
+  }
   time += dt;
   acc += dt * gameSpeed;
   let n = 0;
   while (acc >= CONFIG.logicStep && n < CONFIG.maxStepsPerFrame * gameSpeed) {
     step(CONFIG.logicStep);
+    if (adventure.journal.active) {
+      acc = 0;
+      break;
+    }
     acc -= CONFIG.logicStep;
     n++;
   }
   if (n >= CONFIG.maxStepsPerFrame * gameSpeed) acc = 0;
-  right.crossVectors(forward, up);
-  actor.position.copy(up).multiplyScalar(R + P.altitude);
-  basis.makeBasis(right, up, tmp.copy(forward).negate());
+  // Draw between fixed steps at any refresh rate. A warp, respawn or
+  // carriage takes its authored transform immediately.
+  const continuous =
+    walking &&
+    lastUp.distanceToSquared(up) < 0.000021 &&
+    Math.abs(lastAltitude - P.altitude) < 0.89 &&
+    lastForward.dot(forward) > 0.4;
+  const blend = continuous ? T.MathUtils.clamp(acc / CONFIG.logicStep, 0, 1) : 1;
+  const y = T.MathUtils.lerp(lastAltitude, P.altitude, blend);
+  skyView += ((motion.onKite ? 1 : 0) - skyView) * (1 - Math.exp(-dt * 5.8));
+  const overlook = motion.reduced ? 0 : adventure.ride.overlook;
+  const orbit = Math.min(1.28, T.MathUtils.lerp(lastPitch, pitch, blend) + skyView * (0.31 + overlook));
+  drawUp.lerpVectors(lastUp, up, blend).normalize();
+  drawForward.lerpVectors(lastForward, forward, blend).projectOnPlane(drawUp).normalize();
+  right.crossVectors(drawForward, drawUp);
+  actor.position.copy(drawUp).multiplyScalar(R + y);
+  basis.makeBasis(right, drawUp, tmp.copy(drawForward).negate());
   actor.quaternion.setFromRotationMatrix(basis);
   if (sky) {
     actor.rotateX(sky.pitch());
     actor.rotateZ(-sky.bank());
   }
-  const swing = Math.sin(stride) * move.length() * 0.85;
-  for (let i = 0; i < legs.length; i++)
-    legs[i].rotation.x = (i ? 1 : -1) * swing;
-  if (sky) sky.frame(time, P);
-  focus.copy(actor.position).addScaledVector(up, 1.3);
+  if (!sky?.talking && mole?.mode !== "talk" && mole?.mode !== "shop")
+    drip.animate(time, dt, motion, right, drawForward, walking, blend);
+  effects.frame(motion, drawUp, y, walking, drip.grip);
+  if (sky) sky.frame(time, P, motion.reduced, !!mole?.underground());
+  const smoothing = 1 - Math.exp(-dt * (motion.grounded ? 15 : 6));
+  if (!continuous || Math.abs(camY - y) > 5) {
+    camY = y;
+    spring = springSpeed = 0;
+    lead.set(0, 0, 0);
+  }
+  camY += T.MathUtils.clamp(y - camY, -2, 2) * smoothing;
+  camY = T.MathUtils.clamp(camY, y - 0.87, y + 0.85);
+  lead.lerp(tmp.copy(motion.horizontal).multiplyScalar(motion.reduced ? 0 : cameraLead), 1 - Math.exp(-dt * 6));
+  focus
+    .copy(drawUp)
+    .multiplyScalar(R + camY + 1.24 + spring)
+    .add(lead);
   if (
-    !(mole && mole.cameraFor(camera, actor.position)) &&
+    !(mole && mole.cameraFor(camera, focus, orbit, drawUp, drawForward)) &&
     (!sky || !sky.cameraFor(camera, actor.position))
   ) {
-    camera.position
-      .copy(focus)
-      .addScaledVector(forward, -6 * Math.cos(pitch))
-      .addScaledVector(up, 6 * Math.sin(pitch));
-    camera.position.setLength(
-      Math.max(
-        camera.position.length(),
-        R + Math.max(0, height(tmp.copy(camera.position).normalize())) + 0.5,
-      ),
-    );
-    camera.up.copy(up);
-    camera.lookAt(focus);
+    const boom = followDistance(camera.aspect, motion.reduced ? 0 : lead.length()) + 2.2 * skyView;
+    chase.follow(camera, focus, drawUp, drawForward, orbit, boom, y, motion.area === "meadow", !continuous, dt);
   }
-  if (sky && fx) fx.update(dt, sky.fx());
+  if (sky && fx)
+    fx.update(
+      dt,
+      sky.fx(),
+      walking && !motion.reduced ? travelAngle(motion.horizontal.length()) : 0,
+      motion.onKite ? 0.173 + adventure.ride.speed * 0.012 : 0,
+    );
   if (guardians) guardians.frame();
-  const phase = (time * Math.PI) / 180 + 0.85;
-  sun.position
-    .set(48 * Math.cos(phase), 48 * Math.sin(phase), 25)
-    .add(actor.position);
+  if (waitTime > 0) {
+    waitTime = Math.max(0, waitTime - dt);
+    sunOffset = T.MathUtils.lerp(waitFrom, waitTo, T.MathUtils.smootherstep(1.75 - waitTime, 0, 1.75));
+  }
+  const phase = (time * Math.PI) / 180 + 0.85 + sunOffset;
+  sun.position.set(48 * Math.cos(phase), 48 * Math.sin(phase), 25).add(actor.position);
   sun.target.position.copy(actor.position);
-  const day = T.MathUtils.smoothstep(
-    tmp.copy(sun.position).sub(actor.position).normalize().dot(up),
-    -0.3,
-    0.45,
-  );
+  const day = T.MathUtils.smoothstep(tmp.copy(sun.position).sub(actor.position).normalize().dot(up), -0.3, 0.45);
+  const depth = motion.area === "meadow" && walking ? Math.max(0, R - camera.position.length()) : 0;
+  seaLevel(depth);
+  outsideSound(walking && region() === "meadow" ? climateAt(drawUp) : null, day, depth);
   sun.intensity = day * 2.2;
-  fill.intensity = 0.57 + day;
+  fill.intensity = 0.84 + day * 0.88;
   sky_.copy(night).lerp(noon, day);
+  planet.update(time, day, camera, up, sun.position, depth, !!mole?.underground(), scene.fog as T.FogExp2, motion.reduced);
+  farShore(camera, !mole?.underground(), depth > 0.67, detail);
+  shoalFrame(
+    dt,
+    time,
+    actor.position,
+    drawUp,
+    camera.position,
+    walking && region() === "meadow",
+    detail,
+    motion.reduced,
+  );
+  if (depth > 0) sky_.copy((scene.fog as T.FogExp2).color);
+  // Hemisphere light follows the local sky, even at the antipode.
+  fill.position.copy(up);
+  if (!mole?.underground()) {
+    const wet = T.MathUtils.smoothstep(depth, 0, 0.67);
+    fill.color.setHex(0xfffbff).lerp(seaFill, wet);
+    fill.groundColor.copy(planet.localLight.ground).lerp(seaBounce, wet);
+    sun.color.copy(planet.localLight.sunlight);
+  } else sun.color.setHex(0xffefd2);
   if (mole) mole.frame(time, dt);
+  drip.perform(sky?.pedals ?? null, mole?.beat ?? null, motion.reduced, !!sky?.riding);
+  adventure.frame(dt, day, camera.position, actor.position, drawForward, establishing);
+  if (walking) {
+    camera.updateMatrixWorld();
+    sightTarget.value.copy(actor.position).addScaledVector(drawUp, 0.83).applyMatrix4(camera.matrixWorldInverse);
+  } else sightTarget.value.set(0, 0, 0);
   renderer.render(scene, camera);
 }
 // @frame-end
@@ -307,13 +429,14 @@ function loop() {
   const dt = Math.min(clock.getDelta(), CONFIG.maxFrameDelta);
   if (paused) return;
   try {
+    if (opening) {
+      if (opening()) return;
+      opening = null;
+    }
     frame(dt);
   } catch (err) {
     renderer.setAnimationLoop(null);
-    document.body.insertAdjacentHTML(
-      "beforeend",
-      '<div id="err">Something went wrong. Reload the page.</div>',
-    );
+    document.body.insertAdjacentHTML("beforeend", '<div id="err">Something went wrong. Reload the page.</div>');
     console.error(err);
   }
 }
@@ -323,54 +446,153 @@ function warmUp() {
   const far = new T.PerspectiveCamera(60, 1, 1, 4000);
   far.position.set(0, 300, 1400);
   far.lookAt(0, 0, 0);
+  planet.warmup();
+  adventure.warmup(true);
+  effects.warmup(true);
+  drip.warmup(true);
   if (sky) sky.warmup(true);
   if (fx) fx.warmup(true);
   if (mole) mole.warmup(true);
   if (guardians) guardians.warmup(true);
-  renderer.compile(scene, far);
-  renderer.render(scene, far);
+  // Upload the full world, but don't shade a hidden full-resolution image.
+  // A restored context may find the city, parts of an expression or an
+  // enemy hidden by the last frame. Include those meshes too so resuming
+  // in a different part of the world never triggers a new batch of uploads.
+  const hidden: T.Object3D[] = [];
+  scene.traverse((o) => {
+    if (!o.visible && !("isLight" in o)) {
+      hidden.push(o);
+      o.visible = true;
+    }
+  });
+  // Three uploads the complete buffers on the first draw, even when the
+  // submitted range is smaller. One triangle in one instance is enough to
+  // warm each batch. Restore shared geometries only once, including on loss.
+  const viewport = renderer.getViewport(new T.Vector4());
+  const ranges = new Map<T.BufferGeometry, number>();
+  const counts = new Map<T.InstancedMesh, number>();
+  scene.traverse((o) => {
+    if (!(o instanceof T.Mesh)) return;
+    const g = o.geometry;
+    if (!ranges.has(g) && !Array.isArray(o.material)) {
+      ranges.set(g, g.drawRange.count);
+      g.drawRange.count = Math.min(3, g.drawRange.count);
+    }
+    if (o instanceof T.InstancedMesh && o.count > 1) {
+      // The first frustum test caches a sphere. Build it with the real
+      // population, or looking away from the first house hides the town.
+      if (o.frustumCulled && !o.boundingSphere) o.computeBoundingSphere();
+      counts.set(o, o.count);
+      o.count = 1;
+    }
+  });
+  try {
+    renderer.setViewport(0, 0, 16, 16);
+    renderer.compile(scene, far);
+    renderer.render(scene, far);
+  } finally {
+    renderer.setViewport(viewport);
+    for (const [g, count] of ranges) g.drawRange.count = count;
+    for (const [batch, count] of counts) batch.count = count;
+  }
+  for (const o of hidden) o.visible = false;
+  adventure.warmup(false);
+  effects.warmup(false);
+  drip.warmup(false);
   if (sky) sky.warmup(false);
   if (fx) fx.warmup(false);
   if (mole) mole.warmup(false);
   if (guardians) guardians.warmup(false);
 }
+prepareChimes();
 warmUp();
+arrival?.remove();
+const direct = ["play", "speed", "bot", "molebot", "gday", "molego", "school", "gate"].some((k) =>
+  params.has(k),
+);
+let opening = direct
+  ? null
+  : title(
+      adventure.progress,
+      adventure.settings,
+      (caption) => {
+        release();
+        frame(0, true);
+        return jamference(renderer, scene, camera, actor, motion.reduced, caption);
+      },
+      controls.leaveTitle,
+    );
 renderer.setAnimationLoop(loop);
 function release() {
   if (mole) mole.release();
-  keys.clear();
-  stick.set(0, 0);
-  jump = false;
-  look = padId = -1;
-  knob.style.transform = "";
+  controls.release();
 }
+window.addEventListener("pagehide", saveHeads);
 document.addEventListener("visibilitychange", () => {
   paused = document.hidden;
+  if (paused) {
+    seaLevel(0);
+    outsideSound(null);
+    windLevel(0);
+    saveHeads();
+  }
   release();
   if (mole) mole.pause(document.hidden);
   clock.getDelta();
 });
 renderer.domElement.addEventListener("webglcontextlost", (e) => {
   e.preventDefault();
+  release();
   paused = true;
+  seaLevel(0);
+  outsideSound(null);
+  windLevel(0);
   if (mole) mole.pause(true);
   renderer.setAnimationLoop(null);
 });
 renderer.domElement.addEventListener("webglcontextrestored", () => {
   paused = document.hidden;
-  if (mole) mole.pause(document.hidden);
-  clock.getDelta();
   warmUp();
+  clock.getDelta();
+  if (mole) mole.pause(document.hidden);
   renderer.setAnimationLoop(loop);
 });
-// Read-only test hooks (see HANDOFF.md).
+// Test hooks from the earlier turns and read-only movement diagnostics.
 (window as unknown as { __game: object }).__game = {
   stats: () => (sky ? sky.stats() : null),
   mole: () => (mole ? mole.stats() : null),
   guardians: () => (guardians ? guardians.stats() : null),
   guardianWatch: (i: number) => guardians && guardians.watch(i),
+  adventure: adventure.stats,
+  drip: () => ({
+    area: motion.area,
+    lookPitch: pitch,
+    reduced: motion.reduced,
+    detail,
+    speed: motion.horizontal.length(),
+    vy: motion.vy,
+    altitude: P.altitude,
+    floor: motion.floor,
+    grounded: motion.grounded,
+    form: motion.form,
+    selected: motion.selected,
+    swimming: motion.swimming,
+    roll: motion.roll,
+    dive: motion.dive,
+    device: controls.device,
+    mouseLocked: controls.mouse.locked,
+    ...drip.pose,
+  }),
   player: () => ({ up: up.toArray(), forward: forward.toArray() }),
-  visit: (i: number) => (sky ? sky.visit(i) : null),
+  visit(i: number) {
+    if (!sky) return null;
+    const villager = sky.visit(i);
+    // A deck visit places a stationary player. Discard a roll or press
+    // buffered before the warp, just as during other area transfers.
+    controls.release();
+    motion.reset(P, "sky");
+    return villager;
+  },
   courseReport: () => (sky ? sky.courseReport() : null),
   where: () => (sky ? sky.where() : null),
   audio: () => audioState(),

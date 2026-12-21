@@ -14,21 +14,22 @@ export const CONFIG = {
   maxStepsPerFrame: 8,
 
   meet: {
-    // Direction (before normalising) of the meeting spot on the headland, just ahead of spawn.
-    dir: [0, 1, -0.035] as [number, number, number],
+    // Kite Peak, 142 m along the red trail from the headland.
+    dir: [0.27545793, 1, -0.47710714] as [number, number, number],
     // Walk this close (metres) to the waiting Wingdian to be carried up.
     radius: 1.8,
     // Seconds the carry flight takes, up or down.
     carryTime: 5,
-    // Extra height of the carry flight's arc above a straight line.
-    carryArc: 30,
+    // Lift of the quadratic control point. Clear the underside of the cloud
+    // deck before crossing its outer puffs on the way up or down.
+    carryArc: 101,
     // Colour of the glowing meeting circle on the ground.
     markColor: 0x7fe7ff,
   },
 
   city: {
-    // Tilt (radians) of the city from the spawn point, toward the direction the player first faces.
-    tilt: 0.3,
+    // Cloud city above the far side of Kite Peak, 222 m from spawn.
+    dir: [0.50183926, 1, -0.86921109] as [number, number, number],
     // Altitude of the city deck above sea level.
     deckAlt: 70,
     // Radius of the walkable deck.
@@ -88,7 +89,7 @@ export const CONFIG = {
   race: {
     // Tracks of rising difficulty (owner 2026-12-19 "increasing track difficulty", "more than one tight shortcut").
     // course: rings as [x, z, altitude] in city-deck coordinates (x toward the gates, z away from spawn).
-    // ringRadius: pass radius. rivalScale: rival speed multiplier (cap about 1.4x). gapRadius: shortcut gap half-width.
+    // ringRadius: pass radius. rivalScale: rival speed multiplier (cap about 1.4x). gapRadius: shortcut window radius.
     // gaps: each one skips ring `skip`; it sits on the straight line from ring skip-1 to ring skip+1 unless pos is given.
     // updraftsAfter: ring index each updraft column sits after (halfway to the next ring).
     tracks: [
@@ -529,13 +530,13 @@ export const CONFIG = {
     stallColor: 0xfff4dd,
     awningColor: 0xff8fb8,
   },
-  // The Updraft Stall (batch 7): wing colours for the borrowed glider, paid in plumes. Index 0 is free and owned.
+  // Wren pairs each colour with a charm. Keep this order for returning pilots.
   shop: {
     items: [
-      { name: "Sorrel's cream", color: 0xffe6a8, cost: 0 },
-      { name: "Sunrise orange", color: 0xff5622, cost: 10 },
-      { name: "Storm ink", color: 0x253853, cost: 20 },
-      { name: "Jamference gold", color: 0xffbb38, cost: 30 },
+      { name: "Sorrel's cream", color: 0xffe6a8, cost: 0, charm: 2 },
+      { name: "Sunrise orange", color: 0xff5622, cost: 10, charm: 0 },
+      { name: "Storm ink", color: 0x253853, cost: 20, charm: 3 },
+      { name: "Jamference gold", color: 0xffbb38, cost: 30, charm: 5 },
     ],
   },
   sound: {

@@ -1,10 +1,14 @@
-// Molepeople deep dig (box-and-shape prototype): cave mouth, descent, cavern of rock houses on
+// Molepeople deep dig: cave mouth, descent, cavern of rock houses on
 // narrow paths, and the two-lane note-highway dig game to The Old Stone Choir.
-// Art follows the human explorer (src/main.ts): flat-shaded round blobs in the explorer palette.
+// Carry the old lamp, visor and scarf colours through the festival and its moving notes.
 import * as T from "three";
 import { height, R } from "./world";
+import { clearView } from "./models";
+import { concertParts, miner, oreCart, waiter } from "./miners";
+import { burrows } from "./neighborhoods";
 import { MOLE } from "./moleconfig";
-import { autoChart, createDig, HOLDING, PENDING, J_PERFECT, J_GOOD, J_MISS, J_STUMBLE } from "./dig";
+import { digBeat } from "./digBeat";
+import { type Chart, autoChart, createDig, HOLDING, PENDING, J_PERFECT, J_GOOD, J_MISS, J_STUMBLE } from "./dig";
 import type { Player } from "./sky";
 
 type Mode =
@@ -141,6 +145,7 @@ export function createMole(
 ) {
   const params = new URLSearchParams(location.search);
   const touch = matchMedia("(pointer: coarse)").matches;
+  let usingPad = false;
   const virtualClock = params.get("clock") === "virtual";
   const mutate = params.has("molemutate");
 
@@ -169,29 +174,6 @@ export function createMole(
     o.castShadow = true;
     parent.add(o);
     return o;
-  }
-  // A Moleperson in the explorer's build: round fur body, cream belly, ink visor band over the eyes,
-  // pink snout, gold helmet lamp, ink feet. The right arm (pivot at the shoulder) holds a pick.
-  function molePerson(withPick: boolean) {
-    const g = new T.Group();
-    part(g, blob, mat(CO.fur), 0, 0.85, 0, 0.75, 0.82, 0.62);
-    part(g, blob, mat(CO.cream), 0, 0.8, 0.2, 0.5, 0.55, 0.3);
-    part(g, blob, mat(CO.fur), 0, 1.5, 0, 0.92, 0.8, 0.9);
-    part(g, blob, mat(CO.ink), 0, 1.58, 0.12, 0.86, 0.22, 0.72);
-    part(g, blob, mat(CO.snout), 0, 1.38, 0.45, 0.3, 0.24, 0.36);
-    part(g, blob, lampMat, 0, 1.98, 0.08, 0.26, 0.2, 0.26);
-    for (const s of [-1, 1]) part(g, blob, mat(CO.ink), 0.2 * s, 0.25, 0.05, 0.28, 0.42, 0.36);
-    part(g, blob, mat(CO.fur), -0.44, 1.0, 0.05, 0.2, 0.5, 0.24);
-    const arm = new T.Group();
-    arm.position.set(0.44, 1.25, 0.05);
-    part(arm, blob, mat(CO.fur), 0, -0.22, 0, 0.2, 0.5, 0.24);
-    part(arm, blob, mat(CO.cream), 0, -0.5, 0.05, 0.16, 0.14, 0.16);
-    if (withPick) {
-      part(arm, box, mat(CO.ink), 0, -0.5, 0.35, 0.07, 0.07, 0.8);
-      part(arm, box, mat(CO.cream), 0, -0.4, 0.74, 0.1, 0.5, 0.1);
-    }
-    g.add(arm);
-    return { g, arm };
   }
   // Instanced static blobs or boxes from [x, y, z, sx, sy, sz, rotY] rows.
   function inst(geo: T.BufferGeometry, m: T.Material, rows: number[][], parent: T.Object3D, shadow = true) {
@@ -237,7 +219,7 @@ export function createMole(
   mark.rotation.x = -Math.PI / 2;
   mark.position.set(0, 0.25, 1.2);
   mouth.add(mark);
-  const guide = molePerson(false);
+  const guide = miner();
   guide.g.position.set(2.4, 0.15, 1);
   guide.g.rotation.y = -0.4;
   mouth.add(guide.g);
@@ -279,15 +261,22 @@ export function createMole(
   const pathRows: number[][] = [],
     edgeRows: number[][] = [];
   for (const [a, b] of CV.paths) {
-    const [ax, az] = CV.ledges[a],
-      [bx, bz] = CV.ledges[b];
-    const len = Math.hypot(bx - ax, bz - az),
+    const [ax, az, ar] = CV.ledges[a],
+      [bx, bz, br] = CV.ledges[b];
+    // Keep the ends under the round platforms. The original full-span
+    // strips made bright rails run right through the centre of each square.
+    const distance = Math.hypot(bx - ax, bz - az);
+    const u = (ar - 0.36) / distance,
+      v = 1 - (br - 0.36) / distance;
+    const len = distance * (v - u),
       ang = Math.atan2(bx - ax, bz - az);
-    pathRows.push([(ax + bx) / 2, -0.25, (az + bz) / 2, CV.pathWidth, 0.5, len, ang]);
+    const mx = T.MathUtils.lerp(ax, bx, (u + v) * 0.5),
+      mz = T.MathUtils.lerp(az, bz, (u + v) * 0.5);
+    pathRows.push([mx, -0.252, mz, CV.pathWidth, 0.5, len, ang]);
     for (const s of [-1, 1]) {
       const ox = Math.cos(ang) * s * (CV.pathWidth / 2),
         oz = -Math.sin(ang) * s * (CV.pathWidth / 2);
-      edgeRows.push([(ax + bx) / 2 + ox, 0.02, (az + bz) / 2 + oz, 0.08, 0.06, len, ang]);
+      edgeRows.push([mx + ox, 0.02, mz + oz, 0.08, 0.06, len, ang]);
     }
   }
   inst(box, mat(CO.rock), pathRows, cavern, false);
@@ -297,20 +286,16 @@ export function createMole(
     hDoor: number[][] = [],
     hWin: number[][] = [],
     hChim: number[][] = [];
-  for (const li of CV.houseLedges) {
-    const [x, z] = CV.ledges[li];
-    const ang = Math.atan2(-x, -z);
-    const fx = Math.sin(ang),
-      fz = Math.cos(ang);
-    hDome.push([x - fx * 0.8, 1.3, z - fz * 0.8, 5.4, 4.6, 5.4, ang]);
-    hDoor.push([x + fx * 0.75, 0.75, z + fz * 0.75, 0.9, 1.5, 0.2, ang]);
-    hWin.push([x + fx * 0.55 + fz * 1.1, 1.8, z + fz * 0.55 - fx * 1.1, 0.55, 0.55, 0.3, ang]);
-    hChim.push([x - fx * 1.6, 3.6, z - fz * 1.6, 0.9, 1.4, 0.9, ang]);
+  for (const { x, z, cx, cz, ang, fx, fz } of burrows) {
+    hDome.push([cx, 1.16, cz, 4, 4.1, 4, ang]);
+    hDoor.push([x - fx * 0.15, 0.75, z - fz * 0.15, 1.06, 1.6, 0.28, ang]);
+    hWin.push([x - fx * 0.4 + fz * 0.88, 1.65, z - fz * 0.4 - fx * 0.88, 0.68, 0.68, 0.38, ang]);
+    hChim.push([x - fx * 2.94, 3.29, z - fz * 2.94, 0.84, 1.47, 0.84, ang]);
   }
-  inst(blob, mat(CO.rock), hDome, cavern);
-  inst(box, mat(CO.ink), hDoor, cavern, false);
-  inst(blob, lampMat, hWin, cavern, false);
-  inst(blob, mat(CO.rockDark), hChim, cavern);
+  inst(blob, clearView(mat(CO.rock).clone()), hDome, cavern);
+  inst(box, clearView(mat(CO.ink).clone()), hDoor, cavern, false);
+  inst(blob, clearView(lampMat.clone()), hWin, cavern, false);
+  inst(blob, clearView(mat(CO.rockDark).clone()), hChim, cavern);
   // Lamp posts on every ledge, and stalactites hanging from the dome.
   const postRows: number[][] = [],
     lampRows: number[][] = [];
@@ -336,8 +321,9 @@ export function createMole(
   liftMark.rotation.x = -Math.PI / 2;
   liftMark.position.set(CV.lift[0], 0.04, CV.lift[1]);
   cavern.add(liftMark);
-  part(cavern, box, mat(CO.ink), CV.lift[0] - 1, 1.6, CV.lift[1], 0.12, 3.2, 0.12);
-  part(cavern, box, mat(CO.ink), CV.lift[0] + 1, 1.6, CV.lift[1], 0.12, 3.2, 0.12);
+  const liftFrame = clearView(mat(CO.ink).clone());
+  part(cavern, box, liftFrame, CV.lift[0] - 1, 1.6, CV.lift[1], 0.12, 3.2, 0.12);
+  part(cavern, box, liftFrame, CV.lift[0] + 1, 1.6, CV.lift[1], 0.12, 3.2, 0.12);
   // Dig spot marker.
   const digMark = new T.Mesh(
     new T.RingGeometry(CV.digRadius - 0.25, CV.digRadius, 28),
@@ -350,38 +336,43 @@ export function createMole(
   // The villagers and the shopkeeper themselves stand in the instanced crowd (see below).
   const VI = MOLE.village;
   if (VI.enabled) {
+    const stall = new T.Group();
+    cavern.add(stall);
     const [sx, sz] = VI.shop.stall,
       sw = VI.shop.width,
       sd = VI.shop.depth;
-    inst(box, mat(MOLE.festival.wood), [[sx, 0.5, sz, sw, 1, sd]], cavern, false);
-    inst(box, mat(CO.cream), [[sx, 1.03, sz, sw + 0.2, 0.08, sd + 0.2]], cavern, false);
+    inst(box, mat(MOLE.festival.wood), [[sx, 0.5, sz, sw, 1, sd]], stall, false);
+    inst(box, mat(CO.cream), [[sx, 1.03, sz, sw + 0.2, 0.08, sd + 0.2]], stall, false);
     inst(box, mat(CO.ink), [
       [sx - sw / 2, 1.3, sz - sd / 2, 0.12, 2.6, 0.12],
       [sx + sw / 2, 1.3, sz - sd / 2, 0.12, 2.6, 0.12],
       [sx - sw / 2, 1.3, sz + sd / 2 + 0.9, 0.12, 2.6, 0.12],
       [sx + sw / 2, 1.3, sz + sd / 2 + 0.9, 0.12, 2.6, 0.12],
-    ], cavern, false);
+    ], stall, false);
     const awnA: number[][] = [],
       awnB: number[][] = [];
     for (let k = 0; k < 5; k++) (k % 2 ? awnB : awnA).push([sx - sw / 2 + (k + 0.5) * (sw / 5), 2.65, sz + 0.45, sw / 5, 0.12, sd + 1.5]);
-    inst(box, mat(CO.ink), awnA, cavern, false);
-    inst(box, mat(CO.gold), awnB, cavern, false);
+    inst(box, mat(CO.ink), awnA, stall, false);
+    inst(box, mat(CO.gold), awnB, stall, false);
     // Ore on the counter: dark rock with gold flecks; a pick and a lamp helmet for sale.
     inst(blob, mat(CO.rockDark), [
       [sx - 0.85, 1.22, sz, 0.55, 0.4, 0.5],
       [sx - 0.5, 1.18, sz + 0.1, 0.4, 0.3, 0.4],
-    ], cavern, false);
+    ], stall, false);
     inst(blob, glow(CO.gold), [
       [sx - 0.8, 1.38, sz - 0.12, 0.14, 0.14, 0.14],
       [sx - 0.55, 1.3, sz - 0.05, 0.12, 0.12, 0.12],
       [sx + 0.85, 1.32, sz, 0.3, 0.22, 0.3],
-    ], cavern, false);
+    ], stall, false);
     const pickShow = new T.Group();
     pickShow.position.set(sx + 0.15, 1.2, sz);
     pickShow.rotation.set(0, 0.3, Math.PI / 2);
     part(pickShow, box, mat(CO.ink), 0, 0, 0, 0.07, 0.07, 0.8);
     part(pickShow, box, mat(CO.cream), 0, 0.1, 0.39, 0.1, 0.5, 0.1);
-    cavern.add(pickShow);
+    stall.add(pickShow);
+    stall.traverse((o) => {
+      if (o instanceof T.Mesh) o.material = clearView(o.material.clone());
+    });
   }
   // ---------- dig face: rock wall, rail lanes, hit pads, crew ----------
   const wall = new T.Group();
@@ -423,21 +414,17 @@ export function createMole(
   brewGlow.scale.set(HW.laneGap * 2 + 0.3, 0.02, railLen);
   brewGlow.visible = false;
   cavern.add(brewGlow);
-  // Lead digger: the player's Moleperson at the hit line. F swings the pick, J lifts the mug.
-  const lead = molePerson(true);
-  lead.g.position.set(CV.playSpot[0], 0, CV.playSpot[1]);
-  lead.g.rotation.y = Math.PI;
-  const mugArm = new T.Group();
-  mugArm.position.set(-0.44, 1.25, 0.05);
-  part(mugArm, blob, mat(CO.fur), 0, -0.22, 0, 0.2, 0.5, 0.24);
-  part(mugArm, mugGeo0(), glow(CO.drinkLane), 0, -0.5, 0.18, 0.7, 0.7, 0.7);
-  lead.g.add(mugArm);
+  // The original lead digger demonstrates both moves beside Drip.
+  const lead = miner(true, 0xff6044, true);
+  lead.g.position.set(CV.playSpot[0]-2.69, 0, CV.playSpot[1]-.31);
+  lead.g.rotation.y = .88;
+  const mugArm = lead.left;
   cavern.add(lead.g);
   // Seconds left of the lead digger's dig swing and drink lift.
   const act = [0, 0];
+  const beatPose = { pick:0, cup:0, phase:0, brew:false };
   // ---------- festival crowd: one instanced mesh per body-part material ----------
   const FE = MOLE.festival;
-  const blobLow = new T.DodecahedronGeometry(0.55, 0);
   // Crowd spots: [x, z, facing, role, size, tone, scarf, tool]. Roles: 0 digger, 1 drinker, 2 dancer,
   // 3 rail digger, 4 villager (idle sway, talks). Tool: 0 none, 1 pick, 2 mug.
   const spots: number[][] = [];
@@ -511,39 +498,27 @@ export function createMole(
     crowdSize[i] = sp[4];
     crowdPhase[i] = (i * 0.37) % 1;
   });
-  // Body parts: [mesh number, frame (0 body, 1 pick arm, 2 mug arm), x, y, z, sx, sy, sz, tool (0 all, 1 pick, 2 mug)].
-  const PARTS: number[][] = [
-    [0, 0, 0, 0.85, 0, 0.75, 0.82, 0.62, 0],
-    [0, 0, 0, 1.5, 0, 0.92, 0.8, 0.9, 0],
-    [0, 1, 0, -0.22, 0, 0.2, 0.5, 0.24, 0],
-    [0, 2, 0, -0.22, 0, 0.2, 0.5, 0.24, 0],
-    [1, 0, 0, 0.8, 0.2, 0.5, 0.55, 0.3, 0],
-    [1, 1, 0, -0.5, 0.05, 0.16, 0.14, 0.16, 0],
-    [1, 2, 0, -0.5, 0.05, 0.16, 0.14, 0.16, 0],
-    [2, 0, 0, 1.58, 0.12, 0.86, 0.22, 0.72, 0],
-    [2, 0, -0.2, 0.25, 0.05, 0.28, 0.42, 0.36, 0],
-    [2, 0, 0.2, 0.25, 0.05, 0.28, 0.42, 0.36, 0],
-    [3, 0, 0, 1.38, 0.45, 0.3, 0.24, 0.36, 0],
-    [4, 0, 0, 1.98, 0.08, 0.26, 0.2, 0.26, 0],
-    [5, 0, 0, 1.17, 0, 0.82, 0.2, 0.74, 0],
-    [6, 1, 0, -0.5, 0.35, 0.07, 0.07, 0.8, 1],
-    [7, 1, 0, -0.4, 0.74, 0.1, 0.5, 0.1, 1],
-    [8, 2, 0, -0.5, 0.18, 0.7, 0.7, 0.7, 2],
-  ];
-  const white = () => new T.MeshLambertMaterial({ color: 0xffffff, flatShading: true });
-  const crowdGeo = [blobLow, blobLow, blobLow, blobLow, blobLow, blobLow, box, box, mugGeo0()];
-  const crowdMat: T.Material[] = [white(), mat(CO.cream), mat(CO.ink), mat(CO.snout), lampMat, white(), mat(CO.ink), mat(CO.cream), glow(CO.drinkLane)];
+  // [mesh, shoulder (0 body, 1 pick, 2 cup), required tool]. The artist
+  // builds each part in pivot space, so no per-part offset is needed here.
+  const PARTS = [[0,0,0],[1,0,0],[2,0,0],[3,1,0],[3,2,0],[4,1,1],[5,2,2]];
+  // Villagers are viewed at talking distance. The spectators on the
+  // outer ledges need their rhythm, silhouettes and colours at a glance.
+  const villagers = concertParts();
+  const crowdParts = [...villagers,...concertParts(true)];
+  const meshIndex = new Uint8Array(NC * PARTS.length);
   // Slots: which instance of which mesh each (figure, part) writes; -1 = this figure has no such tool.
   const slot = new Int32Array(NC * PARTS.length).fill(-1);
-  const used = new Int32Array(crowdGeo.length);
+  const used = new Int32Array(crowdParts.length);
   for (let i = 0; i < NC; i++)
     for (let p = 0; p < PARTS.length; p++) {
-      const tool = PARTS[p][8];
+      const tool = PARTS[p][2];
       if (tool !== 0 && tool !== crowdTool[i]) continue;
-      slot[i * PARTS.length + p] = used[PARTS[p][0]]++;
+      const index = i * PARTS.length + p;
+      meshIndex[index] = PARTS[p][0] + (i < NFEST ? villagers.length : 0);
+      slot[index] = used[meshIndex[index]]++;
     }
-  const crowdMesh = crowdGeo.map((g, m) => {
-    const im = new T.InstancedMesh(g, crowdMat[m], Math.max(1, used[m]));
+  const crowdMesh = crowdParts.map((piece, m) => {
+    const im = new T.InstancedMesh(piece.geometry, piece.material, Math.max(1, used[m]));
     im.count = used[m];
     im.instanceMatrix.setUsage(T.DynamicDrawUsage);
     // Covers the whole cavern floor: villagers stand from the dig face to the far house.
@@ -559,18 +534,16 @@ export function createMole(
     for (let p = 0; p < PARTS.length; p++) {
       const m = PARTS[p][0],
         sl = slot[i * PARTS.length + p];
-      if (sl < 0 || (m !== 0 && m !== 5)) continue;
+      if (sl < 0 || (m !== 0 && m !== 2)) continue;
       tint.setHex(m === 0 ? FE.furTones[spots[i][5]] : FE.scarfColors[spots[i][6]]);
-      crowdMesh[m].setColorAt(sl, tint);
+      crowdMesh[meshIndex[i * PARTS.length + p]].setColorAt(sl, tint);
     }
   for (const im of crowdMesh) if (im.instanceColor) im.instanceColor.needsUpdate = true;
-  const partM = PARTS.map((r) => new T.Matrix4().makeScale(r[5], r[6], r[7]).setPosition(r[2], r[3], r[4]));
   const pickPivot = new T.Vector3(0.44, 1.25, 0.05),
     mugPivot = new T.Vector3(-0.44, 1.25, 0.05);
   const figM = new T.Matrix4(),
     armM = [new T.Matrix4(), new T.Matrix4(), new T.Matrix4()],
-    rotM = new T.Matrix4(),
-    outM = new T.Matrix4();
+    rotM = new T.Matrix4();
   // Festival dressing: lantern strings, flags between lanterns, barrels with a mug on top.
   if (FE.enabled) {
     const gold: number[][] = [],
@@ -602,7 +575,7 @@ export function createMole(
     inst(mugGeo0(), glow(CO.drinkLane), tops, cavern, false);
   }
   // Wall digger at the far end of the DIG lane, and the beer booth with its bartender on the right.
-  const wallDigger = molePerson(true);
+  const wallDigger = miner(true, 0x7cb9e3);
   wallDigger.g.position.set(FE.wallDigger[0], 0, FE.wallDigger[1]);
   wallDigger.g.rotation.y = Math.PI;
   cavern.add(wallDigger.g);
@@ -628,7 +601,7 @@ export function createMole(
       [bx, 1.4, bz + 0.25, 0.6, 0.6, 0.6],
       [bx + 0.8, 1.4, bz + 0.2, 0.6, 0.6, 0.6],
     ], cavern, false);
-    const barman = molePerson(false);
+    const barman = miner(false, 0xdd577b);
     barman.g.position.set(bx, 0, bz - bd / 2 - 0.6);
     cavern.add(barman.g);
   }
@@ -638,30 +611,17 @@ export function createMole(
   // Notes: instanced pools (one draw call each). DIG = rock blob, DRINK = gold mug. Word cards on top.
   // Notes (owner design): DIG = a cart loaded with rock rolling in from the wall digger;
   // DRINK = a Moleperson waiter walking a beer over from the booth on the right.
-  const digNotes = new T.InstancedMesh(box, mat(CO.digLane), HW.pool);
+  const cart = oreCart(), runner = waiter();
+  const digNotes = new T.InstancedMesh(cart.geometry, cart.material, HW.pool);
   const rockLoads = new T.InstancedMesh(blob, mat(CO.rock), HW.pool);
-  const wheels = new T.InstancedMesh(box, mat(CO.ink), HW.pool);
-  const wFur = new T.InstancedMesh(blobLow, mat(CO.fur), HW.pool * 2);
-  const wInk = new T.InstancedMesh(blobLow, mat(CO.ink), HW.pool);
-  const wApron = new T.InstancedMesh(blobLow, mat(CO.cream), HW.pool);
-  const wSnout = new T.InstancedMesh(blobLow, mat(CO.snout), HW.pool);
-  const drinkNotes = new T.InstancedMesh(mugGeo0(), glow(CO.drinkLane), HW.pool);
-  // Waiter part matrices in waiter space (snout toward +z, toward you): body, head, visor, apron, snout, raised mug.
-  const WP = [
-    new T.Matrix4().makeScale(0.75, 0.82, 0.62).setPosition(0, 0.85, 0),
-    new T.Matrix4().makeScale(0.92, 0.8, 0.9).setPosition(0, 1.5, 0),
-    new T.Matrix4().makeScale(0.86, 0.22, 0.72).setPosition(0, 1.58, 0.12),
-    new T.Matrix4().makeScale(0.55, 0.62, 0.3).setPosition(0, 0.78, 0.22),
-    new T.Matrix4().makeScale(0.3, 0.24, 0.36).setPosition(0, 1.38, 0.45),
-    new T.Matrix4().makeScale(0.75, 0.75, 0.75).setPosition(0.45, 1.95, 0.25),
-  ];
+  const drinkNotes = new T.InstancedMesh(runner.geometry, runner.material, HW.pool);
   const wM = new T.Matrix4();
   // Gold carts: a glowing gold load in place of the rock (few per song, small pool).
   const goldLoads = new T.InstancedMesh(blob, glow(CO.gold), 6);
   const tails = new T.InstancedMesh(box, glow(CO.edge), HW.tailPool);
   const chips = new T.InstancedMesh(blob, mat(CO.rock), HW.chips);
   const noteSphere = new T.Sphere(new T.Vector3(0, 1, railZ), railLen);
-  for (const im of [digNotes, rockLoads, wheels, wFur, wInk, wApron, wSnout, drinkNotes, tails, goldLoads]) {
+  for (const im of [digNotes, rockLoads, drinkNotes, tails, goldLoads]) {
     im.boundingSphere = noteSphere.clone();
     im.instanceMatrix.setUsage(T.DynamicDrawUsage);
     im.count = 0;
@@ -783,6 +743,7 @@ export function createMole(
   const hud = document.createElement("div");
   hud.id = "mole";
   hud.innerHTML =
+    '<div id="molekeys"><span><kbd>F</kbd> Dig</span><span><kbd>J</kbd> Drink</span></div>' +
     '<div id="molehint"></div><div id="molebig"></div><div id="molejudge"></div>' +
     '<div id="molehud"><div id="molescore"></div><div id="molestreak"></div><div id="moledepth"></div>' +
     '<div id="molestl"></div><div class="molebar"><i id="molesta"></i></div>' +
@@ -863,6 +824,7 @@ export function createMole(
     for (let i = 0; i < d.length; i++) d[i] = f(i / c.sampleRate);
     return b;
   }
+  let masterLevel=1;
   function unlock() {
     if (virtualClock) return;
     if (ctx) {
@@ -872,7 +834,7 @@ export function createMole(
     try {
       ctx = new AudioContext();
       master = ctx.createGain();
-      master.gain.value = MOLE.sfx.volume;
+      master.gain.value = MOLE.sfx.volume*masterLevel;
       master.connect(ctx.destination);
       sfxGain = ctx.createGain();
       sfxGain.gain.value = MOLE.sfx.sfxVolume;
@@ -903,15 +865,6 @@ export function createMole(
     s.connect(sfxGain);
     s.start();
   }
-  // Click track fallback (never a blank game if the song file fails).
-  function clickTrack(c: AudioContext) {
-    const beat = 60 / SG.bpm;
-    return synth(c, SG.length, (t) => {
-      const k = (t - SG.firstBeat) / beat;
-      const f = k - Math.floor(k);
-      return k >= 0 && f * beat < 0.05 ? Math.exp(-f * beat * 90) * 0.5 * Math.sin(2 * Math.PI * (Math.floor(k) % 4 ? 1200 : 1800) * t) : 0;
-    });
-  }
   async function loadSong() {
     if (songState === "loading" || songState === "ready") return;
     songState = "loading";
@@ -935,7 +888,7 @@ export function createMole(
     }
     songFailed = true;
     if (!ctx) unlockNoGesture();
-    if (ctx) songBuf = clickTrack(ctx);
+    if (ctx) songBuf = digBeat(ctx, SG);
     songState = "ready";
   }
   // Decoding needs a context even before a gesture; it stays suspended until one arrives.
@@ -1029,12 +982,15 @@ export function createMole(
   }
   function loadBest() {
     try {
-      return JSON.parse(localStorage.getItem(MOLE.bestKey) || "{}") as Record<string, number>;
+      const values = JSON.parse(localStorage.getItem(MOLE.bestKey) || "{}");
+      if (!values || typeof values !== "object" || Array.isArray(values)) return {} as Record<string, number>;
+      return values as Record<string, number>;
     } catch {
       return {} as Record<string, number>;
     }
   }
-  let best = loadBest();
+  const best = loadBest();
+  const dugBefore = MOLE.levels.some(level => Number(best[level.name]) > 0);
   // Shop save: ore and owned item ids.
   const shop = { ore: 0, owned: [] as string[] };
   try {
@@ -1097,6 +1053,18 @@ export function createMole(
   // Brew banner text per whole beat left (x2 and full-bar x3), and judge words per multiplier, built once.
   const brewTxt2: string[] = [];
   for (let k = 0; k <= MOLE.score.brewBeats + 1; k++) brewTxt2.push(TX.brewOn2 + k);
+  const padText = {
+    ready: "A to start · ↑ ↓ difficulty · LB bet · X practice · B leave",
+    play: "A pour Brew · B leave",
+    skip: "Start to skip practice · B to leave",
+    result: "A to dig again · B to return",
+    pour: TX.practiceBrew.replace("Space", "A"),
+    tired: TX.tired.replace("(J)", "(Y)"),
+    full: MOLE.levels.map(l => TX.brewFull.replace("Space", "A") + l.brewFull),
+    readyBrew: TX.brewReady.replace("Space", "A"),
+    lesson: [TX.practiceDig.replace("Press F", "Press X"), TX.practiceDrink.replace("Press J", "Press Y")]
+      .map(line => [0, 1, 2, 3, 4, 5].map(k => line + k + TX.practiceLeft)),
+  };
   const brewFullTxt = MOLE.levels.map((l) => (touch ? TX.brewFullTouch : TX.brewFull) + l.brewFull);
   const brewTxtF = MOLE.levels.map((l) => {
     const a: string[] = [];
@@ -1176,8 +1144,9 @@ export function createMole(
     mode = m;
     timer = 0;
     document.body.classList.toggle("mole-on", m !== "surface");
+    document.body.dataset.mine=m;
     const digging = m === "dig" || m === "ready" || m === "result" || m === "loading";
-    actor.visible = !digging;
+    actor.visible = m!=="ready" && m!=="loading";
     document.body.classList.toggle("mole-dig", digging);
     document.body.classList.toggle("mole-talk", m === "talk" || m === "shop");
     H.showTalk.set(m === "talk");
@@ -1196,9 +1165,7 @@ export function createMole(
       H.cardT.set(TX.ready);
       if (CC.betStakes[betI] > shop.ore) betI = 0;
       H.card1.set(TX.levelLabel + ": " + MOLE.levels[level].name + " · " + betLine());
-      H.card2.set(TX.cartHow);
-      H.card3.set(touch ? TX.brewHowTouch : TX.brewHow);
-      H.card4.set(touch ? TX.readyTouch : TX.readyKeys);
+      readyHints();
     } else if (m === "loading") {
       H.cardT.set(TX.loading);
       H.card1.set("");
@@ -1211,9 +1178,30 @@ export function createMole(
       H.cardT.set(TX.resultTitle);
       H.card1.set(resultTxt);
       H.card2.set(newBest ? TX.newBest : "");
-      H.card3.set(touch ? TX.resultTouch : TX.resultKeys);
+      H.card3.set(usingPad ? padText.result : touch ? TX.resultTouch : TX.resultKeys);
       H.card4.set("");
     }
+  }
+  function readyHints() {
+    const carts = usingPad ? TX.cartHow.replace("F to dig", "X to dig").replace("J to drink", "Y to drink")
+      : touch ? TX.cartHow.replace("F to dig", "tap DIG to dig").replace("J to drink", "tap DRINK to drink") : TX.cartHow;
+    H.card2.set(carts);
+    H.card3.set(usingPad ? TX.brewHow.replace("Space", "A") : touch ? TX.brewHowTouch : TX.brewHow);
+    H.card4.set(usingPad ? padText.ready : touch ? TX.readyTouch : TX.readyKeys);
+  }
+  const keycaps=hud.querySelectorAll<HTMLElement>("#molekeys kbd");
+  q("molekeys").hidden=touch;
+  function showGamepad(value: boolean) {
+    usingPad = value;
+    keycaps[0].textContent=value?"X":"F";
+    keycaps[1].textContent=value?"Y":"J";
+    q("molekeys").hidden=touch&&!value;
+    q("moleshopk").textContent = usingPad ? "↑ ↓ choose · A buy · B leave" : touch ? TX.shopTouch : TX.shopKeys;
+    H.talkK.set(usingPad ? "A next · B close" : touch ? TX.talkNextTouch : TX.talkNext);
+    H.brewL.set(usingPad ? "Brew · A at halfway" : touch ? TX.brewTouch : TX.brew);
+    if (mode === "ready") readyHints();
+    if (mode === "talk") renderTalk();
+    if (mode === "result") H.card3.set(usingPad ? padText.result : touch ? TX.resultTouch : TX.resultKeys);
   }
   // ---------- village: talking and Mother Ore's stall ----------
   function renderTalk() {
@@ -1221,7 +1209,7 @@ export function createMole(
     H.talkN.set(n.name);
     // On touch the Brew pour is the BREW pad, so the control name is swapped at display time.
     const line = n.lines[talkLine];
-    H.talkL.set(touch ? line.split("Space").join(TX.brewButton) : line);
+    H.talkL.set(usingPad ? line.replaceAll("Space", "A") : touch ? line.split("Space").join(TX.brewButton) : line);
   }
   function openTalk(k: number) {
     talks++;
@@ -1276,6 +1264,7 @@ export function createMole(
       L.fill.color.setHex(MOLE.light.skyColor);
       L.fill.groundColor.setHex(MOLE.light.groundColor);
       L.fog.density = MOLE.light.fog;
+      L.fog.color.setHex(0x4d4279);
     } else {
       L.fill.color.setHex(0xfffaff);
       L.fill.groundColor.setHex(0xb6afd0);
@@ -1284,6 +1273,17 @@ export function createMole(
   }
   const isUnder = () => mode !== "surface" && !((mode === "descend" && timer < MOLE.cave.fadeTime) || (mode === "ascend" && timer >= MOLE.cave.fadeTime));
 
+  // Each practice stage, retry and scored song starts a new set of counters.
+  // Compare hits and show call-outs only within the current chart.
+  function loadChart(chart: Chart) {
+    dig.load(chart);
+    lastTick = -1e9;
+    lastEvents = 0;
+    lastScore = lastDepth = lastJudged = 0;
+    lastGolds = lastGoldMisses = lastSpills = 0;
+    judgeT = 0;
+    H.judge.set("");
+  }
   // practice: true runs the three practice steps on a beat tick (no song) before the real dig.
   function startDig(practice = false) {
     if (!practice && songState !== "ready") {
@@ -1301,16 +1301,15 @@ export function createMole(
     practicing = practice;
     pStage = 0;
     pPoured = false;
-    lastTick = -1e9;
     if (practice) {
       pRuns++;
       stopSong();
       // Practice uses Easy windows so the first hits are forgiving.
       dig.setWindows(MOLE.levels[0].perfect + extra, MOLE.levels[0].good + extra);
-      dig.load(pCharts[0]);
+      loadChart(pCharts[0]);
       vSong = -0.6;
     } else {
-      dig.load(charts[level]);
+      loadChart(charts[level]);
       // The deep vein bet is paid when the dig starts; leaving early loses it.
       betStake = Math.min(CC.betStakes[betI], shop.ore);
       betWin = 0;
@@ -1321,9 +1320,6 @@ export function createMole(
       depthSuffix = betStake > 0 ? " m" + TX.depthTarget + CC.betTarget[level].toFixed(1) + " m" : " m";
     }
     held[0] = held[1] = false;
-    lastEvents = 0;
-    lastScore = lastDepth = lastJudged = 0;
-    lastGolds = lastGoldMisses = lastSpills = 0;
     tiredShown = false;
     tiredT = 0;
     wall.position.z = CV.wallZ;
@@ -1354,9 +1350,8 @@ export function createMole(
     const last = dig.noteTime(dig.count() - 1);
     if (next || t > last + 1) {
       if (next) pStage++;
-      dig.load(pCharts[pStage]);
+      loadChart(pCharts[pStage]);
       vSong = -0.6;
-      lastEvents = 0;
       if (pStage === 2) dig.stats.brew = MOLE.score.brewMin;
       botPlan();
     }
@@ -1467,37 +1462,48 @@ export function createMole(
   }
   addEventListener("keydown", (e) => {
     if (e.repeat || e.ctrlKey || e.metaKey || e.altKey) return;
-    const l = laneKey(e.code);
+    // Exploration routes E after resolving nearby discoveries. Scripted
+    // journeys still use the original direct keyboard path.
+    if (!botOn && mode === "cavern" && e.code === "KeyE") return;
+    activityKey(e.code, true, e.timeStamp);
+  });
+  function activityKey(code: string, pressed: boolean, stamp=performance.now()) {
+    if (!pressed) {
+      const lane=laneKey(code);
+      if(lane>=0) lift(lane,stamp);
+      return;
+    }
+    const l = laneKey(code);
     if (mode === "dig") {
-      if (l >= 0) hit(l, e.timeStamp);
-      else if (e.code === "Space") dig.pour(songAt(e.timeStamp));
-      else if (e.code === "Escape") leaveDig();
-      else if (e.code === "Enter" && practicing) skipPractice();
+      if (l >= 0) hit(l, stamp);
+      else if (code === "Space") dig.pour(songAt(stamp));
+      else if (code === "Escape") leaveDig();
+      else if (code === "Enter" && practicing) skipPractice();
     } else if (mode === "ready") {
-      if (e.code === "KeyF" || e.code === "KeyJ" || e.code === "Enter") begin();
-      else if (e.code === "KeyP") startDig(true);
-      else if (e.code === "KeyB") cycleBet();
-      else if (e.code === "ArrowUp" || e.code === "ArrowDown") {
-        setLevel(level + (e.code === "ArrowUp" ? 1 : -1));
+      if (code === "KeyF" || code === "KeyJ" || code === "Enter") begin();
+      else if (code === "KeyP") startDig(true);
+      else if (code === "KeyB") cycleBet();
+      else if (code === "ArrowUp" || code === "ArrowDown") {
+        setLevel(level + (code === "ArrowUp" ? 1 : -1));
         setMode("ready");
-      } else if (e.code === "Escape") leaveDig();
+      } else if (code === "Escape") leaveDig();
     } else if (mode === "result") {
-      if (e.code === "Enter") setMode("ready");
-      else if (e.code === "Escape") leaveDig();
+      if (code === "Enter") setMode("ready");
+      else if (code === "Escape") leaveDig();
     } else if (mode === "cavern") {
-      if (e.code === "KeyE" && talkNear >= 0) openTalk(talkNear);
+      if (code === "KeyE" && talkNear >= 0) openTalk(talkNear);
     } else if (mode === "talk") {
-      if (e.code === "KeyE" || e.code === "Enter") nextLine();
-      else if (e.code === "Escape") closeTalk();
+      if (code === "KeyE" || code === "Enter") nextLine();
+      else if (code === "Escape") closeTalk();
     } else if (mode === "shop") {
-      if (e.code === "ArrowUp" || e.code === "ArrowDown" || e.code === "KeyW" || e.code === "KeyS") {
-        const d = e.code === "ArrowUp" || e.code === "KeyW" ? -1 : 1;
+      if (code === "ArrowUp" || code === "ArrowDown" || code === "KeyW" || code === "KeyS") {
+        const d = code === "ArrowUp" || code === "KeyW" ? -1 : 1;
         shopSel = (shopSel + d + VI.items.length) % VI.items.length;
         renderShop();
-      } else if (e.code === "KeyE" || e.code === "Enter") buy(shopSel);
-      else if (e.code === "Escape") setMode("cavern");
+      } else if (code === "KeyE" || code === "Enter") buy(shopSel);
+      else if (code === "Escape") setMode("cavern");
     }
-  });
+  }
   // Touch: TALK pad, tap the dialogue box for the next line, tap an item to buy, tap the panel edge to leave.
   q("moletalkpad").addEventListener("pointerdown", (e) => {
     e.stopPropagation();
@@ -1838,6 +1844,7 @@ export function createMole(
   // ---------- drawing ----------
   function frame(time: number, dt: number) {
     guide.g.rotation.y = -0.4 + Math.sin(time * 1.3) * 0.25;
+    guide.g.scale.y = 1 + Math.sin(time * 3.4) * 0.024;
     // Fades: descent, ascent and the fall tell.
     let fade = 0;
     if (mode === "descend" || mode === "ascend") {
@@ -1853,7 +1860,8 @@ export function createMole(
     if (mode === "cavern") H.showTalkPad.set(touch && talkNear >= 0);
     if (mode === "surface") H.hint.set(TX.hintSurface);
     else if (mode === "cavern") H.hint.set(talkNear >= 0 ? talkPrompt[talkNear] : TX.hintCavern);
-    else if (mode === "dig") H.hint.set(practicing ? TX.practiceSkip : touch ? TX.keysTouch : TX.keys);
+    else if (mode === "dig") H.hint.set(usingPad ? (practicing ? padText.skip : padText.play)
+      : practicing ? TX.practiceSkip : touch ? TX.keysTouch : TX.keys);
     else H.hint.set("");
     if (!cavernIn) return;
     // Underground light: warm lamps, a faint sun, dark fog.
@@ -1878,6 +1886,10 @@ export function createMole(
     // Lead digger: the pick swings down on DIG, the mug rises to the snout on DRINK, else idles to the beat.
     act[0] = Math.max(0, act[0] - dt);
     act[1] = Math.max(0, act[1] - dt);
+    beatPose.pick=act[0]/.3;
+    beatPose.cup=act[1]/.3;
+    beatPose.phase=mode==="dig"?beatF:time*1.4;
+    beatPose.brew=brewing;
     lead.arm.rotation.x = act[0] > 0 ? -2.4 + (1 - act[0] / 0.3) * 2.9 : -0.4 + Math.sin(beatF * Math.PI) * 0.12;
     mugArm.rotation.x = act[1] > 0 ? -2.1 * Math.sin((act[1] / 0.3) * Math.PI) : -0.2;
     wallDigger.arm.rotation.x = -2.3 + Math.min(1, (mode === "dig" ? ph : (time * 1.4) % 1) * 3) * 2.7;
@@ -1930,7 +1942,9 @@ export function createMole(
       e1.set(0, crowdFace[i] + turn, 0);
       q1.setFromEuler(e1);
       const sz = crowdSize[i];
-      figM.compose(v1.set(crowdX[i], bob, crowdZ[i]), q1, s1.set(sz, sz, sz));
+      const pulse = 1 + Math.min(.058,bob*.172) + .018*Math.sin(time*3.4 + crowdPhase[i]*6.28);
+      const width = sz / Math.sqrt(pulse);
+      figM.compose(v1.set(crowdX[i], bob, crowdZ[i]), q1, s1.set(width, sz*pulse, width));
       armM[0].copy(figM);
       rotM.makeRotationX(pick).setPosition(pickPivot);
       armM[1].multiplyMatrices(figM, rotM);
@@ -1939,8 +1953,7 @@ export function createMole(
       for (let p = 0; p < PARTS.length; p++) {
         const sl = slot[i * PARTS.length + p];
         if (sl < 0) continue;
-        outM.multiplyMatrices(armM[PARTS[p][1]], partM[p]);
-        crowdMesh[PARTS[p][0]].setMatrixAt(sl, outM);
+        crowdMesh[meshIndex[i * PARTS.length + p]].setMatrixAt(sl, armM[PARTS[p][1]]);
       }
     }
     for (let m = 0; m < crowdMesh.length; m++) crowdMesh[m].instanceMatrix.needsUpdate = true;
@@ -1972,11 +1985,7 @@ export function createMole(
         if (holding) continue;
         if ((l === 0 && nd >= HW.pool) || (l === 1 && nk >= HW.pool)) continue;
         if (l === 0) {
-          m4.makeScale(1.05, 0.2, 0.75);
-          m4.setPosition(laneX[0], 0.2, z);
-          wheels.setMatrixAt(nd, m4);
-          m4.makeScale(0.95, 0.55, 1.1);
-          m4.setPosition(laneX[0], 0.55, z);
+          m4.makeTranslation(laneX[0], 0, z);
           digNotes.setMatrixAt(nd, m4);
           const isGold = dig.noteGold(i) === 1;
           if (isGold && ng < 6) {
@@ -1991,35 +2000,18 @@ export function createMole(
           const out = Math.max(0, (ahead - (1 - MOLE.festival.waiterStepOut)) / MOLE.festival.waiterStepOut);
           const bob = Math.abs(Math.sin((t + i * 0.13) * Math.PI * MOLE.festival.waiterSteps)) * MOLE.festival.waiterBob;
           wM.makeTranslation(laneX[1] + out * (MOLE.festival.booth[0] - laneX[1]), bob, z);
-          m4.multiplyMatrices(wM, WP[0]);
-          wFur.setMatrixAt(nk * 2, m4);
-          m4.multiplyMatrices(wM, WP[1]);
-          wFur.setMatrixAt(nk * 2 + 1, m4);
-          m4.multiplyMatrices(wM, WP[2]);
-          wInk.setMatrixAt(nk, m4);
-          m4.multiplyMatrices(wM, WP[3]);
-          wApron.setMatrixAt(nk, m4);
-          m4.multiplyMatrices(wM, WP[4]);
-          wSnout.setMatrixAt(nk, m4);
-          m4.multiplyMatrices(wM, WP[5]);
-          drinkNotes.setMatrixAt(nk++, m4);
+          drinkNotes.setMatrixAt(nk++, wM);
         }
       }
     }
-    digNotes.count = rockLoads.count = wheels.count = nd;
-    drinkNotes.count = wInk.count = wApron.count = wSnout.count = nk;
-    wFur.count = nk * 2;
+    digNotes.count = rockLoads.count = nd;
+    drinkNotes.count = nk;
     tails.count = nt;
     goldLoads.count = ng;
     goldLoads.instanceMatrix.needsUpdate = ng > 0;
     digNotes.instanceMatrix.needsUpdate = nd > 0;
     drinkNotes.instanceMatrix.needsUpdate = nk > 0;
     rockLoads.instanceMatrix.needsUpdate = nd > 0;
-    wheels.instanceMatrix.needsUpdate = nd > 0;
-    wFur.instanceMatrix.needsUpdate = nk > 0;
-    wInk.instanceMatrix.needsUpdate = nk > 0;
-    wApron.instanceMatrix.needsUpdate = nk > 0;
-    wSnout.instanceMatrix.needsUpdate = nk > 0;
     tails.instanceMatrix.needsUpdate = nt > 0;
   }
   function throwChips(n: number) {
@@ -2090,20 +2082,20 @@ export function createMole(
     H.big.set(
       practicing && !st.brewOn
         ? pStage < 2
-          ? pText[pStage][Math.max(0, CC.practiceHits - (pStage ? st.drinkHits : st.digHits))]
-          : touch
+          ? (usingPad ? padText.lesson : pText)[pStage][Math.max(0, CC.practiceHits - (pStage ? st.drinkHits : st.digHits))]
+          : usingPad ? padText.pour : touch
             ? TX.practiceBrewTouch
             : TX.practiceBrew
         : st.brewOn
           ? bt[Math.max(0, Math.min(bt.length - 1, Math.ceil((st.brewUntil - t) / beatLen)))]
           : st.brew >= 1 - 1e-9
-            ? brewFullTxt[level]
+            ? (usingPad ? padText.full : brewFullTxt)[level]
             : st.brew >= MOLE.score.brewMin
-              ? touch
+              ? usingPad ? padText.readyBrew : touch
                 ? TX.brewReadyTouch
                 : TX.brewReady
               : tiredT > 0
-                ? touch
+                ? usingPad ? padText.tired : touch
                   ? TX.tiredTouch
                   : TX.tired
                 : t < SG.firstBeat
@@ -2113,24 +2105,32 @@ export function createMole(
     wall.position.z = CV.wallZ - Math.min(2.5, st.depth * 0.25);
   }
   // Camera: behind the explorer while walking underground; fixed over the rail while digging.
-  function cameraFor(cam: T.PerspectiveCamera, pos: T.Vector3) {
+  function cameraFor(cam: T.PerspectiveCamera, focus: T.Vector3, pitch: number, up: T.Vector3, forward: T.Vector3) {
     if (!cavernIn) return false;
     if (mode === "dig" || mode === "ready" || mode === "result" || mode === "loading") {
-      cam.position.copy(digCamW);
+      // Stage the duet either side of the pads. The player still stands on
+      // the dig marker, only the rendered actor moves during the song.
+      actor.position.copy(digPartnerW);
+      actor.quaternion.copy(digTurn);
+      const portrait=T.MathUtils.smoothstep(1.28-cam.aspect,0,.88);
+      cam.position.copy(digCamW).addScaledVector(E2,portrait*8.5).addScaledVector(C,portrait*6.5);
       cam.up.copy(C);
-      cam.lookAt(digLookW);
+      cam.lookAt(v1.copy(digLookW).addScaledVector(E2,-portrait*2.1));
       return true;
     }
-    v1.copy(pos).addScaledVector(P.up, 1.3);
+    const angle = T.MathUtils.clamp(pitch, 0.14, 1.12);
+    v1.copy(focus);
     cam.position
       .copy(v1)
-      .addScaledVector(P.forward, -CV.camDist * Math.cos(CV.camPitch))
-      .addScaledVector(P.up, CV.camDist * Math.sin(CV.camPitch));
-    cam.up.copy(P.up);
+      .addScaledVector(forward, -CV.camDist * Math.cos(angle))
+      .addScaledVector(up, CV.camDist * Math.sin(angle));
+    cam.up.copy(up);
     cam.lookAt(v1);
     return true;
   }
   // @frame-end
+  const digPartnerW=new T.Vector3(CV.playSpot[0]+2.65,0,CV.playSpot[1]-.35).applyMatrix4(cavern.matrixWorld);
+  const digTurn=cavQ.clone().multiply(new T.Quaternion().setFromAxisAngle(Y,2.26));
   const digCamW = new T.Vector3(...CV.digCam).applyMatrix4(cavern.matrixWorld);
   const digLookW = new T.Vector3(...CV.digLook).applyMatrix4(cavern.matrixWorld);
   void camera;
@@ -2145,6 +2145,33 @@ export function createMole(
   setMode("surface");
 
   return {
+    passage(inside:boolean){
+      underground(inside);
+      armedMouth=armedLift=armedDig=false;
+      if(inside){
+        loadSong();
+        lastSafeX=CV.arrive[0];
+        lastSafeZ=CV.arrive[1];
+      }
+      setMode(inside?"cavern":"surface");
+    },
+    activityKey,
+    showGamepad,
+    get nearby() {
+      if (mode !== "cavern" || talkNear < 0) return "";
+      return talkNear === NV ? VI.shop.name : VI.npcs[talkNear].name;
+    },
+    volume(v:number){
+      masterLevel=v;
+      if(master && ctx)master.gain.setTargetAtTime(v*MOLE.sfx.volume,ctx.currentTime,0.03);
+    },
+    get mode() {return mode;},
+    get dug() { return digsDone > 0 || dugBefore; },
+    get beat() { return mode==="dig" || mode==="result" ? beatPose : null; },
+    records() {
+      return { ore: shop.ore, practice: pDone,
+        depths: MOLE.levels.map(level => Number(best[level.name]) || 0) };
+    },
     active: () => mode !== "surface",
     walking: () => mode === "surface" || mode === "cavern",
     underground: () => cavernIn,
@@ -2161,14 +2188,14 @@ export function createMole(
     warmup(on: boolean) {
       if (on) {
         attachCavern(true);
-        for (const im of [digNotes, rockLoads, wheels, wFur, wInk, wApron, wSnout, drinkNotes, tails, chips, goldLoads]) {
+        for (const im of [digNotes, rockLoads, drinkNotes, tails, chips, goldLoads]) {
           m4.makeTranslation(0, 1, CV.hitZ - 3);
           im.setMatrixAt(0, m4);
           im.count = 1;
           im.instanceMatrix.needsUpdate = true;
         }
       } else {
-        for (const im of [digNotes, rockLoads, wheels, wFur, wInk, wApron, wSnout, drinkNotes, tails, chips, goldLoads]) im.count = 0;
+        for (const im of [digNotes, rockLoads, drinkNotes, tails, chips, goldLoads]) im.count = 0;
         attachCavern(mode !== "surface");
       }
     },

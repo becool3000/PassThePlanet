@@ -6,7 +6,97 @@
 
 GitHub Pages publishes each successful build of the official `main` branch.
 
+In Turn 3, select **New game** to see Jamference, then land on Sunrise Headland. Pick **Continue** on your next visit or **Replay intro** to see Drip’s arrival again. Use a pointer, touch, the arrow keys and Enter, or a standard gamepad. Escape or B skips the opening. Title settings carry over to the Planet Journal.
+
 Explore a shared low-poly planet. Each developer gets a turn to change it. There’s no fixed genre, story or finish line.
+
+## Turn 3 · Secrets of the Deep
+
+[azzaisme](https://github.com/azzaisme) introduces **Drip**, a little drop left over from Jamference. Go wherever catches your eye. A blue trail leads to **Queen Nymara** in the shallows. Catch a lift to the clouds to find **Zephyr Quill**, or head uphill to meet **Mica** underground.
+
+The first lesson with each mentor is free. Spend gems on new moves and permanent shortcuts. Your collection remembers every find, even after you spend it. Open the **Planet Journal** to pick a destination, see your collection or head home.
+
+### Where to go first
+
+Every part of the surface belongs to one of twelve biomes. From the headland you can visit them in any order. Open **Journal → World**, pick a place and close the book to follow its arrow. Each place has field notes, a local trick and directions to the puzzles. Choose **Nearest** in the green field note to find a place to try that biome’s move. This works from the start and leaves all the treasures hidden. The roads make good starting points. Leave them to find another landmark and three wildflower homes in each biome.
+
+| Look for | Try this |
+| --- | --- |
+| **Sunrise Headland** · daisies and ridge flags | Plant a flag in a giant footprint. Give its owner some privacy. |
+| **Aletian Waters** · coral fans and pearl towers | Meet Nymara, swim after a striped fish and dive to the forgotten temple. |
+| **Kite Highlands** · windmills and red pennants | Climb a broken string of kites. Take the blue circle up to Wingdian Heights. |
+| **Copper Bluffs** · pipes and copper drums | Land on the pistons as they rise. Find the entrance to Lamp Square. |
+| **Bramblebell Wood** · huts in the canopy | Catch Mossbell’s buds, rebound from spotted caps and wake three flowers on the way up. |
+| **Cinder Caldera** · glowing chimneys and lava | Saffra teaches you to cross the lava. Dash through the coal baskets or find a way to cool the chimneys. |
+| **Mirrorfrost Sound** · ice floes and a lighthouse | Learn to skate with Skell. Deliver the mail through nine arches or turn a beam around the mirrors. |
+| **Starfall Basin** · little suns and a telescope | Ask Orra about Orbit. Swing past the violet spires and trace a constellation. |
+| **The Long Picnic** · berry bushes and gingham | Climb the floating teacups. When Drip is hurt, look for a heart over the ripe berries. |
+| **Three Bells** · brass bellflowers | Listen at the chest, then walk a tune on the pedals. |
+| **Whistler’s Rest** · white plumes | Take a running leap off a plume rock and chase the flags. |
+| **The Other Morning** · pink sundials | Turn the clock in the garden. The two halves of the puzzle need different light. |
+
+The World page counts loose gems and secrets separately for every destination. At three quarters of its loose gems, open the field notes to track the rest. A gold check marks a place where you’ve found everything. The four beacon islands also share a Far Shores badge and a combined compass on Treasure.
+
+Light the four golden beacons as you travel. After collecting 250 gem value, you can return to lit beacons and the regions of mentors you’ve learned from. Spent gems count. Try revisiting the telescope after the big adventures in the wood, caldera, sound and basin.
+
+### Wild friends and sky rides
+
+A gem in a giant flower introduces a local animal. Open **Journal → Treasure → Wild friends** to invite it along for free. Find all three flowers in its biome to give it a gold star.
+
+Each local animal also knows a sky route. Choose a biome in **Journal → World**. A permanent sky pass costs 250 gems and lets you take off from any of its discovered flowers. Steer sideways to lean, hold Run to boost or hold Action to brake. Look for a pink flower, a gold star for a puzzle or a tick for a place you’ve already cleared. Jump to carry your speed into a leap. Drop to land directly below. Stay aboard for the full loop to return to your starting flower.
+
+### Follow your curiosity
+
+- **Hear the gems.** Ruby ticks, Emerald chimes twice and Sapphire rings like a falling drop. Amethyst trills, Sunstone sounds a warmer bell and Prism plays a little cascade. Catch several in a row to lift the pitch of each strike. In Journal → Treasure, tap any gem to listen. Complete a set to wear its trail. Try rolling through a painted pot or a wooden crate when you see a gem peeking out.
+- **Visit the villages.** Ride a current up to the pink rooftops in Wingdian Heights. Follow the plank bridges under the ore train in Lamp Square. Journal → World shows directions, personal records, shop balances and open tracks. Choose a wing colour and matching gemstone charm at Wren’s stall. Finish a sky race to earn wing pins that match your glider. Complete a rhythm dig to take home a glow lantern. Earlier times and depths count too.
+- **Listen to the stone.** Mica’s Tremor lets you hear three Guardians. Find one above the western shore and two near the far beacons. Try Rock form and send a pulse nearby. The Journal keeps each memory in Stories.
+- **Dress Drip.** Visit Treasure to wear your keepsakes. A trail goes with any outfit. Races, rhythm digs and Guardian memories are optional.
+
+### Open the temple in any order
+
+**Journal → World → The three seals** points to any missing seal. Pick a route and take home its treasure.
+
+| Seal | Where to look | How to light it |
+| --- | --- | --- |
+| Water | Gold hoops below the shallows | Dive through all three, then open the shell at the palace steps. |
+| Air | Chequered flags on the western edge of Wingdian Heights | Choose Air, jump, Wind Dash and glide through the three winged rings without landing. Open the Wind Box. |
+| Rock | The drum on the southern ledge in Lamp Square | Use Tremor. Jump and Ground Pound to the rhythm. Missed notes keep their lights. Examine the stone after three hits. |
+
+Back on the headland, look for a huge footprint on the western ridge. Plant a flag, walk away until you can’t see it, then listen for a heavy step.
+
+### Two secrets worth a second visit
+
+- **The red flag above the bay.** Dive east of the first gold hoop. Follow the arrows into the arches, Tidal Dash through the cracked coral and let go of the stick. Hold Jump among the rising bubbles. Steer toward the flag as you clear the water. In Base form, keep holding Jump to glide once you know how.
+- **A sailor’s map.** Check the chart on the north rim of the sky city. Its three sockets match the star lights around town. Back in the water, try an Echo Pulse near the statue west of the palace. Watch where it looks. Either half of the mystery can be found first.
+
+### Try a few moves
+
+- Tap Jump for a hop or hold it for a high leap. Press again just as Drip lands to turn the squash into a bigger bounce. Roll into a jump for distance.
+- Stomp a black gloop or roll through it. After a hit, find a floating heart or visit a mentor. Running out of hearts costs no treasure.
+- Keep **Base** for automatic changes as you move. Choose **Air** to drift, **Water** to skim after learning Water Walking or **Rock** to dig after learning Burrow.
+- In **Forest**, hold Action near a golden bud. In **Fire**, dash through a brazier. In **Ice**, hold Action to skate. In **Star**, catch a little sun and release to launch yourself. Use Pulse for the second lesson in each of these forms.
+- Once you know Ocean’s Blessing, hold Sink in deep water and release to hover. Hold Jump to rise. Try following a fish with gold stripes.
+- With Water Walking, hold Run to skim across the waves. Keep running and press Sink to dive or hold Jump to launch a Water Spout once you’ve learned it.
+
+| Action | Keyboard and mouse | Standard gamepad |
+| --- | --- | --- |
+| Move and look | WASD and mouse | Left and right sticks |
+| Jump, bounce or rise | Space | A |
+| Crouch, slam or sink | C | B |
+| Roll, dive, dash or burrow | X | X |
+| Talk or use | E | Y |
+| Run or swim faster | Shift | RB or RT |
+| Pulse · depends on form | Q | LB |
+| Form wheel | Hold Tab, aim and release | Hold LT, tilt a stick and release |
+| Base, Water, Air, Rock, Forest, Fire, Ice, Star | 1–8 | Choose on the wheel |
+| Air, Rock, Water, Base | ↑ ↓ ← → | D-pad ↑ ↓ ← → |
+| Open Journal, turn pages | M, then [ or ] | Start, then LB or RB |
+
+Click the landscape to lock and hide the mouse. Press Esc to release it. You can drag to look if capture is blocked. On touchscreens use the left stick, push it all the way to run and drag the landscape to look. Open the form wheel and tap a portrait. Choosing a locked form points to its teacher. Controls for races, shops and digging are in the Journal.
+
+Progress saves in this browser when local storage is available. A new visit begins on the headland. Settings include reduced motion, lighter graphics, volume, mouse sensitivity and vertical inversion. The stone heads remember where they last stood when you left the planet.
+
+**Taking Drip to another browser?** In Journal → Settings, select **Download backup**. In the other browser, select **Choose a backup to combine** and review the new finds, unlocks and balance. Select **Combine** to keep both adventures. Each gem counts once. Sky passes, puzzle progress, earned keepsakes and Guardian memories travel with Drip. Your current outfit, settings, race times, digging records, shop purchases, plumes and ore stay on the original device.
 
 ## Turn 2 · Above and below the headland
 
@@ -27,8 +117,6 @@ Explore the [creation story](lore/LORE.md) and [glossary](lore/GLOSSARY.md). Fut
 ## Play locally
 
 Use Node.js 24 and a WebGL 2 browser. Run `npm ci`, then `npm run dev` and open the URL Vite prints. For a phone on your trusted network use `npm run dev -- --host` and open the network URL.
-
-Move with WASD, hold Shift to run, drag to look and press Space to jump. On touchscreens use the left stick, drag elsewhere to look and tap Jump. Push the stick fully to run. You float automatically in deep water.
 
 Run `npm run build` for a type check and production build in dist. Use `npm run preview` to serve it locally.
 

@@ -1,9 +1,16 @@
-// Wingdian sky: meeting spot, carry flight, cloud city and the Sky Race (box-and-shape prototype).
+// Wingdian meeting spot, carry flight, cloud city and the Sky Race.
 import * as T from "three";
-import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
+import { plumage, wingdian, wingStall } from "./wingdians";
+import { clearView, Paint, satin } from "./models";
+import { buildGlider } from "./glider";
+import { icon, cut } from "./icons";
+import { gems } from "./atlas";
+import { nests } from "./neighborhoods";
+import { cloudDeck, cloudProfile } from "./cloudDeck";
+import { raceWindow } from "./vistas";
 import { CONFIG } from "./config";
 import { height, R } from "./world";
-import { play, prepareSong, prepareVoice, say, unlockAudio } from "./audio";
+import { play, playGem, prepareSong, prepareVoice, say, unlockAudio } from "./audio";
 
 export type Mode =
   | "ground"
@@ -48,8 +55,7 @@ const SC = CONFIG.school,
   G = CONFIG.glide,
   RC = CONFIG.race,
   CC = CONFIG.city,
-  Y = new T.Vector3(0, 1, 0),
-  Z = new T.Vector3(0, 0, 1);
+  Y = new T.Vector3(0, 1, 0);
 
 // Scratch objects reused every step so per-frame code allocates nothing.
 const v1 = new T.Vector3(),
@@ -70,51 +76,9 @@ class Text {
   }
 }
 
-// Wingdian built like the human explorer (owner 2026-12-19: all art takes the human as reference):
-// faceted round blobs (dodecahedron, flat shaded) scaled per part, the same ink and gold accents.
-const blobGeo = new T.DodecahedronGeometry(0.55, 1),
-  cubeGeo = new T.BoxGeometry(),
-  inkMat = new T.MeshLambertMaterial({ color: 0x253853, flatShading: true }),
-  goldMat = new T.MeshLambertMaterial({ color: 0xffbb38, flatShading: true });
-function wingdian(body: number, wing: number) {
-  const g = new T.Group(),
-    bm = new T.MeshLambertMaterial({ color: body, flatShading: true }),
-    wm = new T.MeshLambertMaterial({
-      color: wing,
-      flatShading: true,
-      side: T.DoubleSide,
-    });
-  const part = (round: boolean, x: number, y: number, z: number, w: number, h: number, d: number, m: T.Material) => {
-    const p = new T.Mesh(round ? blobGeo : cubeGeo, m);
-    p.scale.set(w, h, d);
-    p.position.set(x, y, z);
-    g.add(p);
-    return p;
-  };
-  // Body, head, face band (like the explorer's visor), beak, crest, feet.
-  part(true, 0, 1.0, 0, 0.75, 1.05, 0.6, bm);
-  part(true, 0, 1.75, 0, 0.8, 0.75, 0.75, bm);
-  part(true, 0, 1.78, 0.2, 0.7, 0.32, 0.45, inkMat);
-  part(false, 0, 1.68, 0.5, 0.14, 0.12, 0.22, goldMat);
-  part(true, 0, 2.18, -0.05, 0.16, 0.42, 0.5, wm);
-  for (const s of [-1, 1]) part(true, 0.17 * s, 0.32, 0.05, 0.24, 0.3, 0.34, inkMat);
-  const wings: T.Object3D[] = [];
-  for (const s of [-1, 1]) {
-    const pivot = new T.Group();
-    pivot.position.set(0.25 * s, 1.3, 0.1);
-    const w = new T.Mesh(cubeGeo, wm);
-    w.scale.set(1.9, 0.07, 0.8);
-    w.position.x = 0.95 * s;
-    pivot.add(w);
-    wings.push(pivot);
-    g.add(pivot);
-  }
-  return { group: g, wings, wingMat: wm, wingColor: wing };
-}
-
 export function createSky(scene: T.Scene, actor: T.Object3D, P: Player) {
   // ---------- build once ----------
-  const C = new T.Vector3(0, Math.cos(CC.tilt), -Math.sin(CC.tilt));
+  const C = new T.Vector3(...CC.dir).normalize();
   const cityQ = new T.Quaternion().setFromUnitVectors(Y, C);
   const E1 = new T.Vector3(1, 0, 0).applyQuaternion(cityQ),
     E2 = new T.Vector3(0, 0, 1).applyQuaternion(cityQ);
@@ -134,23 +98,37 @@ export function createSky(scene: T.Scene, actor: T.Object3D, P: Player) {
   const city = new T.Group();
   city.position.copy(C).multiplyScalar(deckR);
   city.quaternion.copy(cityQ);
-  const deck = new T.Mesh(
-    new T.CylinderGeometry(CC.deckRadius, CC.deckRadius * 0.8, 3, 28),
-    new T.MeshLambertMaterial({ color: CC.deckColor, flatShading: true }),
-  );
+  const deck = cloudDeck();
   deck.position.y = -1.5;
   deck.receiveShadow = true;
   city.add(deck);
   const puffs = new T.InstancedMesh(
-    new T.DodecahedronGeometry(1, 0),
-    new T.MeshLambertMaterial({ color: CC.deckColor, flatShading: true }),
+    new T.SphereGeometry(1, 13, 9),
+    new T.MeshLambertMaterial({ color: CC.deckColor }),
     18,
   );
   // Wingdian houses (owner 2026-12-19: "look like cotton candy on cloud"): pastel puff clusters, each with a
   // swirled candy top and a round door. Per-instance colours, 3 draw calls for all 8 houses.
   const HC = CC.candy;
-  const houses = new T.InstancedMesh(new T.DodecahedronGeometry(1, 1), new T.MeshLambertMaterial({ flatShading: true }), 8 * 4);
-  const roofs = new T.InstancedMesh(new T.ConeGeometry(1, 1, 8, 3), new T.MeshLambertMaterial({ flatShading: true }), 8);
+  const houses = new T.InstancedMesh(
+    new T.SphereGeometry(1, 16, 11),
+    new T.MeshPhongMaterial({ specular: 0x292138, shininess: 19 }),
+    8 * 4,
+  );
+  const roofs = new T.InstancedMesh(
+    new T.LatheGeometry(
+      [
+        new T.Vector2(1, -0.5),
+        new T.Vector2(0.934, -0.264),
+        new T.Vector2(0.54, 0.056),
+        new T.Vector2(0.316, 0.393),
+        new T.Vector2(0, 0.523),
+      ],
+      14,
+    ),
+    new T.MeshPhongMaterial({ specular: 0x271a23 }),
+    8,
+  );
   const doors = new T.InstancedMesh(
     new T.CylinderGeometry(0.55, 0.55, 0.2, 12),
     new T.MeshLambertMaterial({ color: HC.door }),
@@ -172,13 +150,8 @@ export function createSky(scene: T.Scene, actor: T.Object3D, P: Player) {
   {
     const col = new T.Color();
     let k = 0;
-    for (let i = 0; i < 8; i++) {
-      const a = (i / 8) * Math.PI * 2 + 0.4,
-        r = 12 + (i % 2) * 6,
-        h = 3.2 + (i % 3) * 0.8,
-        cx = Math.cos(a) * r,
-        cz = Math.sin(a) * r,
-        c = HC.colors[i % HC.colors.length];
+    for (const [i, { a, h, cx, cz }] of nests.entries()) {
+      const c = HC.colors[i % HC.colors.length];
       // Four soft puffs: a wide base, two shoulders and a crown.
       const puffsAt: [number, number, number, number][] = [
         [0, h * 0.45, 0, h * 0.75],
@@ -213,17 +186,22 @@ export function createSky(scene: T.Scene, actor: T.Object3D, P: Player) {
   }
   houses.castShadow = roofs.castShadow = true;
   const spire = new T.Mesh(
-    new T.CylinderGeometry(1.2, 2.2, 22, 6),
+    new T.CylinderGeometry(1.2, 2.2, 22, 14),
     new T.MeshLambertMaterial({ color: CC.spireColor, flatShading: true }),
   );
   spire.position.y = 11;
   spire.castShadow = true;
+  for (const piece of [houses, roofs, doors, spire]) clearView(piece.material);
   const gateMat = new T.MeshLambertMaterial({
       color: CC.gateColor,
       emissive: CC.gateColor,
       emissiveIntensity: 0.4,
     }),
     gateLockedMat = new T.MeshLambertMaterial({ color: CC.gateLockedColor });
+  // A gate can cross the centre of the walking camera when looking
+  // back from the rim. Keep the rider in sight from either side.
+  clearView(gateMat);
+  clearView(gateLockedMat);
   const gateGeo = new T.TorusGeometry(2.2, 0.3, 6, 20);
   // One gate per track; a locked one is dim.
   const gates = CC.gates.map(([x, z]) => {
@@ -240,68 +218,33 @@ export function createSky(scene: T.Scene, actor: T.Object3D, P: Player) {
   });
   const homeDisc = new T.Mesh(new T.CylinderGeometry(2, 2, 0.1, 20), homeMat.clone());
   homeDisc.position.set(CC.home[0], 0.05, CC.home[1]);
-  // Villagers and Wren's stall (batch 7): every villager and the stall merged into ONE static vertex-coloured mesh
-  // (one draw call), same blob parts as the explorer and the carrier. Built once; faces the deck centre.
+  // One colourful draw for the village. Keep its material independent,
+  // since leaving the deck fades the city while the racers stay visible.
   const VC = CONFIG.villagers;
   const npcPos: T.Vector3[] = [];
+  let villageFigures: T.Mesh | undefined;
   if (VC.on) {
-    const parts: T.BufferGeometry[] = [];
-    const col = new T.Color();
-    const mx = new T.Matrix4(),
-      base = new T.Matrix4(),
-      pq = new T.Quaternion(),
-      ps = new T.Vector3(),
-      pp = new T.Vector3();
-    const blobNI = blobGeo.index ? blobGeo.toNonIndexed() : blobGeo,
-      boxNI = new T.BoxGeometry().toNonIndexed(),
-      coneNI = new T.ConeGeometry(1, 1, 8, 1).toNonIndexed();
-    const put = (g: T.BufferGeometry, hex: number, x: number, y: number, z: number, w: number, h: number, dd: number, rz = 0) => {
-      const c = g.clone();
-      pq.setFromAxisAngle(Z, rz);
-      mx.compose(pp.set(x, y, z), pq, ps.set(w, h, dd)).premultiply(base);
-      c.applyMatrix4(mx);
-      col.setHex(hex);
-      const n = c.attributes.position.count,
-        a = new Float32Array(n * 3);
-      for (let i = 0; i < n; i++) col.toArray(a, i * 3);
-      c.setAttribute("color", new T.BufferAttribute(a, 3));
-      c.deleteAttribute("uv");
-      parts.push(c);
-    };
+    const p = new Paint();
     for (const v of VC.list) {
-      const sz = v.size,
-        ang = Math.atan2(-v.at[0], -v.at[1]);
-      base.compose(pp.set(v.at[0], 0, v.at[1]), pq.setFromAxisAngle(Y, ang), ps.set(sz, sz, sz));
+      p.base.makeRotationY(Math.atan2(-v.at[0], -v.at[1])).scale(new T.Vector3(v.size,v.size,v.size))
+        .setPosition(v.at[0], 0, v.at[1]);
       npcPos.push(local(v.at[0], v.at[1], CC.deckAlt, new T.Vector3()));
-      // Body, head, face band, beak, crest, feet, folded wings: the carrier's parts.
-      put(blobNI, v.body, 0, 1.0, 0, 0.75, 1.05, 0.6);
-      put(blobNI, v.body, 0, 1.75, 0, 0.8, 0.75, 0.75);
-      put(blobNI, 0x253853, 0, 1.78, 0.2, 0.7, 0.32, 0.45);
-      put(boxNI, 0xffbb38, 0, 1.68, 0.5, 0.14, 0.12, 0.22);
-      put(blobNI, v.wing, 0, 2.18, -0.05, 0.16, 0.42, 0.5);
-      for (const sd of [-1, 1]) {
-        put(blobNI, 0x253853, 0.17 * sd, 0.32, 0.05, 0.24, 0.3, 0.34);
-        put(boxNI, v.wing, 0.42 * sd, 1.05, -0.05, 0.08, 1.1, 0.55, -0.18 * sd);
-      }
-      if (v.id === "shop") {
-        // Counter between Wren and the deck centre, with a candy awning above.
-        put(boxNI, VC.stallColor, 0, 0.55, 1.3, 3.2, 1.1, 0.9);
-        put(boxNI, 0xffbb38, 0, 1.13, 1.3, 3.3, 0.08, 1.0);
-        put(coneNI, VC.awningColor, 0, 3.3, 0.6, 2.6, 0.9, 1.8);
-        for (const sd of [-1, 1]) put(boxNI, VC.stallColor, 1.5 * sd, 1.6, 1.3, 0.12, 3.2, 0.12);
-      }
+      plumage(p,v.body,v.wing,v.id);
+      if(v.id==="shop") wingStall(p,VC.stallColor,VC.awningColor);
     }
-    const merged = mergeGeometries(parts, false)!;
-    for (const c of parts) c.dispose();
-    boxNI.dispose();
-    coneNI.dispose();
-    const npcMesh = new T.Mesh(merged, new T.MeshLambertMaterial({ vertexColors: true, flatShading: true }));
+    const npcMesh = p.bake("satin");
+    npcMesh.material = satin();
     npcMesh.name = "villagers";
-    npcMesh.castShadow = true;
     city.add(npcMesh);
+    villageFigures = npcMesh;
   }
   city.add(puffs, houses, roofs, doors, spire, homeDisc);
-  scene.add(city);
+  const skyline = cloudProfile(puffs, houses, roofs);
+  skyline.position.copy(city.position);
+  skyline.quaternion.copy(city.quaternion);
+  skyline.updateMatrix();
+  skyline.matrixAutoUpdate = false;
+  scene.add(city, skyline);
   city.updateMatrixWorld(true);
   city.traverse((o) => (o.matrixAutoUpdate = false));
   // City fade while racing: every city material is transparent from load so fading never recompiles a shader.
@@ -317,7 +260,6 @@ export function createSky(scene: T.Scene, actor: T.Object3D, P: Player) {
   function setCityAlpha(a: number) {
     cityAlpha = a;
     for (let i = 0; i < cityMats.length; i++) cityMats[i].opacity = a;
-    city.visible = a > 0.01;
   }
 
   const gatePos = CC.gates.map(([x, z]) => local(x, z, CC.deckAlt, new T.Vector3())),
@@ -339,14 +281,20 @@ export function createSky(scene: T.Scene, actor: T.Object3D, P: Player) {
 
   // Carrier Wingdian (one, reused for both flights).
   const carrier = wingdian(CONFIG.wingdian.body, CONFIG.wingdian.wing);
+  const harness = new Paint();
+  for (const s of [-1,1]) {
+    harness.rod(0x5d3440,[s*.197,.24,0],[s*.84,-.88,.04],.044)
+      .rod(0xffc24c,[s*.58,-.88,.04],[s*.875,-.88,.04],.068)
+      .add("bead",0xd77d23,s*.88,-.88,.04,.084);
+  }
+  const straps = harness.bake("enamel");
+  straps.visible=false;
+  carrier.group.add(straps);
   carrier.group.traverse((o) => ((o as T.Mesh).castShadow = true));
   scene.add(carrier.group);
 
-  // Glider harness (borrowed Wingdian glider) on the human explorer.
-  const gliderMat = new T.MeshLambertMaterial({ color: G.gliderColor, flatShading: true });
-  const glider = new T.Mesh(new T.BoxGeometry(4.2, 0.08, 1.3), gliderMat);
-  glider.position.set(0, 2.1, 0);
-  glider.visible = false;
+  const rig=buildGlider(G.gliderColor);
+  const glider=rig.canopy,gliderMat=glider.material;
   actor.add(glider);
 
   // ---------- tracks: each one built once at load; only the active one is in the scene ----------
@@ -377,8 +325,6 @@ export function createSky(scene: T.Scene, actor: T.Object3D, P: Player) {
     balloonNext = new T.Color(RC.balloons.next),
     balloonLater = new T.Color(RC.balloons.later),
     zeroM = new T.Matrix4().makeScale(0, 0, 0);
-  const gapMat = new T.MeshLambertMaterial({ color: RC.gapColor, flatShading: true }),
-    boxGeo = new T.BoxGeometry(1, 1, 1);
   // Distance from point p to the segment a-b.
   function segDist(p: T.Vector3, a: T.Vector3, b: T.Vector3) {
     v1.copy(b).sub(a);
@@ -443,40 +389,15 @@ export function createSky(scene: T.Scene, actor: T.Object3D, P: Player) {
       const top = Math.hypot(v3.dot(E1), v3.dot(E2)) < CC.deckRadius + 4 && alt < CC.deckAlt ? CC.deckAlt - 1 - alt : 0;
       return { skip: gd.skip, pos, normal: b.clone().sub(a).normalize(), a, b, top };
     });
-    const gapBoxes = new T.InstancedMesh(boxGeo, gapMat, Math.max(1, gaps.length * 4));
-    gapBoxes.count = gaps.length * 4;
-    {
-      const g = def.gapRadius,
-        w = 3,
-        d = new T.Object3D(),
-        frame = new T.Object3D();
-      let k = 0;
+    if (gaps.length) {
+      const windows = new Paint();
       for (const gp of gaps) {
-        const hi = gp.top > 0 ? gp.top : g + 6;
-        frame.position.copy(gp.pos);
         v3.copy(gp.pos).normalize();
-        m1.lookAt(gp.pos, v1.copy(gp.pos).add(gp.normal), v3);
-        frame.quaternion.setFromRotationMatrix(m1);
-        frame.updateMatrix();
-        // [x offset, y centre, width, height] in the gap's own frame (y up, x across the gap).
-        const parts: [number, number, number, number][] = [
-          [-(g + w / 2), (hi - g - 8) / 2, w, hi + g + 8],
-          [g + w / 2, (hi - g - 8) / 2, w, hi + g + 8],
-          [0, -g - 4, 2 * g, 8],
-          [0, (g + hi) / 2, 2 * g, hi - g],
-        ];
-        for (const [x, y, ww, h] of parts) {
-          d.position.set(x, y, 0);
-          d.scale.set(ww, h, 3);
-          d.updateMatrix();
-          m1.multiplyMatrices(frame.matrix, d.matrix);
-          gapBoxes.setMatrixAt(k++, m1);
-        }
+        windows.base.lookAt(gp.pos, v1.copy(gp.pos).add(gp.normal), v3).setPosition(gp.pos);
+        raceWindow(windows, def.gapRadius, gp.top, RC.gapColor, ti);
       }
+      group.add(windows.bake());
     }
-    gapBoxes.computeBoundingSphere();
-    gapBoxes.castShadow = true;
-    group.add(gapBoxes);
     // Rivals follow one spline through the start and every ring.
     const curve = new T.CatmullRomCurve3(pathPts, false, "centripetal");
     const curveLength = curve.getLength();
@@ -784,7 +705,7 @@ export function createSky(scene: T.Scene, actor: T.Object3D, P: Player) {
   const rivals = CONFIG.rivals.speeds.map((speed, i) => {
     const w = wingdian(
       CONFIG.wingdian.rivalBodies[i],
-      CONFIG.wingdian.rivalWings[i],
+      CONFIG.wingdian.rivalWings[i], true,
     );
     scene.add(w.group);
     return {
@@ -808,8 +729,8 @@ export function createSky(scene: T.Scene, actor: T.Object3D, P: Player) {
   };
   // Cloud floor just under the fall line.
   const floorPuffs = new T.InstancedMesh(
-    new T.DodecahedronGeometry(1, 0),
-    new T.MeshLambertMaterial({ color: CC.deckColor, flatShading: true }),
+    new T.SphereGeometry(1, 13, 9),
+    new T.MeshLambertMaterial({ color: CC.deckColor }),
     RC.floorPuffs,
   );
   {
@@ -837,9 +758,11 @@ export function createSky(scene: T.Scene, actor: T.Object3D, P: Player) {
   const hud = document.createElement("div");
   hud.id = "sky";
   hud.innerHTML =
+    '<div id="skycourse">'+icon("wings")+'<span></span></div>'+
     '<div id="skyhint"></div><div id="skyline"></div><div id="skybig"></div>';
   document.body.append(hud);
   const hint = new Text(hud.querySelector("#skyhint")!),
+    course = new Text(hud.querySelector("#skycourse span")!),
     line = new Text(hud.querySelector("#skyline")!),
     big = new Text(hud.querySelector("#skybig")!);
   // Minimap: course from the active track's base canvas, dots redrawn at mapRate.
@@ -856,6 +779,8 @@ export function createSky(scene: T.Scene, actor: T.Object3D, P: Player) {
     frames = 0,
     frameClock = 0;
   const touch = matchMedia("(pointer: coarse)").matches;
+  let usingPad = false;
+  const padSchool = CONFIG.TEXT.schoolStepsTouch.map(line => line.replace("Hold Pedal", "Hold A to pedal"));
   const button = new Text(document.querySelector("button")!);
 
   addEventListener("keydown", unlockAudio);
@@ -960,7 +885,9 @@ export function createSky(scene: T.Scene, actor: T.Object3D, P: Player) {
   }
   // Test only: ?track=N opens every track and sends the bot to that gate.
   const params = new URLSearchParams(location.search);
-  const forceTrack = params.has("track") ? T.MathUtils.clamp(Number(params.get("track")) || 0, 0, tracks.length - 1) : -1;
+  const forceTrack = params.has("track")
+    ? Math.floor(T.MathUtils.clamp(Number(params.get("track")) || 0, 0, tracks.length - 1))
+    : -1;
   if (forceTrack >= 0) open = tracks.length;
   // Test hook: bot runs skip Flight School unless ?school asks for it.
   if (params.has("bot") && !params.has("school")) schoolDone = true;
@@ -1017,6 +944,7 @@ export function createSky(scene: T.Scene, actor: T.Object3D, P: Player) {
     /* storage blocked */
   }
   gliderMat.color.setHex(SH[wear].color);
+  rig.wear(wear);
   function saveShop() {
     try {
       localStorage.setItem("wingdianShop", JSON.stringify({ own: Array.from(owned), wear }));
@@ -1028,7 +956,7 @@ export function createSky(scene: T.Scene, actor: T.Object3D, P: Player) {
   const lineFor = (i: number) => {
     const v = VC.list[i],
       t = TX.villagerLines[v.id] || "";
-    return v.name + ": " + (touch ? t.split("Space").join(TX.pedalButton) : t);
+    return v.name + ": " + (usingPad ? t.replaceAll("Space", "A") : touch ? t.split("Space").join(TX.pedalButton) : t);
   };
   const talkEl = document.createElement("div");
   talkEl.id = "skytalk";
@@ -1065,21 +993,38 @@ export function createSky(scene: T.Scene, actor: T.Object3D, P: Player) {
     if (b === closeBtn) pendingClose = true;
     else pendingBuy = Number(b.dataset.i);
   });
+  const padPicks = ["↑", "↓", "←", "→"];
+  function showGamepad(value: boolean) {
+    usingPad = value;
+    hudDirty = true;
+    if (skipEl) skipEl.textContent = usingPad ? "Skip practice (B)" : touch ? TX.skipTouch : TX.skipKeys;
+    shopHelp.textContent = usingPad ? "D-pad to buy or wear · B to close" : TX.shopHelp;
+    if (shopOpen) drawShop();
+    if (talking >= 0) talkText.set(lineFor(talking));
+  }
   function drawShop() {
     shopPl.textContent = plumes + " " + TX.plumes + (shopNote ? " · " + shopNote : "");
-    for (let i = 0; i < SH.length; i++)
-      shopBtns[i].textContent =
-        i + 1 + ". " + SH[i].name + " · " + (i === wear ? TX.shopWorn : owned[i] ? TX.shopOwned : SH[i].cost + " " + TX.shopCost);
+    for (let i = 0; i < SH.length; i++) {
+      const item = SH[i], button = shopBtns[i];
+      const key = usingPad ? padPicks[i] : i + 1;
+      const price = i === wear ? TX.shopWorn : owned[i] ? TX.shopOwned : item.cost + " " + TX.shopCost;
+      button.setAttribute("aria-pressed", String(i === wear));
+      button.innerHTML =
+        `<kbd>${key}</kbd>${cut(item.charm)}<span>${item.name}<small>${gems[item.charm].name} charm</small></span><strong>${price}</strong>`;
+    }
   }
   function setShop(on: boolean) {
     if (on === shopOpen) return;
     shopOpen = on;
+    document.body.classList.toggle("sky-shop",on);
     shopNote = "";
     if (on) drawShop();
     shopEl.classList.toggle("on", on);
   }
   function setTalk(i: number) {
     talking = i;
+    document.body.classList.toggle("sky-talk",i>=0);
+    if(talkBtn)talkBtn.textContent=i>=0?"Close":TX.talkButton;
     talkText.set(i >= 0 ? lineFor(i) : "");
     talkEl.classList.toggle("on", i >= 0);
     if (i >= 0) {
@@ -1101,12 +1046,13 @@ export function createSky(scene: T.Scene, actor: T.Object3D, P: Player) {
       plumes -= SH[i].cost;
       owned[i] = 1;
       buys++;
-      play("ring");
       saveSmall();
       shopNote = TX.shopBought + SH[i].name;
     } else shopNote = "";
     wear = i;
     gliderMat.color.setHex(SH[i].color);
+    rig.wear(i);
+    playGem(SH[i].charm);
     saveShop();
     drawShop();
   }
@@ -1126,14 +1072,15 @@ export function createSky(scene: T.Scene, actor: T.Object3D, P: Player) {
       if (talkBtn) talkBtn.classList.toggle("on", ni >= 0);
       if (talking >= 0 && ni !== talking) setTalk(-1);
     }
-    if (input.talk) {
+    if (shopOpen) {
+      // A quick choice and release can arrive in the same fixed step.
+      // Apply the selection before dismissing the stall.
+      if (input.buy >= 0) buy(input.buy);
+      else if (pendingBuy >= 0) buy(pendingBuy);
+      if (input.skip || pendingClose || input.talk) setTalk(-1);
+    } else if (input.talk) {
       if (talking >= 0) setTalk(-1);
       else if (ni >= 0) setTalk(ni);
-    }
-    if (shopOpen) {
-      if (input.skip || pendingClose) setTalk(-1);
-      else if (input.buy >= 0) buy(input.buy);
-      else if (pendingBuy >= 0) buy(pendingBuy);
     }
     pendingBuy = -1;
     pendingClose = false;
@@ -1154,6 +1101,11 @@ export function createSky(scene: T.Scene, actor: T.Object3D, P: Player) {
 
   function setMode(m: Mode) {
     mode = m;
+    // A boost or rival warning can arrive just before the finish. Its
+    // timeout must never erase the results or Flight School summary.
+    if (m === "result") msgT = 0;
+    document.body.dataset.flight=m;
+    straps.visible=m==="carryUp" || m==="carryDown";
     if (m !== "city" && VC.on) leaveDeck();
     // Load each song just before it is needed.
     if (m === "carryUp") prepareSong(1);
@@ -1162,8 +1114,10 @@ export function createSky(scene: T.Scene, actor: T.Object3D, P: Player) {
       prepareVoice();
     }
     hudDirty = true;
-    glider.visible = m === "countdown" || m === "race";
+    glider.visible = m === "countdown" || m === "race" || m === "result";
     arrow.visible = m === "race";
+    if(m==="countdown")course.set(schoolRun?"Flight School":CONFIG.TEXT.trackNames[ti]);
+    if(straps.visible)course.set(m==="carryUp"?"Wingdian Heights":"Sunrise Headland");
     // Track map only in races (display written here, on mode change, never per frame).
     const showMap = m === "countdown" || m === "race" || m === "result";
     if (showMap !== mapShown) {
@@ -1410,11 +1364,10 @@ export function createSky(scene: T.Scene, actor: T.Object3D, P: Player) {
       }
       advanceRivals(0, false);
       if (timer <= 0) {
+        setMode("race");
         big.set(CONFIG.TEXT.countdownGo);
         msgT = 0.8;
         play("ring");
-        mode = "race";
-        hudDirty = true;
         // The start call cuts in over anything still playing (it marks the start).
         if (CM.on && !schoolRun) say("go", null, true);
       }
@@ -1863,25 +1816,34 @@ export function createSky(scene: T.Scene, actor: T.Object3D, P: Player) {
     for (let i = 0; i < rivals.length; i++) if (!rivals[i].done) mapDot(rivals[i].group.position, 3, rivalCss[i]);
     mapDot(playerPos, 4.5, RC.mapPlayer);
   }
-  function frame(time: number, P2: Player) {
+  function frame(time: number, P2: Player, reduced = false, underground = false) {
+    if(glider.visible)rig.update(rpm,Math.max(0,Math.min(.05,time-frameClock)),reduced);
+    const range = playerPos.distanceToSquared(cityCentre);
+    // From below the deck, the houses hide its inhabitants.
+    if (villageFigures) villageFigures.visible = mode !== "ground" && range < 100 * 100;
+    // Give the headland an open sky. Race clouds appear above the shore.
+    floorPuffs.visible = mode !== "ground" && P2.altitude > 12;
+    tr.group.visible = mode !== "ground" && P2.altitude > 12;
     frames++;
     frameClock = time;
-    const flap = Math.sin(time * Math.PI * 2 * CONFIG.wingdian.flapRate) * 0.5;
-    const cw = carrier.wings;
-    cw[0].rotation.z = flap;
-    cw[1].rotation.z = -flap;
-    for (let i = 0; i < rivals.length; i++) {
-      rivals[i].wings[0].rotation.z = flap * 0.6;
-      rivals[i].wings[1].rotation.z = -flap * 0.6;
-    }
+    const flap = time * Math.PI * 2 * CONFIG.wingdian.flapRate;
+    const force = reduced ? .45 : 1;
+    carrier.beat(flap,(mode==="ground"||mode==="city" ? .285 : .54)*force);
+    for (let i = 0; i < rivals.length; i++)
+      rivals[i].beat(flap + i*1.74, .41*force);
     // City fade: in races the city shows only when you are close to it.
     let wantAlpha = 1;
     if (mode === "countdown" || mode === "race" || mode === "result") {
-      const dc = playerPos.distanceTo(cityCentre);
+      const dc = Math.sqrt(range);
       wantAlpha = T.MathUtils.clamp((CC.fadeFar - dc) / (CC.fadeFar - CC.fadeNear), 0, 1);
     }
     if (Math.abs(wantAlpha - cityAlpha) > 0.02 || (wantAlpha !== cityAlpha && (wantAlpha === 0 || wantAlpha === 1)))
       setCityAlpha(wantAlpha);
+    // The skyline is a single opaque batch. The original city and its
+    // race fade take over well before reaching the lift or flying gates.
+    const distant = mode === "ground" && range > 165 * 165;
+    city.visible = !underground && !distant && cityAlpha > 0.01;
+    skyline.visible = !underground && distant && range < 386 * 386;
     // Track map.
     if (mapShown && (time >= mapT || mapDirty)) {
       // Keep a steady cadence (no drift to every other frame); never fall more than one period behind.
@@ -1904,7 +1866,7 @@ export function createSky(scene: T.Scene, actor: T.Object3D, P: Player) {
     const cg = carrier.group;
     if (mode === "carryUp" || mode === "carryDown") {
       cg.position.copy(P2.up).multiplyScalar(R + P2.altitude + 2.2);
-      v1.crossVectors(P2.forward, P2.up);
+      v1.crossVectors(P2.up, P2.forward);
       m1.makeBasis(v1, P2.up, v2.copy(P2.forward));
       cg.quaternion.setFromRotationMatrix(m1);
     } else if (mode === "ground") {
@@ -1954,9 +1916,10 @@ export function createSky(scene: T.Scene, actor: T.Object3D, P: Player) {
       else if (mode === "carryDown") hint.set(CONFIG.TEXT.hintCarryDown);
       else if (mode === "city") hint.set(CONFIG.TEXT.hintCity);
       else if (schoolRun && mode === "race") {
-        const steps = touch ? CONFIG.TEXT.schoolStepsTouch : CONFIG.TEXT.schoolSteps;
+        const steps = usingPad ? padSchool : touch ? CONFIG.TEXT.schoolStepsTouch : CONFIG.TEXT.schoolSteps;
         hint.set(CONFIG.TEXT.schoolStep + " " + Math.min(schoolStep + 1, steps.length) + "/" + steps.length + " · " + steps[Math.min(schoolStep, steps.length - 1)]);
-      } else hint.set(touch ? CONFIG.TEXT.hintRaceTouch : CONFIG.TEXT.hintRace);
+      } else hint.set(usingPad ? "Hold A to pedal · Left stick to steer · Pull back to climb · Push to dive"
+        : touch ? CONFIG.TEXT.hintRaceTouch : CONFIG.TEXT.hintRace);
       if (mode === "ground" || mode === "city" || mode.startsWith("carry"))
         line.set("");
       button.set(
@@ -1987,6 +1950,18 @@ export function createSky(scene: T.Scene, actor: T.Object3D, P: Player) {
   // Chase camera while carried or gliding; returns false when the walking camera should run.
   function cameraFor(cam: T.PerspectiveCamera, actorPos: T.Vector3) {
     if (mode === "ground" || mode === "city") return false;
+    if (straps.visible) {
+      // Leave room for both riders. Swing out to show the shoreline during
+      // the climb, then look ahead to the landing spot on the deck.
+      const arc=Math.sin(Math.PI*carryT), yaw=arc*arc*1.05;
+      const boom=cam.aspect<.82?9.7:8.65;
+      v2.crossVectors(P.forward,P.up);
+      cam.position.copy(actorPos).addScaledVector(P.up,3.22+arc*1.75)
+        .addScaledVector(v2,boom*Math.sin(yaw)).addScaledVector(P.forward,-boom*Math.cos(yaw));
+      cam.up.copy(P.up);
+      cam.lookAt(v1.copy(actorPos).addScaledVector(P.up,1.97).addScaledVector(P.forward,.5));
+      return true;
+    }
     const flying = mode === "race",
       sp = flying ? Math.sin(pitch) : 0,
       cp = flying ? Math.cos(pitch) : 1;
@@ -2024,16 +1999,40 @@ export function createSky(scene: T.Scene, actor: T.Object3D, P: Player) {
   const botOut = { x: 0, y: 0, beat: false, pedal: 1, skip: false, talk: false, buy: -1 },
     botN = new T.Vector3();
   // ?gate=N walks the bot to gate N without opening it (locked-gate check).
-  const botGate = forceTrack >= 0 ? forceTrack : T.MathUtils.clamp(Number(params.get("gate")) || 0, 0, gatePos.length - 1);
+  const botGate =
+    forceTrack >= 0
+      ? forceTrack
+      : Math.floor(T.MathUtils.clamp(Number(params.get("gate")) || 0, 0, gatePos.length - 1));
+  // The walking part of the race pilot follows the ribbon past the
+  // tower, then approaches the outside gates clear of the middle gate.
+  const walkLine = [
+    [-3.41, 3.21],
+    [3.1, 3.21],
+    [8, 0],
+    [14.4, 0],
+  ];
+  if (botGate) {
+    const side = Math.sign(CC.gates[botGate][1]);
+    walkLine.push([17.79, side * 1.39], [21.64, side * 3.65]);
+  }
+  // The running surface is a plane. Near its rim it sits more than
+  // half a metre above a point at constant radial altitude.
+  const approach = walkLine.map(([x, z]) => cityCentre.clone().addScaledVector(E1, x).addScaledVector(E2, z));
+  let corner = 0;
   function bot(): Input {
     botTick++;
     botOut.beat = false;
     if (mode === "ground" || mode === "city") {
-      const target = mode === "ground" ? meetPos : gatePos[botGate];
-      if (mode === "city" && !armed) {
+      if (mode === "ground") {
+        corner = 0;
+        headToward(meetPos);
+      } else if (!armed) {
         v4.copy(gatePos[botGate]).addScaledVector(E1, -8);
         headToward(v4);
-      } else headToward(target);
+      } else {
+        if (corner < approach.length && playerPos.distanceToSquared(approach[corner]) < 0.36) corner++;
+        headToward(approach[corner] ?? gatePos[botGate]);
+      }
       botOut.x = 0;
       botOut.y = 1;
     } else if (mode === "race") {
@@ -2189,6 +2188,7 @@ export function createSky(scene: T.Scene, actor: T.Object3D, P: Player) {
   }
   const fxState = {
     racing: false,
+    wingRush: 0,
     share: 0,
     speed: 0,
     boost: false,
@@ -2201,10 +2201,31 @@ export function createSky(scene: T.Scene, actor: T.Object3D, P: Player) {
     get mode() {
       return mode;
     },
+    leaveCity() { if (mode==="city") setMode("ground"); },
+    // The Planet Journal reads the race's own records and stall colour.
+    // A skipped practice has no time and never counts as a finished race.
+    get raced() { return bests[0] > 0 || bests[1] > 0 || bests[2] > 0; },
+    get wingSet() { return wear; },
+    get pedals() { return glider.visible ? rig.pose : null; },
+    get riding() { return straps.visible; },
+    records() {
+      return { bests: Array.from(bests), open, plumes, schoolDone, colour: SH[wear].name, charm: gems[SH[wear].charm].name };
+    },
+    showGamepad,
+    get inShop() {return shopOpen;},
+    get talking() {return talking>=0;},
+    get nearby() {
+      return mode==="city" && nearNpc>=0 ? VC.list[nearNpc].name : "";
+    },
+    get gateHint() {
+      return mode==="city" && nearGate>=0 ? gateLabel[nearGate] : "";
+    },
     walking: () => mode === "ground" || mode === "city",
     // Show hidden pieces for the load-time warm-up draw, then hide them again.
     warmup(on: boolean) {
       glider.visible = arrow.visible = on;
+      floorPuffs.visible = on;
+      for (const t of tracks) t.group.visible = true;
       for (const t of tracks) if (t !== tr) (on ? scene.add(t.group) : scene.remove(t.group));
       if (!on) setMode(mode);
     },
@@ -2218,6 +2239,9 @@ export function createSky(scene: T.Scene, actor: T.Object3D, P: Player) {
     // Values the speed effects and music read each frame (no allocation: one shared object).
     fx() {
       fxState.racing = mode === "race";
+      // The same rush of air continues in short pulses on a Wingdian ride.
+      fxState.wingRush = straps.visible
+        ? .44 - .21 * Math.cos(frameClock * Math.PI * 2 * CONFIG.wingdian.flapRate) : 0;
       fxState.share = mode === "race" ? (speed - G.minSpeed) / (G.maxSpeed - G.minSpeed) : 0;
       fxState.speed = mode === "race" ? speed : 0;
       fxState.boost = mode === "race" && boostT > 0;
@@ -2276,6 +2300,7 @@ export function createSky(scene: T.Scene, actor: T.Object3D, P: Player) {
       buys,
       poorTries,
       gliderColor: gliderMat.color.getHex(),
+      charm: gems[SH[wear].charm].name,
       skimNow: skim,
       skimBoostsNow: skimBoosts,
       rpm,
