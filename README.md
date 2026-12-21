@@ -34,8 +34,8 @@ Run `npm run build` for a type check and production build in dist. Use `npm run 
 
 ## Join in
 
-One participant at a time holds the [official turn](https://github.com/becool3000/PassThePlanet/issues/1). Work in your fork, playtest, update HANDOFF.md and open a pull request to the official `main`. After the build passes and the maintainer approves and merges, the next turn begins.
+One participant at a time holds the [official turn](https://github.com/becool3000/PassThePlanet/issues/1). Work in your fork, playtest, update HANDOFF.md and add your turn to [CREDITS.md](CREDITS.md). Open a pull request to the official `main`. After the build passes and the maintainer approves and merges, the next turn begins.
 
-The official rotation is by invitation through GitHub Issues. Read [CONTRIBUTING.md](CONTRIBUTING.md) and the [latest handoff](HANDOFF.md). Original code uses the [MIT license](LICENSE). See [asset credits and licensing notes](CONTRIBUTORS.md#turn-2-assets) before reusing the music.
+The official rotation is by invitation through GitHub Issues. Read [CONTRIBUTING.md](CONTRIBUTING.md) and the [latest handoff](HANDOFF.md). Original code uses the [MIT license](LICENSE). See [asset credits and licensing notes](CREDITS.md#turn-2-assets) before reusing the music.
 
 Share discoveries, keep a devlog and consider supporting Jamference and joining its jams. This project is independent and has no official Jamference affiliation or endorsement.

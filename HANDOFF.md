@@ -5,7 +5,8 @@ Completed by [vendatta77](https://github.com/heavenfort77-cpu) in [PR #4](https:
 ## Open items for Turn 3
 
 - Guardian positions reset on reload. Wren mentions charms but currently sells only wing colours.
-- The [asset credits](CONTRIBUTORS.md#turn-2-assets) flag the three music tracks for follow-up. The maintainer should confirm redistribution terms with the contributor and record them there.
+- Complete the Turn 3 entry in [CREDITS.md](CREDITS.md) when updating this handoff.
+- The [asset credits](CREDITS.md#turn-2-assets) flag the three music tracks for follow-up. The maintainer should confirm redistribution terms with the contributor and record them there.
 
 ## What to explore
 

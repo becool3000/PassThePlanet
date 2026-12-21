@@ -9,3 +9,4 @@
 List sources, licenses and credits, or write “None”.
 
 - [ ] I updated HANDOFF.md.
+- [ ] I added or completed my turn in CREDITS.md, including my contribution, collaborators and any new asset or dependency credits.
