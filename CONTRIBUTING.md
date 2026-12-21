@@ -5,7 +5,7 @@ Anyone can propose a contribution. The invitation-based [rotation](https://githu
 1. Fork the official repository or use **Sync fork** to update your fork from upstream main. Create a working branch in your fork. Keep all development there.
 2. Read HANDOFF.md and play the current game. Follow your curiosity and respect earlier work. The creative direction is yours.
 3. Run `npm ci`, `npm run build` and `npm run preview`. Play the result and check movement, camera and your changes. Update HANDOFF.md with discoveries, checks and known issues.
-4. Add your name to CONTRIBUTORS.md. For new assets and dependencies include sources, licenses and attribution. Confirm public redistribution is permitted.
+4. Add or complete your turn in [CREDITS.md](CREDITS.md). Include the turn number and title, your preferred display name, an optional profile link and a short description of what you contributed. Credit collaborators and their roles, including art, music and playtesting. Keep earlier credits even when you replace or rework a feature. Record sources, licenses and attribution for new assets and dependencies and confirm public redistribution is permitted.
 5. Push your branch to your fork. Open a pull request targeting `becool3000/PassThePlanet:main`. Never force-push or rewrite shared history.
 
 ## Maintainer review
