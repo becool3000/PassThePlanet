@@ -1,11 +1,7 @@
 // Headless bot run of the whole Molepeople journey on the built game (npm run build first).
 // Software GPU: correctness and counts only, never fps. Usage: NODE_PATH=$(npm root -g) node checks/bot-dig.mjs
 // Logic runs on the virtual song clock at 4x (?clock=virtual&speed=4); one run checks the real audio path.
-import { createRequire } from "node:module";
-const { chromium } = createRequire(import.meta.url)("playwright");
-import { spawn } from "node:child_process";
-const PORT = 4181;
-const server = spawn("npx", ["vite", "preview", "--port", String(PORT), "--strictPort"], { stdio: "ignore" });
+import { openBuild } from "./preview.mjs";
 const results = [];
 const ok = (name, pass, detail = "") => { results.push({ name, pass }); console.log(`${pass ? "PASS" : "FAIL"} ${name} ${detail}`); };
 const M = (page) => page.evaluate(() => __game.mole());
@@ -32,15 +28,15 @@ async function waitCond(page, fnSrc, gameSecs) {
 }
 async function run(browser, query, opts = {}, init) {
   const page = await browser.newPage(opts);
+  page.setDefaultNavigationTimeout(150000); // Cold software WebGL on shared runners
   if (init) await page.addInitScript(init);
   const errors = [];
   page.on("pageerror", (e) => errors.push(String(e)));
-  await page.goto(`http://localhost:${PORT}/?${query}`);
+  await page.goto(`${url}?play&${query}`);
   await page.waitForFunction(() => window.__game && __game.steps() > 5, null, { timeout: 60000 });
   return { page, errors };
 }
-await new Promise((r) => setTimeout(r, 2500));
-const browser = await chromium.launch({ args: ["--use-gl=swiftshader", "--enable-unsafe-swiftshader", "--autoplay-policy=no-user-gesture-required"] });
+const { browser, url, close } = await openBuild(4180, ["--autoplay-policy=no-user-gesture-required"]);
 try {
   // 1. Full journey (expert, Hard): surface -> cave -> cavern -> dig -> lift -> surface, twice in one page.
   {
@@ -143,10 +139,11 @@ try {
   // 6. Song file blocked: retry, then a click track; never a blank game.
   {
     const page = await browser.newPage();
+    page.setDefaultNavigationTimeout(150000); // Cold software WebGL on shared runners
     const errors = [];
     page.on("pageerror", (e) => errors.push(String(e)));
     await page.route("**/*.mp3", (r) => r.abort());
-    await page.goto(`http://localhost:${PORT}/?molebot&speed=4&level=0`);
+    await page.goto(`${url}?molebot&speed=4&level=0`);
     await page.waitForFunction(() => window.__game && __game.steps() > 5, null, { timeout: 60000 });
     await page.keyboard.press("KeyX");
     ok("blocked song: dig still starts", await waitMode(page, ["dig"], 80));
@@ -218,6 +215,8 @@ try {
     ok("practice: step 3 (Brew pour)", await waitCond(page, "m.practicing && m.pStage === 2", 40));
     ok("practice: Brew poured, then the real song starts", await waitCond(page, "!m.practicing && m.mode === 'dig' && m.pDone && m.pours >= 1", 60));
     ok("practice: song ends with a result", await waitMode(page, ["result"], 200));
+    const result = await M(page);
+    ok("practice: score, depth and judgements reset cleanly between charts", result.invariantFails === 0, result.firstFail);
     ok("practice: no page errors", errors.length === 0, errors[0] || "");
     await page.close();
   }
@@ -274,8 +273,7 @@ try {
     await page.close();
   }
 } finally {
-  await browser.close();
-  server.kill();
+  await close();
 }
 const passed = results.filter((r) => r.pass).length;
 console.log(`bot-dig: ${passed} of ${results.length} PASS`);

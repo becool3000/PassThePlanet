@@ -1,0 +1,583 @@
+/* The Journal reads each game's own records. Leave enough room for long
+   destinations and a second line of numbers on a small phone. */
+.outing-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr));
+  gap: 14px;
+}
+.outing,
+.souvenir {
+  padding: 14px 16px;
+  background: #f5e7c4;
+  border-radius: 18px;
+  color: var(--ink);
+}
+.outing.race {
+  background: #d8f0ee;
+}
+.outing h4,
+.outing > div,
+.souvenir {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.outing h4 {
+  font-size: 19px;
+  margin: 0;
+}
+.outing > div {
+  justify-content: space-between;
+  flex-wrap: wrap;
+  min-height: 43px;
+  margin: 6px 0;
+  font-size: 14px;
+}
+.outing .shaft {
+  min-height: 25px;
+}
+.outing span {
+  font-variant-numeric: tabular-nums;
+  color: #31526a;
+}
+.outing .vendor {
+  border-top: 1px solid #18355426;
+  padding-top: 10px;
+}
+#journal .outing p {
+  font-size: 15px;
+  line-height: 1.4;
+}
+.outing small,
+.souvenir small {
+  font-size: 13px;
+  line-height: 1.44;
+  display: block;
+}
+#journal .outing .hunt {
+  background: var(--paper);
+  border: 2px solid transparent;
+}
+#journal .outing .hunt.selected,
+#journal .outing .hunt:hover {
+  border-color: #b2722a;
+  background: #fff3c8;
+}
+.souvenir > div {
+  flex: 1;
+}
+.souvenir > .icon {
+  font-size: 26px;
+}
+#journal .souvenir button {
+  flex: none;
+}
+
+/* Each activity owns the whole play surface. In particular, leave the flight
+   map and rhythm lanes clear of prompts for the other game. */
+body:not(.mole-on) #molehint,
+body:not([data-mine="dig"]) #molehint,
+body.mole-on #sky,
+body[data-flight="ground"] #skycourse,
+body[data-flight="city"] #skycourse,
+body[data-flight="result"] :is(#skyline, #skyhint, #skymap, #pad, #jump),
+body[data-flight^="carry"] :is(#jump, #pad) {
+  display: none !important;
+}
+body[data-flight^="carry"] #skycourse,
+body:is([data-flight="race"], [data-flight="countdown"], [data-flight="result"]) #skycourse,
+body[data-flight] #skybig:not(:empty),
+body[data-flight] #skyspd:not(:empty),
+body[data-flight] #skyline:not(:empty),
+body[data-flight] #skyhint,
+body.mole-dig :is(#molehud, #molehint, #molecard) {
+  background: var(--night);
+  color: var(--paper);
+  border-radius: 19px;
+  box-shadow: var(--rim);
+  border: 1.5px solid #ffe3a04d;
+  font-weight: 740;
+  text-shadow: none;
+  box-sizing: border-box;
+}
+#skycourse {
+  position: absolute;
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  top: var(--offset);
+  left: var(--offset);
+  padding: 8px 16px 8px 10px;
+  letter-spacing: -0.02em;
+  font-size: clamp(15px, 2.5vw, 21px);
+}
+body[data-flight] #skycourse {
+  color: var(--butter);
+}
+body[data-flight="ground"] #skyhint,
+body[data-flight="city"] #skyhint,
+body[data-flight^="carry"] #skyhint {
+  display: none;
+}
+body[data-flight] #skyline:not(:empty) {
+  position: absolute;
+  top: calc(var(--offset) + 60px);
+  left: var(--offset);
+  margin: 0;
+  text-align: left;
+  padding: 9px 14px;
+  max-width: min(500px, 55vw);
+  font-size: clamp(13px, 1.25vw, 16px);
+  line-height: 1.45;
+  font-variant-numeric: tabular-nums;
+}
+body[data-flight] #skyhint,
+body[data-mine="dig"] #molehint {
+  position: absolute;
+  bottom: var(--offset);
+  left: 50%;
+  transform: translateX(-50%);
+  margin: 0;
+  width: max-content;
+  max-width: min(74vw, 680px);
+  padding: 9px 15px;
+  line-height: 1.4;
+  font-size: clamp(13px, 1.33vw, 16px);
+}
+body[data-flight] #skyspd:not(:empty) {
+  font-size: clamp(17px, 2vw, 28px);
+  color: var(--butter);
+  left: var(--offset);
+  bottom: 90px;
+  padding: 6px 14px;
+  font-variant-numeric: tabular-nums;
+}
+body[data-flight] #skybig:not(:empty) {
+  top: 27%;
+  left: 50%;
+  transform: translateX(-50%);
+  width: max-content;
+  max-width: 84vw;
+  padding: 9px 19px;
+  font-size: clamp(18px, 2.05vw, 28px);
+  color: var(--butter);
+  line-height: 1.4;
+}
+body[data-flight="countdown"] #skybig:not(:empty) {
+  font-size: clamp(34px, 5vw, 52px);
+  border: 3px solid var(--butter);
+  border-radius: 50%;
+  min-width: 1.88em;
+}
+body[data-flight="result"] #skybig:not(:empty) {
+  top: 19%;
+  border: 2px solid var(--butter);
+  max-width: min(92vw, 590px);
+  font-size: clamp(17px, 2.55vw, 25px);
+  padding: 17px 23px;
+  background: #142d49f5;
+}
+body[data-flight] #skymap {
+  top: var(--offset);
+  right: var(--offset);
+  border-radius: 50%;
+  box-shadow: var(--rim);
+  width: clamp(88px, min(16vw, 23vh), 140px);
+  height: auto;
+  aspect-ratio: 1;
+  background: #142d49b8;
+  border: 2px solid var(--butter);
+}
+body:is([data-flight="race"], [data-flight="countdown"]) button#skip.on {
+  top: calc(var(--offset) + clamp(88px, min(16vw, 23vh), 140px) + 12px);
+  right: var(--offset);
+  color: var(--ink);
+  background: var(--butter);
+  padding: 7px 11px;
+  box-shadow: var(--rim);
+}
+body:is([data-flight="race"], [data-flight="countdown"]) :is(#jump, #pad) {
+  color: var(--paper);
+  background: var(--night);
+  border: 2px solid var(--butter);
+  box-shadow: var(--rim);
+  font-size: 17px;
+}
+
+body.mole-dig #molecard {
+  border: 2px solid var(--butter);
+  background: #142d49f5;
+  min-width: 0;
+  width: min(580px, 88vw);
+  padding: 21px 25px;
+  line-height: 1.48;
+  max-height: 88dvh;
+  overflow-y: auto;
+  touch-action: pan-y;
+  font-size: clamp(14px, 1.5vw, 17px);
+}
+body.mole-dig #molecardt {
+  color: var(--butter);
+  line-height: 1.12;
+  margin-bottom: 14px;
+}
+body.mole-dig #molecard :is(#molecard3, #molecard4):not(:empty) {
+  margin-top: 11px;
+  color: #a8faf7;
+  font-size: 0.91em;
+}
+body[data-mine="result"] #molecard {
+  top: 33%;
+}
+body[data-mine="result"] #molecard2 {
+  color: var(--butter);
+  font-size: 20px;
+}
+body.mole-dig #molehud {
+  top: var(--offset);
+  left: var(--offset);
+  padding: 12px 17px 16px;
+  width: min(237px, 25vw);
+  font-size: clamp(13px, 1.27vw, 16px);
+  line-height: 1.45;
+  font-variant-numeric: tabular-nums;
+}
+#molehud #molescore {
+  color: var(--butter);
+  font-size: 1.28em;
+}
+#molehud :is(#molestl, #molebrl) {
+  font-weight: 660;
+  font-size: 0.83em;
+  margin: 7px 0 3px;
+}
+#molehud .molebar {
+  width: 100%;
+  height: 8px;
+}
+#molehud .molebar i {
+  min-width: 0;
+}
+#molehud #molesta {
+  background: #51dec1;
+}
+body.mole-dig #molebig,
+body.mole-dig #molejudge {
+  color: #fff2cc;
+  text-shadow:
+    0 3px 0 #102844,
+    0 1px 9px #142d49,
+    1px 0 5px #142d49;
+}
+body.mole-dig #molebig {
+  top: 10%;
+  width: 43%;
+  left: 28.5%;
+  font-size: clamp(16px, 1.6vw, 22px);
+}
+body.mole-dig #molebig:not(:empty) {
+  background: #141b32ce;
+  padding: 0.45em 0.65em;
+  border-radius: 16px;
+  box-sizing: border-box;
+}
+body.mole-dig #molebig.brew {
+  color: var(--butter);
+}
+body.mole-on #molefade {
+  background: radial-gradient(ellipse at 50% 0, #234265, #101e35 81%);
+}
+body.mole-on #molefadetxt {
+  color: var(--butter);
+  text-shadow: 0 3px 0 #0d1a2e;
+  font-weight: 870;
+}
+body.mole-dig #molepads div,
+body.mole-dig #moletalkpad {
+  color: var(--paper);
+  background: #163852ca;
+  border: 2px solid #ffecaa99;
+  box-shadow: var(--rim);
+  font-size: clamp(14px, 2.1vw, 20px);
+  border-radius: 21px;
+}
+body.mole-dig #molepads .drink {
+  border-color: var(--butter);
+  background: #7a4320c9;
+}
+body.mole-dig #molepads .brew {
+  background: #ce7533de;
+}
+body.mole-dig #moletalkpad {
+  top: 3%;
+  left: 50%;
+  transform: translateX(-50%);
+  height: 54px;
+  width: 25vw;
+}
+@media (pointer: coarse), (max-width: 650px) {
+  body[data-flight] #skyline:not(:empty) {
+    max-width: calc(100vw - 153px);
+    font-size: 13px;
+    line-height: 1.29;
+    top: 66px;
+  }
+  body[data-flight] #skycourse {
+    font-size: 15px;
+  }
+  body[data-flight] #skyhint {
+    bottom: calc(5vh + 114px);
+    max-width: 87vw;
+    font-size: 13px;
+  }
+  body[data-flight] #skyspd:not(:empty) {
+    left: var(--offset);
+    bottom: calc(5vh + 177px);
+  }
+  body[data-flight] #skybig:not(:empty) {
+    top: 31%;
+  }
+  body.mole-dig #molehud {
+    top: calc(3vh + 69px);
+    width: min(38vw, 183px);
+    padding: 8px 11px 10px;
+    font-size: 12px;
+  }
+  body.mole-dig #molehud :is(#molestl, #molebrl) {
+    font-size: 11px;
+    margin-top: 4px;
+  }
+  body.mole-dig #molehud .molebar {
+    height: 6px;
+  }
+  body.mole-dig #molebig {
+    width: 44vw;
+    left: auto;
+    right: 3%;
+    top: calc(3vh + 75px);
+  }
+  body.mole-dig #molejudge {
+    top: 42%;
+  }
+  body[data-mine="dig"] #molehint {
+    max-width: 90vw;
+    bottom: 27.5%;
+    padding: 6px 9px;
+    font-size: 12px;
+  }
+  body.mole-dig #molepads :is(.leave, .brew) {
+    width: 24vw;
+    height: 54px;
+  }
+  body.mole-dig #molecard {
+    top: 45%;
+    width: 94vw;
+    max-height: 51dvh;
+    padding: 14px;
+  }
+}
+@media (max-height: 500px) {
+  body[data-flight] #skymap {
+    width: 72px;
+    top: 10px;
+  }
+  body[data-flight] #skycourse {
+    top: 10px;
+    left: 14px;
+    padding: 4px 8px;
+    font-size: 14px;
+  }
+  body[data-flight] #skyline:not(:empty) {
+    top: 50px;
+    left: 14px;
+    padding: 5px 9px;
+    font-size: 12px;
+    max-width: 52vw;
+  }
+  body[data-flight] #skybig:not(:empty) {
+    top: 31%;
+    font-size: 16px;
+    padding: 5px 14px;
+  }
+  body[data-flight] #skyhint {
+    max-width: 53vw;
+    bottom: 11px;
+    font-size: 12px;
+    padding: 6px 8px;
+  }
+  body[data-flight] #skyspd:not(:empty) {
+    left: 16px;
+    bottom: calc(5vh + 107px);
+    font-size: 14px;
+  }
+  body:is([data-flight="race"], [data-flight="countdown"]) button#skip.on {
+    top: 94px;
+    font-size: 13px;
+  }
+  body.mole-dig #molehud {
+    font-size: 11px;
+    padding: 7px 12px;
+    width: 25vw;
+    line-height: 1.18;
+  }
+  body.mole-dig #molehud :is(#molestl, #molebrl) {
+    margin: 4px 0 2px;
+  }
+  body.mole-dig #molecard {
+    padding: 10px 14px;
+    line-height: 1.27;
+  }
+  body.mole-dig #molecardt {
+    font-size: 18px;
+    margin-bottom: 5px;
+  }
+  body.mole-dig #molepads div,
+  body.mole-dig #moletalkpad {
+    height: 42px;
+    font-size: 13px;
+    width: 20vw;
+  }
+  body.mole-dig #molepads :is(.dig, .drink) {
+    width: 34vw;
+    height: 18%;
+  }
+  body.mole-dig #molepads :is(.brew, .leave) {
+    height: 40px;
+  }
+  body[data-mine="dig"] #molehint {
+    bottom: 4%;
+    max-width: 22vw;
+    line-height: 1.2;
+    font-size: 11px;
+  }
+  body.mole-dig #molebig {
+    font-size: 14px;
+  }
+}
+
+/* Keep the rails and timing circles clear at every aspect ratio. */
+#molekeys {
+  display: none;
+}
+body[data-mine="dig"] #molekeys:not([hidden]) {
+  display: flex;
+  justify-content: center;
+  gap: max(8px, 7vh);
+  position: absolute;
+  top: 78%;
+  left: 50%;
+  transform: translateX(-50%);
+  pointer-events: none;
+  font-size: clamp(12px, 2.15vh, 18px);
+}
+#molekeys span {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  border-radius: 14px;
+  font-weight: 750;
+  color: var(--paper);
+  background: #142944;
+  border: 2px solid #8ce2ec;
+  padding: 4px 9px 4px 4px;
+}
+#molekeys span:last-child {
+  border-color: var(--butter);
+}
+#molekeys kbd {
+  display: inline-block;
+  min-width: 1.6em;
+  background: #82e8ef;
+  color: #13293d;
+  border-radius: 8px;
+  padding: 0.15em;
+  font: inherit;
+}
+#molekeys span:last-child kbd {
+  background: var(--butter);
+}
+body.mole-dig #molejudge {
+  top: 31%;
+  font-size: clamp(20px, 3.7vh, 36px);
+  font-weight: 860;
+}
+@media (max-height: 540px) {
+  body[data-mine="dig"] #molekeys:not([hidden]) {
+    top: 79%;
+    gap: 1.8vh;
+  }
+  body[data-mine="dig"] #molehint {
+    max-width: 23vw;
+    bottom: 4%;
+    left: auto;
+    right: 2%;
+    transform: none;
+    font-size: 11px;
+  }
+}
+@media (pointer: coarse) {
+  body[data-mine="dig"] #molehint {
+    display: none;
+  }
+  body[data-mine="dig"] #molejudge {
+    top: 33%;
+    font-size: clamp(17px, 3vh, 23px);
+  }
+  body[data-mine="dig"] #molepads :is(.dig, .drink) {
+    height: 16%;
+    bottom: 2%;
+  }
+}
+
+@media (max-width: 650px) and (min-height: 541px) and (pointer: fine) {
+  body[data-mine="dig"] #molehint {
+    bottom: 4%;
+  }
+}
+
+@media (pointer: coarse) and (orientation: portrait) {
+  body.mole-dig #molehud {
+    top: calc(3vh + 61px);
+    width: 43vw;
+    font-size: clamp(11px, 2vh, 13px);
+    padding: 7px 9px;
+    line-height: 1.25;
+  }
+  body.mole-dig #molehud :is(#molestl, #molebrl) {
+    font-size: 10px;
+  }
+  body.mole-dig #molebig {
+    top: calc(3vh + 61px);
+    width: 46vw;
+    font-size: clamp(13px, 1.9vh, 16px);
+  }
+  body[data-mine="dig"] #molejudge {
+    top: max(35%, calc(3vh + 185px));
+    font-size: clamp(16px, 2.75vh, 22px);
+  }
+}
+@media (pointer: coarse) and (orientation: landscape) {
+  body[data-mine="dig"] #molepads :is(.dig, .drink) {
+    height: 14%;
+  }
+  body.mole-dig #molebig {
+    top: 9vh;
+    left: 29%;
+    width: 42%;
+    font-size: clamp(12px, 3.1vh, 17px);
+  }
+  body.mole-dig #molehud {
+    top: calc(3vh + 52px);
+  }
+}
+
+.stone-guides {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 197px), 1fr));
+  gap: 8px;
+}
+#journal .reading .stone-guides button {
+  margin: 0;
+  font-size: 14px;
+}

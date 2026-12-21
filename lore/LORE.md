@@ -37,7 +37,7 @@ Every race leans a little toward Light or toward Darkness, the way one place lie
 6. A lean is only toward Light or Darkness, like sun or shade. Good and evil are each person's choice; no race is good or evil.
 7. The name Jamference is an owner decision: a nod to the jam group the participants belong to (the README states no official affiliation).
 
-## The four races
+## The five named peoples
 - **Wingdian**: formed in the high air above the peaks; they live in the clouds. They love to race and glide.
 - **Guardian**: a few ancient beings who woke in the stone core. Giant stone heads on the surface, their bodies buried below. They revere Jamference and keep the peace as mediators and warriors. Each moves forward one head-length per in-game day, slowly, mostly while no player is watching. (Added 2026-12-20, leo. In-game movement is a later build batch, needs leo's OK.)
 - **Aletian**: a blend of human and sea life from the start (not descended from Humans). They live in water.
@@ -49,8 +49,22 @@ Every race leans a little toward Light or toward Darkness, the way one place lie
 
 ## Deferred (outside this turn's creation scope)
 - How the Aletian homeland sank (a later event, not creation).
-- How the four races meet and relate to each other.
+- How the five named peoples meet and relate to each other.
 - The other 7 races (???): for other participants.
+
+## Turn 3 · The drop left behind
+
+When Light met Darkness, a single drop slipped free. The first thing the drop remembers is the grass of Sunrise Headland. The second is a voice in the shallows saying, “And here you are, dripping on my doorstep.”
+
+Queen Nymara of the Aletians calls the little traveller **Drip**. She teaches Drip to breathe beneath the waves. Five Royal Pearls hold five views of the night the homeland sank. The Queen remembers a Guardian reaching down. The reason for the sinking is still a mystery.
+
+Zephyr Quill teaches Drip how to float in the air above the Wingdian city. Mica teaches Drip to listen to the stone beneath Lamp Square. Together with Nymara’s gift, those lessons let Drip answer the three seals in the abyss.
+
+Drip asks Mossbell how far the wood goes. The owl looks straight up. There’s a tiny ember caught in a leaf. “Saffra’s lit the chimneys again.” Across the ice, Skell has a letter addressed to “Drip, wherever you happen to be”. Orra keeps a telescope in Starfall Basin for a night when the four beacons shine together.
+
+The little animals at the wildflowers know routes no mapmaker has walked. Ask one to show you the way and be ready to leave the ground.
+
+Drip and the little black gloops leave all seven unnamed peoples open for future turns. No one has established where the gloops come from or whether they have any connection to the Hollow.
 
 ## Open to change
 Everything in this lore is open for later participants to add to, retell or change, as PassThePlanet intends.

@@ -7,6 +7,7 @@ const SF = CONFIG.speedFx;
 
 export interface FxState {
   racing: boolean;
+  wingRush: number;
   share: number;
   speed: number;
   boost: boolean;
@@ -53,8 +54,8 @@ export function createSkyFx(scene: T.Scene, camera: T.PerspectiveCamera) {
   }
 
   // @frame-begin
-  function update(dt: number, s: FxState) {
-    const target = SF.fovBase + (s.racing ? SF.fovSpeed * s.share + (s.boost ? SF.fovBoost : 0) : 0);
+  function update(dt: number, s: FxState, walkFov = 0, rideRush = 0) {
+    const target = SF.fovBase + (s.racing ? SF.fovSpeed * s.share + (s.boost ? SF.fovBoost : 0) : walkFov);
     fov += (target - fov) * (1 - Math.exp(-dt * SF.fovRate));
     if (Math.abs(fov - camera.fov) > 0.05) {
       camera.fov = fov;
@@ -80,7 +81,7 @@ export function createSkyFx(scene: T.Scene, camera: T.PerspectiveCamera) {
       setReadout(kmh);
     }
     music(s.track, s.intensity, s.urgency);
-    windLevel(s.racing ? s.share : 0);
+    windLevel(s.racing ? s.share : Math.max(s.wingRush, rideRush));
   }
   // @frame-end
 

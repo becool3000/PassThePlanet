@@ -1,10 +1,14 @@
 // Guardians: giant stone heads, bodies buried, that creep one head-length per in-game day,
 // only while unseen. Batch 2: villagers of different races quarrel; a Guardian that spots it
 // moves in plain sight, rises between them and pushes them apart.
-// Box-and-shape stage (human explorer style). Tuning: src/guardianconfig.ts.
+// Carved faces and their light share two instanced draws. Tuning in guardianconfig.ts.
 import * as T from "three";
-import { height, R } from "./world";
+import { fields, height, R } from "./world";
 import { GUARDIAN as G } from "./guardianconfig";
+import { Paint } from "./models";
+import { miner } from "./miners";
+import { plumage } from "./wingdians";
+import { guardianStone } from "./sentinels";
 
 type State = "walk" | "alert" | "surge" | "rise" | "hold" | "sink";
 type Head = {
@@ -40,6 +44,8 @@ export function createGuardians(
     mutate: boolean;
     quarrelAt: number;
     peace: boolean;
+    clearings?: readonly T.Vector3[];
+    positions?: unknown;
   },
 ) {
   const n = G.heads.length;
@@ -59,6 +65,7 @@ export function createGuardians(
     dir: new T.Vector3(...b.dir).normalize(),
     radius: b.radius,
   }));
+  for (const site of Object.values(fields)) blocked.push({ dir: site.dir, radius: site.flat + 1 });
   const heads: Head[] = G.heads.map((h) => {
     const dir = new T.Vector3(...h.at).normalize();
     const heading = new T.Vector3(...h.toward)
@@ -88,72 +95,18 @@ export function createGuardians(
     };
   });
 
-  // Shared geometry and materials; one InstancedMesh per part, one instance per Guardian.
-  // The blob is 1.1 m across at scale 1, so blob scales below are divided by 1.1.
-  const blob = new T.DodecahedronGeometry(0.55, 1),
-    box = new T.BoxGeometry();
-  const mat = (color: number, glow = 0) =>
-    new T.MeshLambertMaterial({
-      color,
-      flatShading: true,
-      emissive: color,
-      emissiveIntensity: glow,
-    });
-  const stone = mat(G.colors.stone),
-    ink = mat(G.colors.ink),
-    band = mat(G.colors.band),
-    eye = mat(G.colors.eye, G.eyeGlow),
-    earth = mat(G.colors.earth);
-  const [w, h, d] = G.size;
+  const blob = new T.DodecahedronGeometry(0.55, 0);
+  const earth = new T.MeshLambertMaterial({ color: G.colors.earth, flatShading: true });
+  const eye = new T.MeshLambertMaterial({ color: G.colors.eye, emissive: G.colors.eye, emissiveIntensity: G.eyeGlow });
+  const [w, , d] = G.size;
   const b = 1 / 1.1;
-  // Each part: geometry, material, local placements (x, y, z, sx, sy, sz) with +z = forward.
-  const parts: [T.BufferGeometry, T.Material, number[][]][] = [
-    [
-      blob,
-      stone,
-      [
-        [0, h * 0.5, 0, w * b, h * b, d * b],
-        [0, h * 0.5, d * 0.47, 0.75 * b, 1.9 * b, 1.0 * b],
-        [0, -1.5, -0.2, w * 1.6 * b, 2.0 * b, d * 0.9 * b],
-      ],
-    ],
-    [
-      box,
-      ink,
-      [
-        [0, h * 0.68, d * 0.4, w * 0.78, 0.4, 0.5],
-        [0, h * 0.27, d * 0.43, 1.0, 0.18, 0.3],
-      ],
-    ],
-    [
-      blob,
-      eye,
-      [
-        [-0.5, h * 0.6, d * 0.45, 0.6 * b, 0.36 * b, 0.3 * b],
-        [0.5, h * 0.6, d * 0.45, 0.6 * b, 0.36 * b, 0.3 * b],
-      ],
-    ],
-    [blob, band, [[0, h * 0.84, 0, w * 0.74 * b, 0.4 * b, d * 0.74 * b]]],
-    [blob, earth, [[0, 0.15, 0, w * 1.5 * b, 0.9 * b, d * 1.5 * b]]],
-  ];
-  const local: T.Matrix4[] = [];
-  const meshes: T.InstancedMesh[] = [];
-  const partOf: number[] = [];
-  const dummy = new T.Object3D();
-  for (const [geo, m, list] of parts) {
-    const im = new T.InstancedMesh(geo, m, n * list.length);
-    im.castShadow = true;
-    im.receiveShadow = true;
-    meshes.push(im);
-    for (const p of list) {
-      dummy.position.set(p[0], p[1], p[2]);
-      dummy.scale.set(p[3], p[4], p[5]);
-      dummy.updateMatrix();
-      local.push(dummy.matrix.clone());
-      partOf.push(meshes.length - 1);
-    }
+  const { head, lamp } = guardianStone();
+  const meshes = [head, lamp].map((part) => {
+    const im = new T.InstancedMesh(part.geometry, part.material, n);
+    im.castShadow = im.receiveShadow = part === head;
     scene.add(im);
-  }
+    return im;
+  });
   // Furrows: fixed pool, furrowsKept per Guardian; unused ones sit at scale zero.
   const furrows = new T.InstancedMesh(blob, earth, n * G.furrowsKept);
   furrows.receiveShadow = true;
@@ -174,38 +127,22 @@ export function createGuardians(
   // Quarrel villagers: a pooled pair (a Moleperson and a Wingdian), in the scene only while used.
   function villager(body: number, accent: number, mole: boolean) {
     const g = new T.Group();
-    const add = (
-      geo: T.BufferGeometry,
-      m: T.Material,
-      p: [number, number, number, number, number, number],
-      rz = 0,
-    ) => {
-      const x = new T.Mesh(geo, m);
-      x.position.set(p[0], p[1], p[2]);
-      x.scale.set(p[3], p[4], p[5]);
-      x.rotation.z = rz;
-      x.castShadow = true;
-      g.add(x);
-      return x;
-    };
-    const bm = mat(body),
-      am = mat(accent);
     if (mole) {
-      add(blob, bm, [0, 0.6, 0, 0.8 * b, 0.9 * b, 0.65 * b]);
-      add(blob, bm, [0, 1.25, 0.05, 0.85 * b, 0.75 * b, 0.8 * b]);
-      add(blob, stone, [0, 1.18, 0.42, 0.32 * b, 0.26 * b, 0.36 * b]);
-      add(box, am, [0, 1.62, 0.15, 0.38, 0.18, 0.22]);
-      add(blob, am, [0.42, 0.75, 0.25, 0.26 * b, 0.22 * b, 0.32 * b]);
-      add(blob, am, [-0.42, 0.75, 0.25, 0.26 * b, 0.22 * b, 0.32 * b]);
+      const person = miner(false, accent);
+      person.g.scale.setScalar(.781);
+      g.add(person.g);
     } else {
-      add(blob, bm, [0, 0.65, 0, 0.62 * b, 0.95 * b, 0.52 * b]);
-      add(blob, bm, [0, 1.38, 0, 0.72 * b, 0.68 * b, 0.68 * b]);
-      add(blob, am, [0, 1.32, 0.38, 0.2 * b, 0.14 * b, 0.3 * b]);
-      add(box, am, [0.5, 1.05, -0.15, 0.08, 0.75, 0.9], -0.5);
-      add(box, am, [-0.5, 1.05, -0.15, 0.08, 0.75, 0.9], 0.5);
+      const p = new Paint();
+      plumage(p,body,accent,"w8");
+      const bird = p.bake("satin");
+      bird.scale.setScalar(.735);
+      g.add(bird);
     }
-    const mark = add(box, eye, [0, 2.2, 0, 0.13, 0.42, 0.13]);
-    const dot = add(box, eye, [0, 1.88, 0, 0.13, 0.13, 0.13]);
+    const mark = new T.Mesh(new T.CapsuleGeometry(.073,.231,3,8),eye);
+    const dot = new T.Mesh(new T.SphereGeometry(.076,8,5),eye);
+    mark.position.y = 2.2;
+    dot.position.y = 1.89;
+    g.add(mark,dot);
     return { g, mark, dot };
   }
   const vill = [
@@ -248,7 +185,6 @@ export function createGuardians(
     right = new T.Vector3(),
     basis = new T.Matrix4(),
     world = new T.Matrix4(),
-    inst = new T.Matrix4(),
     camPos = new T.Vector3(),
     camDir = new T.Vector3(0, 1, 0),
     facing = new T.Vector3(),
@@ -300,9 +236,14 @@ export function createGuardians(
     outDir.copy(tmp2).normalize();
     outHeading.copy(tmp3).projectOnPlane(outDir).normalize();
   }
+  // The path planner samples each metre, including the last step. Leave
+  // room for the walking collider and a shoulder on either side of Drip.
+  const clearings = opts.clearings ?? [];
+  const maxDot = Math.cos((G.blockRadius + 1.3) / R);
   function allowed(dir: T.Vector3) {
     if (height(dir) < G.minLand) return false;
     for (const bz of blocked) if (arc(dir, bz.dir) < bz.radius + 2) return false;
+    for (const site of clearings) if (dir.dot(site) > maxDot) return false;
     return true;
   }
   // Every metre of the path from dir along heading for metres is on allowed ground.
@@ -355,11 +296,9 @@ export function createGuardians(
         tmp.addScaledVector(right, Math.sin(g.timer * 45) * 0.1);
         world.setPosition(tmp);
       }
-      for (let p = 0; p < local.length; p++) {
-        const im = meshes[partOf[p]];
-        inst.multiplyMatrices(world, local[p]);
-        im.setMatrixAt(im.count, inst);
-        im.count++;
+      for (let j = 0; j < meshes.length; j++) {
+        const im = meshes[j];
+        im.setMatrixAt(im.count++, world);
       }
     }
     for (let k = 0; k < meshes.length; k++) {
@@ -367,6 +306,26 @@ export function createGuardians(
       meshes[k].computeBoundingSphere();
     }
     dirty = false;
+  }
+  // A fresh visit starts a new day on the last patch of ground. Resume
+  // direction and heading only. A half-finished peacekeeping scene, a
+  // camera's visibility flags and a debt of unwatched steps stay local.
+  if (Array.isArray(opts.positions) && opts.positions.length === n) {
+    for (let i = 0; i < n; i++) {
+      const saved = opts.positions[i];
+      if (!Array.isArray(saved) || saved.length !== 6 || !saved.every(Number.isFinite)) continue;
+      const at = new T.Vector3().fromArray(saved);
+      const facing = new T.Vector3().fromArray(saved, 3);
+      if (Math.abs(at.lengthSq() - 1) > .001 || Math.abs(facing.lengthSq() - 1) > .001) continue;
+      if (Math.abs(at.dot(facing)) > .001 || !allowed(at.normalize())) continue;
+      const head = heads[i];
+      head.dir.copy(at);
+      head.heading.copy(facing).projectOnPlane(at).normalize();
+      head.from.copy(at);
+      head.fromHeading.copy(head.heading);
+      head.to.copy(at);
+      head.toHeading.copy(head.heading);
+    }
   }
   writeInstances();
   // Start a quarrel ahead of the walking Guardian nearest the camera. Returns false if no spot.
@@ -676,6 +635,12 @@ export function createGuardians(
         quarrel.inScene = true;
         showVillagers(quarrel.state !== "idle");
       }
+    },
+    positions: () => heads.map(g => [...g.dir.toArray(), ...g.heading.toArray()]),
+    // A Tremor reads the last rendered location, never the next step.
+    // Copy out so a journal guide cannot move a Guardian.
+    centre(i: number, out: T.Vector3) {
+      out.copy(heads[i].drawn);
     },
     // Test hook: point the camera at Guardian i every frame (-1 = off).
     watch: (i: number) => {
