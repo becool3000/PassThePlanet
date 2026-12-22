@@ -1,6 +1,6 @@
 # Turn 3 · Secrets of the Deep
 
-[Aaron Annuscheit (@azzaisme)](https://github.com/azzaisme) built this turn on the [Turn 2 handoff](https://github.com/becool3000/PassThePlanet/tree/989b7cb). Check the [rotation](https://github.com/becool3000/PassThePlanet/issues/1) before starting another turn. The [public game](https://becool3000.github.io/PassThePlanet/) follows the official main branch. A fork or local build may be ahead of it.
+[Aaron Annuscheit (@azzaisme)](https://github.com/azzaisme) built this turn on the [Turn 2 handoff](https://github.com/becool3000/PassThePlanet/tree/989b7cb). Check the rotation in the Pass The Planet thread in the Jamference Discord before starting another turn. The [public game](https://becool3000.github.io/PassThePlanet/) follows the official main branch. A fork or local build may be ahead of it.
 
 See [development and asset credits](CREDITS.md).
 

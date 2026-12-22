@@ -1,6 +1,6 @@
 # Working on PassThePlanet
 
-Check [the rotation](https://github.com/becool3000/PassThePlanet/issues/1). Only one participant holds the official turn. Develop on a branch in the participant’s synced fork. Verify the push remote before pushing. Submit a PR to becool3000/PassThePlanet main. Never push directly to official main or rewrite shared history.
+Check the rotation in the Pass The Planet thread in the Jamference Discord. Only one participant holds the official turn. Develop on a branch in the participant’s synced fork. Verify the push remote before pushing. Submit a PR to becool3000/PassThePlanet main. Never push directly to official main or rewrite shared history.
 
 Keep fork validation on pull_request with read-only permissions and no secrets. Only official main pushes publish dist to Pages. Preserve relative asset URLs.
 

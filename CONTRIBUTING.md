@@ -1,6 +1,6 @@
 # Taking a turn
 
-Anyone can propose a contribution. The invitation-based [rotation](https://github.com/becool3000/PassThePlanet/issues/1) has one active participant. Finish early, skip or step away without explanation or penalty.
+Anyone can propose a contribution. The invitation-based rotation has one active participant and is announced in the Pass The Planet thread in the Jamference Discord. Finish early, skip or step away without explanation or penalty.
 
 1. Fork the official repository or use **Sync fork** to update your fork from upstream main. Create a working branch in your fork. Keep all development there.
 2. Read HANDOFF.md and play the current game. Follow your curiosity and respect earlier work. The creative direction is yours.
@@ -12,7 +12,7 @@ Anyone can propose a contribution. The invitation-based [rotation](https://githu
 
 Inspect workflow changes before approving a first-time contributor’s Actions run. Run approval is separate from PR approval. Check playability, technical stability, redistribution rights, attribution and the required build. Respect the participant’s creative decisions.
 
-After merge, check the Pages deployment and record the next participant in the pinned issue. A failed build leaves the previous deployment live.
+After merge, check the Pages deployment and announce the next participant in the Discord thread. A failed build leaves the previous deployment live.
 
 ### Sole-maintainer exception
 
