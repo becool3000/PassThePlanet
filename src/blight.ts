@@ -1,30 +1,46 @@
-// Where the Hollow has torn the planet open, colour drains out of the ground
-// and everything growing on it. Up to eight wounds share one uniform, so the
-// terrain, grass, trees and props all fade and heal together.
+// When the Hollow wakes, colour drains out of the whole planet and everyone
+// goes with it. Every place belongs to its nearest rift. Closing that rift
+// sends the colour of its land rolling out again, and its people come home.
+// One set of uniforms is shared, so the ground, sea, sky, plants and houses
+// all fade and heal together.
 import * as T from "three";
 
-export const maxWounds = 8;
+const rifts = 8,
+  radius = 282;
+// Beyond the far side of the planet.
+export const everywhere = 1000;
 export const blight = {
-  // xyz is the centre on the surface and w the radius in metres.
-  wounds: { value: Array.from({ length: maxWounds }, () => new T.Vector4()) },
-  // The rim glows violet while a wound spreads and gold while it heals.
+  // xyz is the rift and w is how far its land has healed, in metres.
+  wounds: { value: Array.from({ length: rifts }, () => new T.Vector4(0, 0, 0, everywhere)) },
+  // 0 while the whole planet has its colour, which skips the work.
+  torn: { value: 0 },
+  // How many metres the edge of the dark is spread over.
+  soft: { value: 5 },
+  // The front glows violet as it spreads and gold while a land heals.
   rim: { value: new T.Color(0x3a1466) },
 };
 export function blightUniforms(shader: { uniforms: Record<string, T.IUniform> }) {
   shader.uniforms.wounds = blight.wounds;
+  shader.uniforms.torn = blight.torn;
+  shader.uniforms.woundSoft = blight.soft;
   shader.uniforms.woundRim = blight.rim;
 }
 export const drainedGLSL = `
-uniform vec4 wounds[${maxWounds}];
+uniform vec4 wounds[${rifts}];
+uniform float torn,woundSoft;
 float drained(vec3 p){
-  float d=0.;
-  for(int i=0;i<${maxWounds};i++){
-    float r=wounds[i].w;
-    if(r<.05)continue;
-    float edge=(sin(p.x*.9+p.z*.6)*1.1+sin(p.z*1.3-p.y*.8)*.8)*min(1.,r*.1);
-    d=max(d,1.-smoothstep(r-2.8,r,distance(p,wounds[i].xyz)+edge));
+  if(torn<.5)return 0.;
+  float wave=sin(p.x*.31+p.z*.22)*1.6+sin(p.z*.9-p.y*.7)*.7;
+  float nearest=1e5;
+  for(int i=0;i<${rifts};i++)nearest=min(nearest,distance(p,wounds[i].xyz));
+  float sum=0.,held=0.;
+  for(int i=0;i<${rifts};i++){
+    float d=distance(p,wounds[i].xyz);
+    float k=exp((nearest-d)*.3);
+    sum+=k;
+    held+=k*smoothstep(wounds[i].w-woundSoft,wounds[i].w,d+wave);
   }
-  return d;
+  return held/sum;
 }
 `;
 // Ash keeps a mauve cast. The style never falls back to a plain grey.
@@ -36,3 +52,70 @@ vec3 wither(vec3 c,float d){
   return mix(c,ash,d)+woundRim*d*(1.-d)*4.;
 }
 `;
+
+// The distance from each rift to the furthest corner of its own land.
+export const landReach = new Float32Array(rifts);
+export function survey() {
+  const p = new T.Vector3(),
+    count = 2400;
+  for (let n = 0; n < count; n++) {
+    const y = 1 - (2 * n + 1) / count,
+      r = Math.sqrt(1 - y * y);
+    p.set(Math.cos(n * 2.39996) * r, y, Math.sin(n * 2.39996) * r).multiplyScalar(radius);
+    let best = 0,
+      d = Infinity;
+    for (let i = 0; i < rifts; i++) {
+      const w = blight.wounds.value[i],
+        gap = Math.hypot(p.x - w.x, p.y - w.y, p.z - w.z);
+      if (gap < d) {
+        d = gap;
+        best = i;
+      }
+    }
+    landReach[best] = Math.max(landReach[best], d);
+  }
+}
+
+const at = new T.Vector3(),
+  gaps = new Float32Array(rifts);
+// @frame-begin
+// The same measure for the game's own rules, from 0 to 1. Height is ignored,
+// so the cloud city and the caves belong to the land they are over or under.
+export function drainAt(pos: T.Vector3) {
+  if (blight.torn.value < 0.5) return 0;
+  const soft = blight.soft.value;
+  at.copy(pos).normalize().multiplyScalar(radius);
+  let nearest = Infinity;
+  for (let i = 0; i < rifts; i++) {
+    const w = blight.wounds.value[i];
+    gaps[i] = Math.hypot(at.x - w.x, at.y - w.y, at.z - w.z);
+    nearest = Math.min(nearest, gaps[i]);
+  }
+  let sum = 0,
+    held = 0;
+  for (let i = 0; i < rifts; i++) {
+    const k = Math.exp((nearest - gaps[i]) * 0.3),
+      w = blight.wounds.value[i].w;
+    sum += k;
+    held += k * T.MathUtils.smoothstep(gaps[i], w - soft, w);
+  }
+  return held / sum;
+}
+// Call once a frame, after the wounds have moved.
+export function measure() {
+  let torn = 0;
+  for (let i = 0; i < rifts; i++) if (blight.wounds.value[i].w < everywhere) torn = 1;
+  blight.torn.value = torn;
+}
+// Nobody is here until the rift that holds this land is closed.
+export function emptied(pos: T.Vector3) {
+  return drainAt(pos) > 0.5;
+}
+export function witherTone(c: T.Color, d: number) {
+  if (d <= 0) return;
+  const l = c.r * 0.3 + c.g * 0.55 + c.b * 0.15;
+  c.r += (l * 0.6 + 0.012 - c.r) * d;
+  c.g += (l * 0.55 + 0.006 - c.g) * d;
+  c.b += (l * 0.8 + 0.035 - c.b) * d;
+}
+// @frame-end

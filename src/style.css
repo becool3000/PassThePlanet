@@ -327,6 +327,107 @@ body:not(.exploring) #tale {
     font-size: 16px;
   }
 }
+/* The whole screen goes to the dark, or to the light, between two places. */
+#veil {
+  position: fixed;
+  inset: 0;
+  z-index: 30;
+  pointer-events: none;
+  background: radial-gradient(circle at 50% 55%, #1b0f38, #07040f 75%);
+  opacity: 0;
+  transition: opacity 0.9s ease;
+}
+#veil.light {
+  background: radial-gradient(circle at 50% 55%, #fffaf0, #ffdf9a 80%);
+}
+#veil.on {
+  opacity: 1;
+}
+/* A film moment keeps only the picture and the voices. */
+body.cinema > :not(canvas, #veil, #skipscene) {
+  visibility: hidden;
+}
+body.cinema #tale {
+  visibility: visible;
+  top: auto;
+  bottom: max(9vh, env(safe-area-inset-bottom));
+}
+#skipscene {
+  position: fixed;
+  z-index: 31;
+  right: max(24px, env(safe-area-inset-right));
+  bottom: max(24px, env(safe-area-inset-bottom));
+  padding: 9px 24px 11px;
+  font: inherit;
+  font-size: 15px;
+  color: #fffef0;
+  background: #14304ed9;
+  border: 1px solid #fff8e8ae;
+  border-radius: 40px;
+  cursor: pointer;
+  opacity: 0;
+  visibility: hidden;
+  transition: opacity 0.3s;
+}
+#skipscene.on {
+  opacity: 1;
+  visibility: visible;
+}
+/* Everybody who has held the planet, once it is in flower. */
+#passed {
+  position: absolute;
+  z-index: 5;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -46%);
+  width: min(88vw, 620px);
+  padding: 34px 40px 38px;
+  text-align: center;
+  text-wrap: balance;
+  pointer-events: none;
+  color: #fff6de;
+  background: radial-gradient(closest-side, #14304eeb 60%, #14304e00);
+  text-shadow: 0 2px 4px #0d2036;
+  opacity: 0;
+  transition:
+    opacity 1.6s,
+    transform 1.9s;
+}
+#passed.on {
+  opacity: 1;
+  transform: translate(-50%, -50%);
+}
+#passed h2 {
+  margin: 0 0 6px;
+  font-size: 30px;
+  color: #ffd879;
+}
+#passed p {
+  margin: 0;
+  font-size: 16px;
+}
+#passed ul {
+  margin: 20px 0;
+  padding: 0;
+  list-style: none;
+}
+#passed li {
+  margin: 7px 0;
+  font-size: 16px;
+}
+#passed li b {
+  display: block;
+  font-size: 20px;
+  color: #fffef0;
+}
+@media (max-width: 760px) {
+  #passed {
+    padding: 24px 16px;
+  }
+  #passed h2 {
+    font-size: 23px;
+  }
+}
 #hints {
   bottom: 25px;
   gap: 18px;

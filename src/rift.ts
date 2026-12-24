@@ -1,9 +1,10 @@
-// A tear into the Hollow: glowing cracks laid over the ground, the dark heart
-// that holds them open and a column of violet light to find it by.
+// A tear into the Hollow: glowing cracks laid over the ground and the dark
+// heart that holds them open. src/pillars.ts stands a light over it.
 import * as T from "three";
 import { R, height, surfaceNormal } from "./world";
 
-const spread = 4.6;
+// Metres from the middle to the last of the cracks.
+const spread = 12;
 const glowVertex = `
 varying vec2 p;
 varying vec3 n,eye;
@@ -29,7 +30,7 @@ export function createRift(scene: T.Scene) {
     bare = { value: 0 };
   const uniforms = { time: clock, open, healing, flash, bare };
 
-  const ground = new T.PlaneGeometry(2, 2, 26, 26);
+  const ground = new T.PlaneGeometry(2, 2, 46, 46);
   const cracks = new T.Mesh(
     ground,
     new T.ShaderMaterial({
@@ -58,12 +59,12 @@ export function createRift(scene: T.Scene) {
       void main(){
         float r=length(p)/max(open,.001);
         if(r>1.)discard;
-        float gap=crazed(p*4.3+3.);
-        float wide=mix(.24,.015,smoothstep(.15,1.,r));
+        float gap=crazed(p*9.6+3.);
+        float wide=mix(.26,.015,smoothstep(.1,1.,r));
         float crack=1.-smoothstep(wide*.45,wide,gap);
-        float mouth=1.-smoothstep(.2,.29,r+.05*sin(atan(p.y,p.x)*7.));
-        float rim=smoothstep(.13,.25,r)*(1.-smoothstep(.25,.4,r));
-        float pulse=.72+.28*sin(time*2.6-r*7.);
+        float mouth=1.-smoothstep(.15,.19,r+.025*sin(atan(p.y,p.x)*7.));
+        float rim=smoothstep(.10,.17,r)*(1.-smoothstep(.17,.27,r));
+        float pulse=.72+.28*sin(time*2.6-r*16.);
         vec3 light=mix(vec3(.55,.28,1.),vec3(1.,.8,.36),healing);
         vec3 c=mix(vec3(.05,.02,.10),light,crack*pulse*(1.-mouth));
         c=mix(c,light*pulse,rim*.75);
@@ -92,34 +93,11 @@ export function createRift(scene: T.Scene) {
       }`,
     }),
   );
-  const column = new T.Mesh(
-    new T.CylinderGeometry(1.5, 0.55, 74, 24, 1, true).translate(0, 37, 0),
-    new T.ShaderMaterial({
-      uniforms,
-      transparent: true,
-      depthWrite: false,
-      side: T.DoubleSide,
-      blending: T.AdditiveBlending,
-      vertexShader: glowVertex,
-      fragmentShader: `
-      varying vec2 p;
-      varying vec3 n,eye;
-      uniform float time,open,healing;
-      void main(){
-        float y=p.y*.5+.5;
-        float soft=pow(abs(dot(normalize(n),normalize(eye))),1.6);
-        float flow=.7+.3*sin(p.x*9.+y*26.-time*1.9);
-        vec3 light=mix(vec3(.42,.2,.95),vec3(1.,.76,.3),healing);
-        gl_FragColor=vec4(light*soft*flow*pow(1.-y,1.7)*.55*open,1.);
-      }`,
-    }),
-  );
-  column.renderOrder = 3;
   const group = new T.Group();
-  group.add(cracks, heart, column);
+  group.add(cracks, heart);
   group.visible = false;
   // The cracks follow the hillside in world space.
-  cracks.frustumCulled = column.frustumCulled = false;
+  cracks.frustumCulled = false;
   scene.add(group);
 
   const centre = new T.Vector3(),
@@ -156,9 +134,7 @@ export function createRift(scene: T.Scene) {
       points.setXYZ(i, at.x, at.y, at.z);
     }
     points.needsUpdate = true;
-    column.position.copy(centre);
-    column.quaternion.setFromUnitVectors(axis, up);
-    heart.quaternion.copy(column.quaternion);
+    heart.quaternion.setFromUnitVectors(axis, up);
   }
   // @frame-begin
   // The heart hangs out of reach until its guards are gone.

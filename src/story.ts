@@ -1,10 +1,10 @@
 // The Hollow wakes. This file keeps the thread of the story: the tremors, the
 // rifts that open in the ground, the fight to close each one and the voices
-// that speak over play. The player always keeps the controls.
+// that speak over play. src/cataclysm.ts takes the lens for the one moment that
+// the whole planet goes dark.
 import * as T from "three";
-import { point } from "./atlas";
 import { play } from "./audio";
-import { blight } from "./blight";
+import { blight, everywhere, landReach, measure, survey } from "./blight";
 import type { Stroke } from "./blade";
 import type { Device } from "./controls";
 import type { createEffects } from "./effects";
@@ -15,16 +15,27 @@ import type { Progress } from "./progress";
 import type { Player } from "./sky";
 import { createErrands } from "./errands";
 import { beats, elder, hollow, shardCount, sites, type Foe, type Line } from "./hollow";
+import { createPillars } from "./pillars";
 import { createRift } from "./rift";
 import { createSurge } from "./surge";
 import { createThorns } from "./thorns";
+import { welcome } from "./forms";
 import { R, height } from "./world";
 
 const waking: Line[] = [
   [elder, "Solen. Something under the world has woken."],
-  [elder, "It is the Hollow. It was here before the light, and it wants the quiet back."],
-  [elder, "It has torn the headland open. Take up your blade."],
+  [elder, "It is the Hollow. It has drunk the colour from every land, and everyone who lived there."],
+  [elder, "You still shine. Take up your blade, and begin where the headland is torn."],
 ];
+// The ground shakes harder each time, and closer together.
+const rumbles = [4, 8.5, 12, 14.8, 17, 18.8],
+  might = [0.35, 0.55, 0.85, 1.2, 1.7, 2.4],
+  fade = 3.4;
+const warnings: Record<number, Line[]> = {
+  1: [[elder, "Solen. Did you feel that?"]],
+  3: [[elder, "That is not the tide. It is coming up from below."]],
+  5: [[elder, "The colour. Solen, look at the colour."]],
+};
 const swingHint: Record<Device, string> = {
   keys: "Press F to swing, or click while the mouse is locked. Press again to combo.",
   pad: "Press RB to swing. Press again to combo.",
@@ -90,22 +101,26 @@ export function createStory(
   guide: (pos: T.Vector3, title: string) => void,
   arrive: (pos: T.Vector3) => void,
   told: boolean,
+  // The flight round the planet, and how high the lens is during it.
+  dark: { begin(home: number, done: () => void): void; readonly height: number },
 ) {
   const tale = voice(),
+    pillars = createPillars(scene),
     rift = createRift(scene),
     thorns = createThorns(scene),
     surge = createSurge(scene),
     errands = createErrands(scene, progress, m, hud, effects, tale.say);
-  const start = point("meadow", 0, 0);
   const violet = blight.rim.value.clone(),
     gold = new T.Color(0x6b4308);
   const spot = new T.Vector3(),
     up = new T.Vector3(),
     side = new T.Vector3(),
     ahead = new T.Vector3();
-  const size = sites.map(() => 0);
   let clock = 0,
     beat = 0,
+    // The land that Solen is standing in when it begins.
+    home = -1,
+    waited = 0,
     quake = 0,
     current = -1,
     phase: "torn" | "battle" | "bound" | "bare" | "heal" = "torn",
@@ -116,7 +131,6 @@ export function createStory(
     lastStroke = 0,
     open = 0,
     time = 0,
-    opened = false,
     taught = false,
     // Counts down to the next ring, and how many are left in this set.
     ringAt = 0,
@@ -124,7 +138,12 @@ export function createStory(
     resumed = false;
 
   const closed = (i: number) => (progress.data.rifts & (1 << i)) !== 0;
-  const waiting = (i: number) => told && !closed(i) && (i === 0 ? opened || progress.data.chapter > 0 : progress.data.chapter > 0);
+  const waiting = (i: number) => told && !closed(i) && progress.data.chapter > 0;
+
+  // A planet that has already been torn is drained from the first frame.
+  sites.forEach((s, i) => blight.wounds.value[i].set(s.pos.x, s.pos.y, s.pos.z, waiting(i) ? -10 : everywhere));
+  survey();
+  measure();
 
   function focus(i: number) {
     foes.dismiss();
@@ -162,19 +181,19 @@ export function createStory(
       }
     }
     if (best >= 0) guide(sites[best].pos, sites[best].title);
+    else if (progress.data.chapter === 2) guide(sites[0].pos, "The way to the core");
   }
-  function tremor() {
-    quake = 0.55;
-    play("quake");
-    hud.toast("A tremor", "Something moved, far below.", 4.5, 3);
+  function rumble(n: number) {
+    quake = Math.max(quake, might[n]);
+    play("boom", 0.32 + n * 0.14);
+    if (n > 1) play("rumble");
+    if (warnings[n]) tale.say(warnings[n]);
   }
-  function tear() {
-    opened = true;
-    quake = 1.35;
-    play("quake");
-    play("riftOpen");
+  function roused() {
+    progress.wake();
+    quake = 0.25;
     tale.say(waking);
-    guide(sites[0].pos, "The torn ground");
+    guide(sites[0].pos, sites[0].title);
   }
   function teach(device: Device) {
     taught = true;
@@ -218,7 +237,6 @@ export function createStory(
     tale.say(sites[i].closed);
     if (beats[progress.shards]) tale.say(beats[progress.shards]);
     guideOn(sites[i].pos);
-    blight.rim.value.copy(violet);
     focus(-1);
   }
 
@@ -243,7 +261,6 @@ export function createStory(
     play("rumble");
     quake = Math.max(quake, 0.35);
   }
-  // The form that belongs to a land bites twice as deep there.
   function force() {
     return m.form === sites[current].form ? 2 : 1;
   }
@@ -292,15 +309,30 @@ export function createStory(
     if (!health) close();
     else if (before > 2 && health <= 2) send(sites[current].waves[0]);
   }
+  // Play goes on as usual while the ground gets worse. Then the land that Solen
+  // is standing in loses its colour, and the Hollow has the whole planet.
   function prologue(dt: number, centre: T.Vector3) {
-    if (opened || centre.distanceToSquared(start) > 95 * 95) return;
+    if (home === -2) return;
     clock += dt;
-    if (beat === 0 && clock > 7) {
-      beat = 1;
-      tremor();
-    } else if (beat === 1 && clock > 18) {
-      beat = 2;
-      tear();
+    if (beat < rumbles.length && clock > rumbles[beat]) rumble(beat++);
+    // Between the blows it never quite settles.
+    quake = Math.max(quake, 0.012 * beat * beat);
+    if (beat < rumbles.length) return;
+    if (home < 0) {
+      home = 0;
+      for (let i = 1; i < sites.length; i++)
+        if (sites[i].pos.distanceToSquared(centre) < sites[home].pos.distanceToSquared(centre)) home = i;
+      waited = 0;
+      play("colourDrain");
+      blight.soft.value = 16;
+    }
+    waited += dt;
+    const k = Math.min(1, waited / fade);
+    blight.wounds.value[home].w = T.MathUtils.lerp(landReach[home] + 16, -10, k * (2 - k));
+    // Nobody is taken in the middle of a jump.
+    if (k >= 1 && (m.grounded || m.swimming || waited > fade + 3)) {
+      dark.begin(home, roused);
+      home = -2;
     }
   }
   // Returns true when the Hollow has hurt Solen.
@@ -349,6 +381,8 @@ export function createStory(
         phase = "battle";
         wait = 0;
         send(site.waves[wave]);
+        if (site.form && progress.learned(site.form))
+          hud.toast(site.title, "The Hollow fears " + welcome[site.form] + " here.", 4, 3);
       }
     } else if (phase === "battle") {
       if (wait > 1.1 && !foes.standing()) {
@@ -380,12 +414,20 @@ export function createStory(
     quake *= Math.exp(-dt * 0.75);
     if (quake < 0.002) quake = 0;
     for (let i = 0; i < sites.length; i++) {
-      const s = sites[i],
-        healing = phase === "heal" && i === current;
-      const goal = waiting(i) && !healing ? s.radius : 0;
-      size[i] += T.MathUtils.clamp(goal - size[i], -dt * 13, dt * 8);
-      blight.wounds.value[i].set(s.pos.x, s.pos.y, s.pos.z, size[i]);
+      // Colour rolls out over the land, slowly at first and then in a rush.
+      const w = blight.wounds.value[i];
+      if (progress.data.chapter > 0)
+        pillars.frame(i, dt, time, shown, !closed(i) && !(phase === "heal" && i === current), phase === "heal" && i === current);
+      // On the way to the dark, each light stands up as its land goes out.
+      else pillars.frame(i, dt, time, shown, w.w < landReach[i] * 0.7, false, 1 + dark.height * 0.011);
+      if (!told || progress.data.chapter === 0) continue;
+      if (closed(i) || (phase === "heal" && i === current)) {
+        if (w.w < everywhere) w.w = Math.max(0, w.w) + dt * (7 + Math.max(0, w.w) * 0.45);
+      } else w.w = -10;
     }
+    measure();
+    // Gold leads the colour home, then the rim goes back to violet.
+    if (phase !== "heal") blight.rim.value.lerp(violet, 1 - Math.exp(-dt * 0.35));
     errands.frame(time, shown, centre);
     surge.frame(shown);
     thorns.frame(dt, time, shown, rift.heart);
@@ -406,11 +448,26 @@ export function createStory(
     step,
     frame,
     fallen,
+    tale,
     warmup(on: boolean) {
+      pillars.warmup(on);
       rift.warmup(on);
       thorns.warmup(on);
       surge.warmup(on);
       errands.warmup(on);
+    },
+    // The open rift that holds a place, for anyone looking for its people.
+    keeper(pos: T.Vector3) {
+      let best = sites[0],
+        d = Infinity;
+      for (const s of sites) {
+        const gap = s.pos.angleTo(pos);
+        if (gap < d) {
+          d = gap;
+          best = s;
+        }
+      }
+      return best;
     },
     // The heart joins the blade's targets once nothing guards it.
     heart(centre: T.Vector3) {

@@ -2,6 +2,7 @@
 // narrow paths, and the two-lane note-highway dig game to The Old Stone Choir.
 // Carry the old lamp, visor and scarf colours through the festival and its moving notes.
 import * as T from "three";
+import { emptied } from "./blight";
 import { height, R } from "./world";
 import { clearView } from "./models";
 import { concertParts, miner, oreCart, waiter } from "./miners";
@@ -1702,7 +1703,7 @@ export function createMole(
     if (mode === "surface") {
       const d = P.up.distanceTo(mouthUp) * R;
       if (d > MOLE.cave.radius + 1) armedMouth = true;
-      if (armedMouth && d < MOLE.cave.radius && P.altitude < height(P.up) + 1.5) {
+      if (armedMouth && d < MOLE.cave.radius && P.altitude < height(P.up) + 1.5 && !emptied(mouthUp)) {
         armedMouth = false;
         descents++;
         setMode("descend");
@@ -1843,6 +1844,7 @@ export function createMole(
 
   // ---------- drawing ----------
   function frame(time: number, dt: number) {
+    guide.g.visible = !emptied(mouthUp);
     guide.g.rotation.y = -0.4 + Math.sin(time * 1.3) * 0.25;
     guide.g.scale.y = 1 + Math.sin(time * 3.4) * 0.024;
     // Fades: descent, ascent and the fall tell.

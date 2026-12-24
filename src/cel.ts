@@ -117,8 +117,8 @@ export function cel(
   return mat;
 }
 
-function line(drape?: Drape) {
-  const ink = new T.MeshBasicMaterial({ color: INK, side: T.BackSide });
+export function inkLine(color = INK, drape?: Drape) {
+  const ink = new T.MeshBasicMaterial({ color, side: T.BackSide });
   ink.customProgramCacheKey = () => "ink-line" + (drape ? "-drape" : "");
   ink.onBeforeCompile = (shader) => {
     if (drape) shader.uniforms.drape = drape;
@@ -143,13 +143,13 @@ function line(drape?: Drape) {
   };
   return ink;
 }
-const plain = line();
+const plain = inkLine();
 
 // Add the ink line to a finished mesh. It shares the mesh's shape and moves
 // with it, and it never casts a shadow of its own.
 export function inked<M extends T.Mesh>(mesh: M, drape?: Drape) {
   if (!mesh.geometry.getAttribute("inkNormal")) smoothNormals(mesh.geometry);
-  const outline = new T.Mesh(mesh.geometry, drape ? line(drape) : plain);
+  const outline = new T.Mesh(mesh.geometry, drape ? inkLine(INK, drape) : plain);
   outline.name = "ink";
   mesh.add(outline);
   return mesh;

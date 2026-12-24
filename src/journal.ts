@@ -216,8 +216,11 @@ export function createJournal(progress: Progress, up: T.Vector3, actions: Action
       <div class="shards" role="img" aria-label="${progress.shards} of ${shardCount} heart shards">${sites
         .map((_, i) => `<i class="${progress.data.rifts & (1 << i) ? "won" : ""}"></i>`)
         .join("")}</div>
-      <p>${whole ? "The heart is whole and beating. Far below, something is listening." : "The Hollow has torn the planet open. Close each rift to win back a shard of its heart. The form that belongs to a land strikes twice as hard there."}</p>
+      <p>${whole ? progress.data.chapter > 2
+            ? "The planet is in flower, and nobody below it is alone. The way down is still open."
+            : "The heart is whole and beating. Far below, something is listening. The way down opens where the first rift was." : "The Hollow has torn the planet open. Close each rift to win back a shard of its heart. Each time, a land gets its colour and its people home. The Hollow fears one form in every land, and that form strikes twice as hard."}</p>
       <div class="rifts">${rows}</div>
+      ${whole ? action("rift-0", icon("marker") + "Guide me to the way down", "primary") : ""}
       ${carried ? `<h3>Lost and found · ${progress.returned} / ${belongings.length - 1}</h3><p>Every second belonging you return earns another heart.</p><div class="rifts">${carried}</div>` : ""}`;
   }
   let chapter: Destination;
@@ -516,7 +519,7 @@ export function createJournal(progress: Progress, up: T.Vector3, actions: Action
           : ""
       }
       ${guardians(true)}
-      <h3>Field notes</h3>${entry(7, "Black gloops", "They crouch just before they leap. Swing your blade, stomp or roll through them. Floating hearts heal you.")}
+      <h3>Field notes</h3>${entry(7, "Black gloops", "They climb out of the rifts and go no further. They crouch just before they leap. Swing your blade, stomp or roll through them. Floating hearts heal you.")}
       ${
         secrets
           .filter((s) => progress.found.has(s.id))
@@ -734,7 +737,8 @@ export function createJournal(progress: Progress, up: T.Vector3, actions: Action
       return;
     }
     if (what === "rift") {
-      actions.waypoint(sites[Number(k)].pos, sites[Number(k)].title);
+      const i = Number(k);
+      actions.waypoint(sites[i].pos, progress.data.rifts & (1 << i) ? "The way to the core" : sites[i].title);
       close();
       return;
     }

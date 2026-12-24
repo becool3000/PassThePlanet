@@ -9,8 +9,11 @@ See [development and asset credits](CREDITS.md).
 - **Solen** replaces Drip as the hero. The backstory, moves, mentors, gems and saves carry over. `src/drip.ts` and the save key `planet.drip.v1` keep their names.
 - **The look** is new. Solen is a drawn figure with real arms and legs, eight painted faces, flat colour and an ink line. The same flat light and ink line cover the whole planet, from gloops and animals to houses and gems. Ground and trees are laid in with loose dabs. [DESIGN.md](DESIGN.md) explains how to add to it.
 - **The meadow** on Sunrise Headland is painted grass, poppies, buttercups and daisies. Light graphics hides it.
-- **The Hollow wakes.** A first visit now opens a story. The planet shakes, a rift tears Sunrise Headland and the colour drains out of the ground around it. Closing it earns the first of eight heart shards. The core and the last battle are still to come.
-- **Seven more rifts** open across the planet once the first is closed, one for each mentor’s country. They can be closed in any order. Thorns hold some hearts out of reach, some hearts circle the rift and some send out waves to jump. The form that belongs to a land strikes twice as hard there.
+- **The Hollow wakes.** Play begins as usual, then the ground shakes, harder and closer together each time. The land Solen is standing in loses its colour. The camera climbs and flies round the planet as eight rifts open and swallow the rest, holds in high orbit over the dark world, then falls back to Solen, face down in the ash. They get up and the fight begins.
+- **An empty world.** Every place belongs to its nearest rift. While that rift is open the land has no colour, people, animals, gems or quests. Closing it sends the colour rolling back with everything that lived there.
+- **Eight rifts**, one for the headland and one for each mentor’s country, can be closed in any order. Each earns a shard of the planet’s heart. Thorns hold some hearts out of reach, some hearts circle the rift and some send out waves to jump. The Hollow fears one form in each land, and that form strikes twice as hard there.
+- **Black gloops** only live at the rifts and in the core. None wander the planet any more.
+- **The core.** With eight shards the first rift becomes the way down. Under the planet Solen meets an echo of themself, then a giant, and then an empty place that no blade can touch. The ending puts the whole planet in flower.
 - **Lost and found.** Each far rift gives back something a mentor lost. Take it home. Every second return adds a heart, up to six. The Journal’s World page lists open rifts, shards and anything Solen is carrying.
 - **The title pictures** are new paintings of the poppy meadow.
 - **The Wayfinder Blade** has a three-stroke combo on F, left click while the mouse is locked, RB or the Blade touch button. RB no longer runs. RT still does.
@@ -18,7 +21,9 @@ See [development and asset credits](CREDITS.md).
 
 ### Look at these first
 
-Start a new game and wait on the headland. The first tremor comes after about seven seconds and the rift about eleven seconds later. Follow the arrow, clear three waves, then strike the dark heart. Try running away in the middle, losing all three hearts and reloading before and after the rift closes. An earlier save starts the story too, because it has no chapter yet.
+Start a new game and play. The first tremor comes after about four seconds, the colour goes after about nineteen and the flight begins a few seconds later. Press Jump twice to skip it. Try Reduce motion as well, which fades through the dark instead of flying. Then follow the arrow, clear three waves and strike the dark heart. Try running away in the middle, losing all three hearts and reloading before and after the rift closes. An earlier save starts the story too, because it has no chapter yet. Its finds are kept, but each land has to be won back before its people return.
+
+`?waking` plays the opening on a fresh planet and saves nothing. `?core` stands beside the way down, and `?core=1` to `?core=5` start at the echo, the giant, the shards, the last moment and the planet in flower. They save nothing either.
 
 Add `?rift=2` to the address, up to `?rift=8`, to start beside any rift with the earlier ones closed and every form learned. Nothing is saved in that mode. The rifts in order are the headland, Kite Highlands, Copper Bluffs, Bramblebell Wood, Three Bells, Cinder Caldera, Mirrorfrost Sound and Starfall Basin.
 

@@ -41,7 +41,7 @@ export function createThorns(scene: T.Scene) {
     };
   });
 
-  function place(pos: T.Vector3, side: T.Vector3, ahead: T.Vector3, count: number) {
+  function place(pos: T.Vector3, side: T.Vector3, ahead: T.Vector3, count: number, flat?: number) {
     for (let i = 0; i < most; i++) {
       const t = list[i],
         a = (i * Math.PI * 2) / Math.max(1, count) + 0.7;
@@ -53,7 +53,7 @@ export function createThorns(scene: T.Scene) {
         .addScaledVector(side, Math.cos(a) * ring)
         .addScaledVector(ahead, Math.sin(a) * ring)
         .normalize();
-      t.base.copy(t.up).multiplyScalar(R + height(t.up) - 0.05);
+      t.base.copy(t.up).multiplyScalar(R + (flat ?? height(t.up)) - 0.05);
       t.mark.copy(t.base).addScaledVector(t.up, 0.9);
       t.obj.position.copy(t.base);
       t.obj.quaternion.setFromUnitVectors(axis, t.up);

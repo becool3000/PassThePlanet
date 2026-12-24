@@ -2,6 +2,7 @@
 // explicit invitation from the Journal adds the smaller shoulder companion.
 import * as T from "three";
 import { pickups } from "./atlas";
+import { emptied } from "./blight";
 import { height, R, surfaceNormal } from "./world";
 import { Paint, anchored } from "./models";
 import { critter, flap, localCoat, unmasked } from "./critters";
@@ -178,7 +179,7 @@ export function roosts(scene: T.Scene, progress: Progress, motion: Motion, ride?
     for (let i = 0; i < homes.length; i++) {
       const h = homes[i];
       const d = h.root.position.distanceToSquared(origin);
-      h.root.visible = area === "meadow" && d < range * range;
+      h.root.visible = area === "meadow" && d < range * range && !emptied(h.root.position);
       if (!h.root.visible) continue;
       const known = progress.found.has(h.id);
       if (known !== h.known) {

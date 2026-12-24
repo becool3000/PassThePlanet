@@ -328,11 +328,16 @@ const clips: Record<string, [string[], number]> = {
   bladeSpin: [["sfx/spin.mp3"], 0.42],
   bladeHit: [["sfx/hit_01.mp3", "sfx/hit_02.mp3", "sfx/hit_03.mp3"], 0.5],
   quake: [["sfx/quake.mp3"], 0.85],
+  boom: [["sfx/boom.mp3"], 0.95],
+  colourDrain: [["sfx/colour-drain.mp3"], 0.5],
   riftOpen: [["sfx/rift-open.mp3"], 0.8],
   riftHeal: [["sfx/rift-heal.mp3"], 0.6],
   thornBreak: [["sfx/thorn-break.mp3"], 0.6],
   hollowWave: [["sfx/hollow-wave_01.mp3", "sfx/hollow-wave_02.mp3"], 0.5],
   hollowVoice: [["sfx/hollow-voice.mp3"], 0.7],
+  heartbeat: [["sfx/heartbeat.mp3"], 0.55],
+  shardGive: [["sfx/shard-give.mp3"], 0.6],
+  bloomRise: [["sfx/bloom-rise.mp3"], 0.75],
 };
 const lastTake: Record<string, number> = {};
 async function loadClips(ac: AudioContext) {
@@ -345,7 +350,7 @@ async function loadClips(ac: AudioContext) {
       }
     }
 }
-function playClip(name: string) {
+function playClip(name: string, loud: number) {
   const [files, level] = clips[name];
   let i = Math.floor(Math.random() * files.length);
   if (files.length > 1 && i === lastTake[name]) i = (i + 1) % files.length;
@@ -356,19 +361,60 @@ function playClip(name: string) {
     g = ctx.createGain();
   s.buffer = b;
   s.playbackRate.value = 0.96 + Math.random() * 0.08;
-  g.gain.value = level;
+  g.gain.value = level * loud;
   s.connect(g).connect(master);
   s.start();
 }
 
-export function play(name: string) {
-  if (clips[name]) return playClip(name);
+export function play(name: string, loud = 1) {
+  if (clips[name]) return playClip(name, loud);
   const b = bufs[name];
   if (!ctx || !b || !master || ctx.state !== "running") return;
   const s = ctx.createBufferSource();
   s.buffer = b;
   s.connect(master);
   s.start();
+}
+
+// Music for the end of the story: 0 under the ground, 1 when the planet blooms
+// and -1 for none. Each is fetched the first time it is needed.
+const themes: [string, number][] = [
+  ["music/the_core.mp3", 0.34],
+  ["music/the_bloom.mp3", 0.36],
+];
+let themeNow = -1,
+  themeGain: GainNode | null = null,
+  themeSource: AudioBufferSourceNode | null = null;
+export async function theme(i: number) {
+  if (i === themeNow) return;
+  themeNow = i;
+  if (ctx && themeGain && themeSource) {
+    themeGain.gain.setTargetAtTime(0, ctx.currentTime, 0.9);
+    themeSource.stop(ctx.currentTime + 6);
+    themeGain = themeSource = null;
+  }
+  if (i < 0 || !ctx || !musicBus) return;
+  const [file, loud] = themes[i];
+  try {
+    bufs[file] ??= await ctx.decodeAudioData(await (await fetch(file)).arrayBuffer());
+  } catch {
+    // The story carries on in silence.
+    return;
+  }
+  if (themeNow !== i) return;
+  themeGain = ctx.createGain();
+  themeGain.gain.value = 0;
+  themeGain.gain.setTargetAtTime(loud, ctx.currentTime, 1.1);
+  themeSource = ctx.createBufferSource();
+  themeSource.buffer = bufs[file];
+  themeSource.loop = true;
+  themeSource.connect(themeGain).connect(musicBus);
+  themeSource.start();
+}
+// The page went out of sight, or came back.
+export function hushTheme(on: boolean) {
+  if (ctx && themeGain && themeNow >= 0)
+    themeGain.gain.setTargetAtTime(on ? 0 : themes[themeNow][1], ctx.currentTime, 0.2);
 }
 
 // ---------- Commentator (batch 5) ----------

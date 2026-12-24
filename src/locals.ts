@@ -3,6 +3,7 @@ import { mossbell, saffra, skell, orra } from "./guides";
 import { tint } from "./forms";
 import * as T from "three";
 import { areaOf, mentors, schools, teachers, villagers, secrets, type Element } from "./atlas";
+import { emptied } from "./blight";
 import { inked } from "./cel";
 import { Paint, anchored, marker } from "./models";
 import type { Area } from "./motion";
@@ -460,7 +461,7 @@ export function residents(scene: T.Scene, progress: Progress) {
     for (let i = 0; i < tutors.length; i++) {
       const o = tutors[i],
         d = pos.distanceToSquared(o.g.position);
-      o.g.visible = o.area === area && d < 62 * 62;
+      o.g.visible = o.area === area && d < 62 * 62 && !emptied(o.g.position);
       if (!o.g.visible) continue;
       const sway = Math.sin(t * 2.6 + i),
         near = d < 10 * 10,
@@ -483,7 +484,7 @@ export function residents(scene: T.Scene, progress: Progress) {
       o.icon.position.y = o.store.position.y = o.h + 0.08 * sway;
     }
     audience.visible =
-      area === "meadow" && progress.pearls === 5 && pos.distanceToSquared(audience.position) < 28 * 28;
+      area === "meadow" && progress.pearls === 5 && pos.distanceToSquared(audience.position) < 28 * 28 && !emptied(audience.position);
     if (audience.visible) {
       const rel = delta.copy(pos).sub(audience.position).applyQuaternion(inv);
       const diff = Math.atan2(rel.x, rel.z) - reflection.rotation.y;
@@ -495,7 +496,7 @@ export function residents(scene: T.Scene, progress: Progress) {
     }
     for (let i = 0; i < people.length; i++) {
       const o = people[i];
-      o.g.visible = area === "meadow" && pos.distanceToSquared(o.g.position) < 32 * 32;
+      o.g.visible = area === "meadow" && pos.distanceToSquared(o.g.position) < 32 * 32 && !emptied(o.g.position);
       if (!o.g.visible) continue;
       const rel = delta.copy(pos).sub(o.g.position).applyQuaternion(o.inv);
       const yaw = Math.atan2(rel.x, rel.z) - o.body.rotation.y;

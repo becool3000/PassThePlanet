@@ -7,6 +7,10 @@ import { randomStream } from "./models";
 import { blightUniforms, drainedGLSL, witherGLSL } from "./blight";
 import sheet from "./meadow-cards.webp?url&inline";
 
+// Beds outside the headland can wait underground and stand up as a season
+// spreads. The numbers are its centre and how far it has reached.
+export type Spring = { value: T.Vector4 };
+
 function cards() {
   // Two crossed cards. Every normal points up, so a clump takes the same
   // light and the same cast shadows as the ground it grows from.
@@ -39,65 +43,88 @@ function cards() {
 }
 
 export function createMeadowGrass(scene: T.Scene) {
-  const wind = { value: 0 };
+  const wind = { value: 0 },
+    shape = cards();
   const art = new T.TextureLoader().load(sheet);
   art.colorSpace = T.SRGBColorSpace;
   art.premultiplyAlpha = true;
   art.anisotropy = 4;
   const picture = { value: art };
-  const paint = new T.MeshLambertMaterial({ side: T.DoubleSide });
-  paint.customProgramCacheKey = () => "meadow-cards";
-  paint.onBeforeCompile = (shader) => {
-    shader.uniforms.uWind = wind;
-    shader.uniforms.picture = picture;
-    blightUniforms(shader);
-    shader.vertexShader =
-      "attribute vec2 card;uniform float uWind;varying vec2 cardUv;varying float rise,faded;\n" +
-      drainedGLSL +
-      shader.vertexShader.replace(
-        "#include <begin_vertex>",
-        `#include <begin_vertex>
-        cardUv=(uv+vec2(card.x,1.-card.y))*vec2(.25,.5);
-        rise=position.y;
-        vec3 anchor=instanceMatrix[3].xyz;
-        // Grass wilts over the Hollow and stands up again when it heals.
-        faded=drained(anchor);
-        transformed.y*=1.-.55*faded;
-        float gust=sin(uWind*1.9+dot(anchor,vec3(.27,.11,.31)))
-                  +.45*sin(uWind*3.1+dot(anchor,vec3(-.19,.05,.43)));
-        float bend=rise*rise*.11;
-        transformed.x+=bend*gust;
-        transformed.z+=bend*.52*cos(uWind*1.55+anchor.x*.25);`,
-      );
-    shader.fragmentShader =
-      "uniform sampler2D picture;varying vec2 cardUv;varying float rise,faded;\n" +
-      witherGLSL +
-      shader.fragmentShader
-        .replace(
-          "#include <color_fragment>",
-          `#include <color_fragment>
-        vec4 painted=texture2D(picture,cardUv);
-        // Distant copies blur in the smaller maps. Keep their shapes full.
-        vec2 texel=fwidth(cardUv)*vec2(1024.,512.);
-        float far=max(0.,log2(max(texel.x,texel.y)));
-        if(painted.a*(1.+far*.3)<.45)discard;
-        diffuseColor.rgb*=painted.rgb/max(painted.a,.05);`,
-        )
-        .replace("#include <normal_fragment_begin>", "#include <normal_fragment_begin>\nnormal=normalize(vNormal);")
-        .replace(
-          "#include <opaque_fragment>",
-          `// The roots sink into the teal of the lawn, and the tips stay clear.
-        outgoingLight*=mix(vec3(.66,.84,.90),vec3(1.),smoothstep(0.,.42,rise));
-        outgoingLight=wither(outgoingLight,faded);
-        #include <opaque_fragment>
-        gl_FragColor.a=0.;`,
+  function cardPaint(spring?: Spring) {
+    const paint = new T.MeshLambertMaterial({ side: T.DoubleSide });
+    paint.customProgramCacheKey = () => "meadow-cards" + (spring ? "-spring" : "");
+    paint.onBeforeCompile = (shader) => {
+      shader.uniforms.uWind = wind;
+      if (spring) shader.uniforms.spring = spring;
+      shader.uniforms.picture = picture;
+      blightUniforms(shader);
+      shader.vertexShader =
+        (spring ? "uniform vec4 spring;\n" : "") +
+        "attribute vec2 card;uniform float uWind;varying vec2 cardUv;varying float rise,faded;\n" +
+        drainedGLSL +
+        shader.vertexShader.replace(
+          "#include <begin_vertex>",
+          `#include <begin_vertex>
+          cardUv=(uv+vec2(card.x,1.-card.y))*vec2(.25,.5);
+          rise=position.y;
+          vec3 anchor=instanceMatrix[3].xyz;
+          // Grass wilts over the Hollow and stands up again when it heals.
+          faded=drained(anchor);
+          transformed.y*=1.-.55*faded;
+          float gust=sin(uWind*1.9+dot(anchor,vec3(.27,.11,.31)))
+                    +.45*sin(uWind*3.1+dot(anchor,vec3(-.19,.05,.43)));
+          float bend=rise*rise*.11;
+          transformed.x+=bend*gust;
+          transformed.z+=bend*.52*cos(uWind*1.55+anchor.x*.25);` +
+            (spring ? "\ntransformed*=smoothstep(0.,3.5,spring.w-distance(anchor,spring.xyz));" : ""),
         );
-  };
+      shader.fragmentShader =
+        "uniform sampler2D picture;varying vec2 cardUv;varying float rise,faded;\n" +
+        witherGLSL +
+        shader.fragmentShader
+          .replace(
+            "#include <color_fragment>",
+            `#include <color_fragment>
+          vec4 painted=texture2D(picture,cardUv);
+          // Distant copies blur in the smaller maps. Keep their shapes full.
+          vec2 texel=fwidth(cardUv)*vec2(1024.,512.);
+          float far=max(0.,log2(max(texel.x,texel.y)));
+          if(painted.a*(1.+far*.3)<.45)discard;
+          diffuseColor.rgb*=painted.rgb/max(painted.a,.05);`,
+          )
+          .replace("#include <normal_fragment_begin>", "#include <normal_fragment_begin>\nnormal=normalize(vNormal);")
+          .replace(
+            "#include <opaque_fragment>",
+            `// The roots sink into the teal of the lawn, and the tips stay clear.
+          outgoingLight*=mix(vec3(.66,.84,.90),vec3(1.),smoothstep(0.,.42,rise));
+          outgoingLight=wither(outgoingLight,faded);
+          #include <opaque_fragment>
+          gl_FragColor.a=0.;`,
+          );
+    };
+    return paint;
+  }
+  // `cells` counts along the sheet: four kinds of green, then four flowers.
+  function bed(matrices: T.Matrix4[], cells: number[], tints: number[], spring?: Spring) {
+    const geo = shape.clone(),
+      tint = new T.Color();
+    geo.setAttribute(
+      "card",
+      new T.InstancedBufferAttribute(Float32Array.from(cells.flatMap((c) => [c % 4, c >> 2])), 2),
+    );
+    const mesh = new T.InstancedMesh(geo, cardPaint(spring), matrices.length);
+    for (let i = 0; i < matrices.length; i++) {
+      mesh.setMatrixAt(i, matrices[i]);
+      mesh.setColorAt(i, tint.setRGB(tints[i * 3], tints[i * 3 + 1], tints[i * 3 + 2]));
+    }
+    mesh.computeBoundingSphere();
+    mesh.receiveShadow = true;
+    return mesh;
+  }
 
   const rng = randomStream(42071),
     up = new T.Vector3(),
     dummy = new T.Object3D(),
-    tint = new T.Color(),
     matrices: T.Matrix4[] = [],
     cells: number[] = [],
     tints: number[] = [];
@@ -107,7 +134,7 @@ export function createMeadowGrass(scene: T.Scene) {
     dummy.scale.set(wide, tall, wide);
     dummy.updateMatrix();
     matrices.push(dummy.matrix.clone());
-    cells.push(cell % 4, cell >> 2);
+    cells.push(cell);
     const light = 0.9 + rng() * 0.16;
     tints.push(light * (0.96 + rng() * 0.08), light, light * (0.94 + rng() * 0.08));
   }
@@ -139,28 +166,22 @@ export function createMeadowGrass(scene: T.Scene) {
     }
   }
 
-  const geo = cards();
-  geo.setAttribute("card", new T.InstancedBufferAttribute(new Float32Array(cells), 2));
-  const field = new T.InstancedMesh(geo, paint, matrices.length);
-  for (let i = 0; i < matrices.length; i++) {
-    field.setMatrixAt(i, matrices[i]);
-    field.setColorAt(i, tint.setRGB(tints[i * 3], tints[i * 3 + 1], tints[i * 3 + 2]));
-  }
-  field.computeBoundingSphere();
-  field.receiveShadow = true;
+  const field = bed(matrices, cells, tints);
   scene.add(field);
 
   // @frame-begin
   function update(time: number, visible: boolean, detail: boolean, reduced: boolean) {
     field.visible = visible && detail;
-    if (field.visible) wind.value = reduced ? 0 : time;
+    wind.value = reduced ? 0 : time;
   }
   // @frame-end
 
   return {
+    bed,
     update,
     warmup(on: boolean) {
       field.visible = on;
     },
   };
 }
+export type FlowerBed = ReturnType<typeof createMeadowGrass>["bed"];

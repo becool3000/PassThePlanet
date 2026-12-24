@@ -17,7 +17,7 @@ type File = {
   meshes: { primitives: { attributes: Record<string, number>; indices?: number; material: number }[] }[];
   accessors: { bufferView: number; byteOffset?: number; componentType: number; count: number }[];
   bufferViews: { byteOffset?: number }[];
-  materials: { name: string; emissiveFactor?: number[]; pbrMetallicRoughness: { baseColorFactor: number[] } }[];
+  materials: { name: string; emissiveFactor?: number[]; pbrMetallicRoughness?: { baseColorFactor?: number[] } }[];
 };
 
 // Join the normals of touching corners, so an outline pushed along them
@@ -82,7 +82,7 @@ export function readParts(source: string, turn = 0, dyes: string[] = []) {
           count = geo.getAttribute("position").count,
           colors = new Float32Array(count * 3),
           dye = new Float32Array(count).fill(dyes.indexOf(mat.name) + 1);
-        const tone = new T.Color().fromArray(mat.pbrMetallicRoughness.baseColorFactor);
+        const tone = new T.Color().fromArray(mat.pbrMetallicRoughness?.baseColorFactor ?? [1, 1, 1]);
         if (mat.emissiveFactor) tone.add(new T.Color().fromArray(mat.emissiveFactor).multiplyScalar(0.7));
         for (let i = 0; i < count; i++) tone.toArray(colors, i * 3);
         geo.setAttribute("color", new T.BufferAttribute(colors, 3));

@@ -296,10 +296,20 @@ export class Progress {
     for (let bits = this.data.rifts; bits; bits &= bits - 1) n++;
     return n;
   }
+  // The first chapter ends when the Hollow wakes and the colour goes.
+  wake() {
+    this.data.chapter = Math.max(1, this.data.chapter);
+    this.save();
+  }
   heal(rift: number) {
     this.data.rifts |= 1 << rift;
     // The second chapter ends when the heart is whole.
     this.data.chapter = Math.max(this.data.rifts === 255 ? 2 : 1, this.data.chapter);
+    this.save();
+  }
+  // The third chapter ends with the Hollow filled and the planet in flower.
+  bloom() {
+    this.data.chapter = Math.max(3, this.data.chapter);
     this.save();
   }
   lost(i: number) {

@@ -1,6 +1,7 @@
 import * as T from "three";
 import { point, type Pickup, areaOf, gems, pickups, secrets, type Secret } from "./atlas";
 import { Paint, anchored, marker } from "./models";
+import { emptied } from "./blight";
 import type { Progress } from "./progress";
 import type { Area } from "./motion";
 import { height, R, surfaceNormal } from "./world";
@@ -198,7 +199,8 @@ export function treasure(scene: T.Scene, progress: Progress) {
         progress.lifetime >= (sec.requires || 0) &&
         areaOf(sec.region) === area &&
         !progress.found.has(sec.id) &&
-        sec.pos.distanceToSquared(pos) < 5700;
+        sec.pos.distanceToSquared(pos) < 5700 &&
+        !emptied(sec.pos);
       if (!g.visible) continue;
       tag.position.y = tagY + (progress.data.reduced ? 0 : Math.sin(time * 3 + j) * 0.13);
       if (crown && !progress.data.reduced) {
@@ -220,7 +222,9 @@ export function treasure(scene: T.Scene, progress: Progress) {
           areaOf(a.region) !== area ||
           progress.found.has(a.id) ||
           pos.distanceToSquared(a.pos) > 5100 ||
-          eye.distanceToSquared(a.pos) < 3.2
+          eye.distanceToSquared(a.pos) < 3.2 ||
+          // Gems are a land’s colour too. They come home with it.
+          emptied(a.pos)
         )
           continue;
         // Gems on the trail behind the player should not fill the camera.

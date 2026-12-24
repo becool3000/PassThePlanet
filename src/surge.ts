@@ -42,9 +42,14 @@ export function createSurge(scene: T.Scene) {
     up = new T.Vector3(),
     gap = new T.Vector3(),
     at = new T.Vector3();
-  let next = 0;
+  let next = 0,
+    level = 0,
+    even = false;
 
-  function place(pos: T.Vector3, side: T.Vector3, ahead: T.Vector3) {
+  // Give `flat` on a level floor. Otherwise the rings follow the land.
+  function place(pos: T.Vector3, side: T.Vector3, ahead: T.Vector3, flat?: number) {
+    even = flat !== undefined;
+    level = flat ?? 0;
     centre.copy(pos);
     up.copy(pos).normalize();
     for (let a = 0; a < spokes; a++)
@@ -56,9 +61,12 @@ export function createSurge(scene: T.Scene) {
           .addScaledVector(ahead, Math.sin(turn) * q)
           .normalize();
         at.toArray(axis, i);
-        at.multiplyScalar(R + Math.max(0, height(at)) + 0.03).toArray(land, i);
+        at.multiplyScalar(R + ground(at) + 0.03).toArray(land, i);
       }
     clear();
+  }
+  function ground(p: T.Vector3) {
+    return even ? level : Math.max(0, height(p));
   }
   function clear() {
     radius.fill(-1);
@@ -83,7 +91,7 @@ export function createSurge(scene: T.Scene) {
       if (radius[r] > 1.6 && radius[r] < far - 1.2 && Math.abs(away - radius[r]) < 0.42) {
         at.copy(pos).normalize();
         // The player's centre rides 0.83 m above their boots.
-        if (pos.length() - R - Math.max(0, height(at)) - 0.83 < tall * 0.72) caught = true;
+        if (pos.length() - R - ground(at) - 0.83 < tall * 0.72) caught = true;
       }
     }
     return caught;

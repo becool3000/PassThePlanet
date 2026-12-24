@@ -42,6 +42,7 @@ import { outside, R, routeDistance, bridgeValue, sprayShelf, climateAt, district
 import { provinces, titlesByClimate } from "./climate";
 import { welcome, formTips } from "./forms";
 import { loadProgress, Progress, beaconValue } from "./progress";
+import { createCataclysm } from "./cataclysm";
 import { sites as rifts } from "./hollow";
 import type { Guardians } from "./guardian";
 import { stoneVoices } from "./memories";
@@ -54,6 +55,9 @@ import type { createEffects } from "./effects";
 import { createGloops } from "./gloops";
 import { createBlade } from "./blade";
 import { createStory } from "./story";
+import { createCore } from "./core";
+import { emptied } from "./blight";
+import type { FlowerBed } from "./meadowGrass";
 import { villages } from "./villages";
 import { reef } from "./reef";
 import { aletia } from "./aletia";
@@ -144,12 +148,28 @@ export function createAdventure(
   guardians: Guardians | null,
   formations: Landscape,
   told: boolean,
+  bed: FlowerBed,
 ) {
   // ?rift=5 opens beside the fifth rift with the earlier ones closed and every
   // form learned. Nothing is saved, so it never touches a real adventure.
   const rehearsal = Math.min(rifts.length, Math.floor(Number(new URLSearchParams(location.search).get("rift")) || 0));
-  const progress =
-    rehearsal > 0
+  // ?core stands beside the way down. ?core=1 to ?core=4 open at the echo, the
+  // giant, the shards or the last moment, and ?core=5 on the planet in flower.
+  const query = new URLSearchParams(location.search).get("core"),
+    below = query === null ? -1 : Math.min(5, Math.max(0, Math.floor(Number(query) || 0)));
+  // ?waking plays the opening of the story on a planet that nobody has touched.
+  const anew = new URLSearchParams(location.search).has("waking");
+  const progress = anew
+    ? new Progress(undefined)
+    : below >= 0
+      ? new Progress(undefined, false, {
+          chapter: below === 5 ? 3 : 2,
+          rifts: 255,
+          pocket: 0b01010110,
+          gifts: 0b01010110,
+          purchases: schools.map((f) => lessons[f][0].id),
+        })
+      : rehearsal > 0
       ? new Progress(undefined, false, {
           chapter: 1,
           rifts: (1 << (rehearsal - 1)) - 1,
@@ -221,7 +241,8 @@ export function createAdventure(
   let stage = 0,
     neighbor = -1;
   let playing = false,
-    byDig = false;
+    byDig = false,
+    asleep = false;
   const playerPos = new T.Vector3();
   const blade = createBlade(scene);
   const story = createStory(
@@ -236,8 +257,31 @@ export function createAdventure(
       if (target === pos) waypoint(null, "");
     },
     told,
+    {
+      begin: (home, done) => cataclysm.start(home, m.reduced, done),
+      get height() {
+        return cataclysm.height;
+      },
+    },
   );
-  const aim = () => foes.nearest(centre, m.area) ?? story.heart(centre);
+  const core = createCore(
+    scene,
+    progress,
+    m,
+    hud,
+    effects,
+    foes,
+    story.tale,
+    (pos, area, look) => {
+      travel(pos, area);
+      p.forward.copy(look).sub(pos).projectOnPlane(p.up).normalize();
+    },
+    () => moon(true),
+    bed,
+  );
+  const cataclysm = createCataclysm(scene, story.tale, () => beside(rifts[0].pos, 19));
+  const aim = () =>
+    foes.nearest(centre, m.area) ?? (m.area === "core" ? core.target(centre) : story.heart(centre));
   const fishRoute = [
     point("sea", -12, -30, 3.7),
     point("sea", -16, -31, 3),
@@ -279,11 +323,18 @@ export function createAdventure(
     label = "";
     effects.burst(pos, 0xffda67, 16);
   }
+  // On the ground a few metres to one side of a place, and facing it.
+  function beside(pos: T.Vector3, metres: number) {
+    const way = new T.Vector3(1, 0, 0).projectOnPlane(pos.clone().normalize()).normalize();
+    travel(outside(way.multiplyScalar(metres).add(pos).normalize()), "meadow");
+    p.forward.copy(pos).sub(temp.copy(p.up).multiplyScalar(R + p.altitude)).projectOnPlane(p.up).normalize();
+  }
   function choose(f: Form) {
     if (!m.choose(f)) {
       if (f !== "base") {
         const t = teachers[f];
-        hud.toast("Find " + t.name, titles[t.region] + " · " + schoolNames[f] + " mentor", 2.6, 2);
+        if (!emptied(mentors[f]))
+          hud.toast("Find " + t.name, titles[t.region] + " · " + schoolNames[f] + " mentor", 2.6, 2);
         waypoint(mentors[f], t.name);
       }
       return;
@@ -293,6 +344,20 @@ export function createAdventure(
   }
   function waypoint(dest: T.Vector3 | null, title: string, region: Region = "meadow") {
     tracked = following = null;
+    // Nothing can be found in a drained land. Point to the rift that took it.
+    if (dest && emptied(dest) && !rifts.some((r) => r.pos === dest)) {
+      const rift = story.keeper(dest),
+        person = Object.values(mentors).includes(dest);
+      hud.toast(
+        person ? title + " is gone" : "That land has lost its colour",
+        "Close “" + rift.title + "” to bring it and its people home.",
+        5,
+        4,
+      );
+      dest = rift.pos;
+      title = rift.title;
+      region = "meadow";
+    }
     target = dest;
     targetArea = dest === mentors.air ? "sky" : dest === mentors.rock ? "cave" : areaOf(region);
     wayName = title;
@@ -329,6 +394,7 @@ export function createAdventure(
       return;
     }
     waypoint(s.pos, s.title, s.region);
+    if (emptied(s.pos)) return;
     if (s.id === "carillon" && !fromChest) {
       hud.toast(s.title, s.hint, 5, 4);
       return;
@@ -346,13 +412,15 @@ export function createAdventure(
     const list = stop?.stones ?? pickups;
     const score = stop && tally(progress, stop);
     let best = Infinity,
-      next: Pickup | null = null;
+      next: Pickup | null = null,
+      drained = false;
     if (!(score?.compass ?? progress.compass(region))) return;
     for (let i = 0; i < list.length; i++) {
       const g = list[i];
       if (g.region !== region || progress.lifetime < (g.requires || 0) || progress.found.has(g.id)) continue;
       const d = g.pos.distanceToSquared(feet);
-      if (d < best) {
+      if (d < best && emptied(g.pos)) drained = true;
+      else if (d < best) {
         best = d;
         next = g;
       }
@@ -363,7 +431,9 @@ export function createAdventure(
       const held = (score?.left ?? progress.loose(region)) > 0;
       hud.toast(
         titles[key],
-        held ? "Find " + bridgeValue + " gem value to light the path above the bay." : "All loose gems found.",
+        drained
+          ? "The rest went with the colour. Close the rift that holds this land."
+          : held ? "Find " + bridgeValue + " gem value to light the path above the bay." : "All loose gems found.",
         3.5,
         3,
       );
@@ -504,6 +574,7 @@ export function createAdventure(
     label = "";
   }
   function use() {
+    if (core.label) return core.use();
     if (near) {
       journal.visit(near, place);
       return true;
@@ -616,6 +687,11 @@ export function createAdventure(
   }
 
   function detect(region: Area) {
+    if (region === "core") {
+      place = "meadow";
+      local = "The heart of the planet";
+      return;
+    }
     if (region !== "meadow") {
       place = region;
       local = "";
@@ -702,6 +778,13 @@ export function createAdventure(
   function placeHint(region: Area, dt: number) {
     const pulsed = m.pulse > lastPulse;
     lastPulse = m.pulse;
+    // Every quest sleeps until its land has its colour back.
+    if (asleep) {
+      near = goal = null;
+      label = "";
+      gateIndex = neighbor = -1;
+      return;
+    }
     const playingNote = trials.step(dt, region, centre, pulsed, controls.device);
     const answer = region === "meadow" && stones.listen(centre, pulsed && m.pulseKind === "rock", controls.device);
     if (answer) {
@@ -721,7 +804,7 @@ export function createAdventure(
     gateIndex = neighbor = -1;
     for (let i = 0; i < schools.length; i++) {
       const f = schools[i];
-      if (areaOf(teachers[f].region) !== region) continue;
+      if (areaOf(teachers[f].region) !== region || emptied(mentors[f])) continue;
       const d = feet.distanceToSquared(mentors[f]);
       if (d < min) {
         min = d;
@@ -729,7 +812,7 @@ export function createAdventure(
         label = teachers[f].name;
       }
     }
-    if (region === "meadow" && progress.found.has("crown") && feet.distanceToSquared(locals.audience) < min) {
+    if (region === "meadow" && progress.found.has("crown") && !emptied(locals.audience) && feet.distanceToSquared(locals.audience) < min) {
       min = feet.distanceToSquared(locals.audience);
       near = "water";
       label = teachers.water.name;
@@ -737,7 +820,7 @@ export function createAdventure(
     if (region === "meadow")
       for (let i = 0; i < villagers.length; i++) {
         const d = centre.distanceToSquared(villagers[i].pos);
-        if (d < Math.min(min, 6.25)) {
+        if (d < Math.min(min, 6.25) && !emptied(villagers[i].pos)) {
           min = d;
           label = villagers[i].name;
           neighbor = i;
@@ -749,7 +832,7 @@ export function createAdventure(
       const inDist = region === areaOf(gate.region) ? feet.distanceToSquared(gate.pos) : Infinity;
       const outDist = region === "meadow" ? feet.distanceToSquared(gate.dest) : Infinity;
       const d = Math.min(inDist, outDist);
-      if (d < Math.min(7.5, min)) {
+      if (d < Math.min(7.5, min) && !emptied(gate.pos) && !emptied(gate.dest)) {
         near = null;
         neighbor = -1;
         gateIndex = i;
@@ -812,6 +895,7 @@ export function createAdventure(
         areaOf(g.region) !== region ||
         g.pos.distanceToSquared(centre) > 1.46 ||
         progress.found.has(g.id) ||
+        emptied(g.pos) ||
         progress.lifetime < (g.requires || 0) ||
         (g.platform && p.altitude < g.platform.altitude - 0.09)
       )
@@ -955,8 +1039,9 @@ export function createAdventure(
       }
     }
     detect(region);
-    const burned = region === "meadow" && field.step(dt, night) && foes.wound(p, m, centre, fields.fire.dir);
-    if (region === "meadow") {
+    asleep = region !== "core" && emptied(centre);
+    const burned = region === "meadow" && !asleep && field.step(dt, night) && foes.wound(p, m, centre, fields.fire.dir);
+    if (region === "meadow" && !asleep) {
       const detail = wild.step(dt, night);
       // A crystal or berry can respond before Drip reaches its centre.
       if (target && !following && !tracked && (target === wild.activated() || target === m.tether.hook?.pos))
@@ -999,22 +1084,28 @@ export function createAdventure(
         hud.toast("The first spark", "Follow a trail of gems or strike out on your own.", 3, 1, true);
     }
     pickup(region, dt);
-    activities(dt, region);
+    if (!asleep) activities(dt, region);
     placeHint(region, dt);
     legacyPrompt = !label;
+    if (core.label) label = core.label;
     if (!label) label = (region === "cave" ? mole?.nearby : region === "sky" ? sky?.nearby : "") || "";
     if (journal.active || (interact && use())) return true;
     const stroke = blade.step(dt, m, p, controls.taps.has("KeyF"), centre, aim);
     if (stroke) foes.strike(stroke, region);
-    const chilled = story.step(dt, region, centre, stroke, controls.device, p);
+    let chilled = story.step(dt, region, centre, stroke, controls.device, p);
+    // The core can carry Solen to another place, so it goes last.
+    if (core.step(dt, region, centre, stroke, p)) chilled = true;
+    if (m.area !== region) return true;
     if (foes.step(dt, region, centre, p, m) || burned || chilled) {
       if (progress.hearts <= 0) {
-        const dest = region === "sky" ? homeSky : region === "cave" ? lift : closestShelter(feet);
+        const dest = region === "sky" ? homeSky : region === "cave" ? lift : region === "core" ? core.entry : closestShelter(feet);
         travel(dest, region);
         progress.hearts = progress.maxHearts;
         story.fallen();
+        core.fallen();
         hud.toast("Back on your feet", "You kept all your gems.", 3, 4);
       } else if (burned) hud.toast("Hot feet!", "Use Fire on lava or wait on the black stones.", 2.6, 3);
+      else if (region === "core") hud.toast("Cold as nothing", "Jump the waves. Step aside when it lunges.", 2.6, 3);
       else if (chilled) hud.toast("Cold as nothing", "Jump over the waves as they reach you.", 2.6, 3);
       else hud.toast("Ouch!", "Swing your blade, stomp or roll.", 2.5, 2);
     }
@@ -1029,6 +1120,7 @@ export function createAdventure(
     foes.frame(time, r, playerPos);
     blade.frame(m, p.up, origin, r !== "hidden");
     story.frame(dt, r === "meadow", playerPos);
+    core.frame(dt, r, p.up, playerPos);
     jewels.frame(time, r, playerPos, eye, dt, night);
     locals.frame(dt, time, r, playerPos);
     districts.frame(r, time, m.reduced);
@@ -1054,7 +1146,7 @@ export function createAdventure(
     if (note >= 0) play(doorVoices[note]);
     garden.frame(time, sunlight, r === "meadow", playerPos, guideFish, progress.data.detail);
     if (following) target = nextStep(following);
-    if (target && active) {
+    if (target && active && m.area !== "core") {
       right.crossVectors(p.forward, p.up);
       let next = target,
         title = wayName;
@@ -1104,6 +1196,8 @@ export function createAdventure(
     foes.warmup(on);
     blade.warmup(on);
     story.warmup(on);
+    core.warmup(on);
+    cataclysm.warmup(on);
     jewels.warmup(on);
     locals.warmup(on);
     paths.warmup(on);
@@ -1111,14 +1205,14 @@ export function createAdventure(
     city.warmup(on);
     garden.warmup(on);
   }
-  if (rehearsal > 0) {
-    const { pos } = rifts[rehearsal - 1];
-    right.set(1, 0, 0).projectOnPlane(temp.copy(pos).normalize()).normalize();
-    travel(outside(temp.copy(pos).addScaledVector(right, 19).normalize()), "meadow");
-    p.forward.copy(pos).sub(temp.copy(p.up).multiplyScalar(R + p.altitude)).projectOnPlane(p.up).normalize();
-  }
+  if (rehearsal > 0) beside(rifts[rehearsal - 1].pos, 19);
+  if (below === 5) travel(start, "meadow");
+  else if (below > 0) core.rehearse(below);
+  else if (below === 0) beside(core.gate, -11);
   return {
     field,
+    core,
+    cataclysm,
     ride,
     landing(level: number) {
       return field.floor(rocks.floor(p, level));
@@ -1133,7 +1227,7 @@ export function createAdventure(
     frame,
     warmup,
     get quake() {
-      return story.quake;
+      return Math.max(story.quake, core.quake);
     },
     get lightBridge() {
       return progress.lifetime >= bridgeValue;
@@ -1153,6 +1247,7 @@ export function createAdventure(
       collected: progress.data.found.slice(),
       gloops: foes.defeated,
       story: story.state,
+      core: core.state,
       pearls: progress.pearls,
       rings,
       starsFound,

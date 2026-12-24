@@ -8,42 +8,8 @@ import { play } from "./audio";
 import { R, height, surfaceNormal } from "./world";
 import type { Stroke } from "./blade";
 
-const spawn: [Region, number, number, number?][] = [
-  ["meadow", 7, -5],
-  ["meadow", -13, 3.5],
-  ["meadow", 20, 17],
-  ["meadow", -25, -8],
-  ["meadow", 15, -10],
-  ["meadow", -4, 20],
-  ["meadow", 33, -16],
-  ["meadow", -41, -51],
-  ["sea", -15, -34, 2],
-  ["sea", 4, -40, 3],
-  ["sea", -2, -45, 1.35],
-  ["sea", 6.8, -63, 3],
-  ["sky", 7, 0],
-  ["sky", 0, -13],
-  ["sky", -6, 20],
-  ["cave", 0, 17],
-  ["cave", -16, 9],
-  ["cave", 13, -7],
-  // Roam the side paths. Leave the landing points, bell measures, postal
-  // slalom and the initial approach to each teacher clear.
-  ["highlands", 11, 15],
-  ["highlands", -10, -15],
-  ["copper", 10, 8],
-  ["copper", 12, -8],
-  ["forest", -24, 1.5],
-  ["forest", 17, 17],
-  ["forest", 5, -21],
-  ["fire", -16, 18],
-  ["fire", 7, -26],
-  ["ice", 14, -12],
-  ["ice", -14, 1],
-  ["star", -17, 4],
-  ["star", 17, -1],
-];
-// Shadows that climb out of a rift and guard it. They wait here unseen.
+// Gloops only live where the Hollow has torn the ground open. They climb out of
+// a rift to guard it, and wait here unseen until one calls them.
 const guards = 8;
 const restSpots: [Region, number, number, number?][] = [
   ["meadow", 5, 4],
@@ -205,7 +171,7 @@ function telegraphs() {
       }
     `,
     }),
-    spawn.length + guards,
+    guards,
   );
   disc.frustumCulled = false;
   disc.setColorAt(0, new T.Color(0));
@@ -268,24 +234,19 @@ export function createGloops(
   );
   iceShell.position.y = 0.537;
   iceShell.visible = false;
-  const places: [Region, number, number, number?][] = [
-    ...spawn,
-    ...Array.from({ length: guards }, (): [Region, number, number] => ["meadow", 0, 0]),
-  ];
-  const units = places.map(([region, x, z, h], i) => {
-    const home = point(region, x, z, h);
-    if (!models.has(region)) models.set(region, gloop(region));
+  models.set("meadow", gloop());
+  const units = Array.from({ length: guards }, (_, i) => {
+    const home = point("meadow", 0, 0);
     const root = new T.Group(),
-      body = models.get(region)!.clone();
+      body = models.get("meadow")!.clone();
     const shell = iceShell.clone();
     root.add(body, shell);
     anchored(root, home, Math.PI * 0.1);
     scene.add(root);
     return {
-      area: areaOf(region),
+      area: "meadow" as Area,
       shell,
       frozen: 0,
-      sea: region === "sea",
       root,
       body,
       home,
@@ -297,8 +258,7 @@ export function createGloops(
       leap: new T.Vector3(),
       from: home.clone(),
       facing: 0,
-      guard: i >= spawn.length,
-      idle: i >= spawn.length,
+      idle: true,
       hp: 1,
       max: 1,
       size: 1,
@@ -343,7 +303,6 @@ export function createGloops(
     dressed = region;
     if (!models.has(region)) models.set(region, gloop(region));
     for (const u of units) {
-      if (!u.guard) continue;
       u.root.remove(u.body);
       u.body = models.get(region)!.clone();
       u.eyes = u.body.children[1];
@@ -403,11 +362,12 @@ export function createGloops(
     }
     return found;
   }
-  function summon(at: T.Vector3, size: number, hp: number) {
-    for (let i = spawn.length; i < units.length; i++) {
+  function summon(at: T.Vector3, size: number, hp: number, area: Area = "meadow") {
+    for (let i = 0; i < units.length; i++) {
       const u = units[i];
       if (!u.idle) continue;
       u.idle = false;
+      u.area = area;
       u.life = u.frozen = u.phase = u.grow = 0;
       u.shell.visible = false;
       u.hold = 0.55;
@@ -426,11 +386,11 @@ export function createGloops(
   }
   function standing() {
     let n = 0;
-    for (let i = spawn.length; i < units.length; i++) if (!units[i].idle && units[i].life <= 0) n++;
+    for (let i = 0; i < units.length; i++) if (!units[i].idle && units[i].life <= 0) n++;
     return n;
   }
   function dismiss() {
-    for (let i = spawn.length; i < units.length; i++) units[i].idle = true;
+    for (let i = 0; i < units.length; i++) units[i].idle = true;
   }
   function wound(p: Player, m: Motion, pos: T.Vector3, from: T.Vector3) {
     if (invincible) return false;
@@ -463,19 +423,8 @@ export function createGloops(
       if (u.idle || u.area !== area || pos.distanceToSquared(u.home) > 45 * 45) continue;
       if (u.life > 0) {
         u.life -= dt;
-        if (u.guard) {
-          if (u.life < 18.6) u.idle = true;
-          continue;
-        }
-        if (u.life <= 0) {
-          if (pos.distanceToSquared(u.home) < 7) {
-            u.life = 4;
-            continue;
-          }
-          u.base.copy(u.home);
-          u.root.position.copy(u.home);
-          u.hp = u.max;
-        } else continue;
+        if (u.life < 18.6) u.idle = true;
+        continue;
       }
       const d = pos.distanceTo(u.root.position);
       if (cold && d < 8) {
@@ -496,17 +445,15 @@ export function createGloops(
         u.base.addScaledVector(u.push, dt);
         u.push.multiplyScalar(1 - Math.min(1, dt * 7));
         delta.copy(u.base).normalize();
-        u.base.copy(delta).multiplyScalar(R + height(delta));
+        u.base.copy(delta).multiplyScalar(u.area === "core" ? u.home.length() : R + height(delta));
         u.root.position.copy(u.base);
         const reel = u.grow < 1 ? u.grow : 0.76 + 0.24 * Math.cos(u.hold * 34);
         u.body.scale.set(u.size * (1.3 - 0.3 * reel), u.size * reel, u.size * (1.3 - 0.3 * reel));
         continue;
       }
       u.clock += dt;
-      const target = u.guard
-        ? pos.distanceToSquared(u.home) < 17 * 17 && d < 15
-        : pos.distanceToSquared(u.home) < 5.7 * 5.7 && d < 5.4;
-      if (u.phase === 0 && u.clock > (u.guard ? 0.62 : 1.2) && (target || u.base.distanceToSquared(u.home) > 0.14)) {
+      const target = pos.distanceToSquared(u.home) < 17 * 17 && d < 15;
+      if (u.phase === 0 && u.clock > 0.62 && (target || u.base.distanceToSquared(u.home) > 0.14)) {
         u.clock = 0;
         u.phase = 1;
       } else if (u.phase === 1 && u.clock > 0.55) {
@@ -516,22 +463,19 @@ export function createGloops(
         u.leap
           .copy(target ? pos : u.home)
           .sub(u.base)
-          .clampLength(0, u.area === "cave" ? 1.45 : u.guard ? 3.2 : 2.35);
+          .clampLength(0, 3.2);
         u.leap.add(u.base);
         // Guards spread out instead of landing in one pile.
-        if (u.guard)
-          for (let j = spawn.length; j < units.length; j++) {
-            const o = units[j];
-            if (j === i || o.idle || o.life > 0) continue;
-            local.copy(u.leap).sub(o.base);
-            const gap = local.length(),
-              room = (u.size + o.size) * 0.75;
-            if (gap < room) u.leap.addScaledVector(local, (room - gap) / Math.max(gap, 0.3));
-          }
-        const len = u.leap.length();
+        for (let j = 0; j < units.length; j++) {
+          const o = units[j];
+          if (j === i || o.idle || o.life > 0) continue;
+          local.copy(u.leap).sub(o.base);
+          const gap = local.length(),
+            room = (u.size + o.size) * 0.75;
+          if (gap < room) u.leap.addScaledVector(local, (room - gap) / Math.max(gap, 0.3));
+        }
         u.leap.normalize();
-        if (u.area === "meadow" && !u.sea) u.leap.multiplyScalar(R + height(u.leap));
-        else u.leap.multiplyScalar(u.sea ? len - 0.45 : u.home.length());
+        u.leap.multiplyScalar(u.area === "meadow" ? R + height(u.leap) : u.home.length());
       }
       let lift = 0,
         sy = 1;
@@ -553,7 +497,6 @@ export function createGloops(
           u.facing = Math.atan2(local.x, local.z);
         }
       }
-      if (u.sea) lift += 0.21 * Math.sin(u.clock * 3);
       u.root.position.copy(u.base).multiplyScalar(1 + lift / u.base.length());
       const turn = u.facing - u.body.rotation.y;
       u.body.rotation.y += Math.atan2(Math.sin(turn), Math.cos(turn)) * (1 - Math.exp(-dt * 19));
@@ -593,9 +536,9 @@ export function createGloops(
       const u = units[i];
       u.root.visible =
         !u.idle && area === u.area && (u.life <= 0 || u.life > 18.79) && pos.distanceToSquared(u.home) < 45 * 45;
-      if (!u.root.visible || u.frozen > 0 || (u.sea && u.phase !== 1)) continue;
+      if (!u.root.visible || u.frozen > 0) continue;
       delta.copy(u.base).normalize();
-      const dir = u.area === "meadow" && !u.sea ? surfaceNormal(delta, u.base.length() - R, normal) : delta;
+      const dir = u.area === "meadow" ? surfaceNormal(delta, u.base.length() - R, normal) : delta;
       mark.position.copy(u.base).addScaledVector(delta, 0.082);
       mark.quaternion.setFromUnitVectors(zAxis, dir);
       mark.scale.setScalar(u.size);

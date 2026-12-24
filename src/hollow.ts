@@ -10,10 +10,10 @@ export type Line = [who: string, words: string];
 export type Site = {
   title: string;
   pos: T.Vector3;
-  radius: number;
   // Its guards dress for the country they climbed out into.
   region: Region;
-  // The form that belongs to this land strikes the Hollow twice as hard.
+  // The form the Hollow fears here strikes it twice as hard. Freeing one
+  // teacher always helps with somebody else's land.
   form?: Element;
   waves: Foe[][];
   // Thorns that hold the heart out of reach until they are cut.
@@ -33,7 +33,6 @@ export const sites: Site[] = [
   {
     title: "The torn headland",
     pos: point("meadow", 26, -6),
-    radius: 23,
     region: "meadow",
     waves: [
       [
@@ -57,6 +56,7 @@ export const sites: Site[] = [
     hint: "Strike its heart.",
     closed: [
       [elder, "The colour comes home. Look, the grass remembers how to stand."],
+      [elder, "And listen. The people it took are coming back with their land."],
       [elder, "That is a shard of the planet’s heart, Solen. The Hollow broke it into eight."],
       [elder, "Seven more rifts, and each one leads down. Close them all and the way to the core will open."],
     ],
@@ -64,9 +64,8 @@ export const sites: Site[] = [
   {
     title: "The broken wind",
     pos: ground(1),
-    radius: 23,
     region: "highlands",
-    form: "air",
+    form: "rock",
     waves: [
       [
         [1, 1],
@@ -91,9 +90,8 @@ export const sites: Site[] = [
   {
     title: "The silent seam",
     pos: ground(2),
-    radius: 23,
     region: "copper",
-    form: "rock",
+    form: "water",
     waves: [
       [
         [1.3, 2],
@@ -115,9 +113,8 @@ export const sites: Site[] = [
   {
     title: "The hungry root",
     pos: ground(3),
-    radius: 24,
     region: "forest",
-    form: "forest",
+    form: "fire",
     waves: [
       [
         [0.8, 1],
@@ -145,9 +142,8 @@ export const sites: Site[] = [
   {
     title: "The drowned chord",
     pos: ground(4),
-    radius: 23,
     region: "wild",
-    form: "water",
+    form: "ice",
     waves: [
       [
         [1, 1],
@@ -173,9 +169,8 @@ export const sites: Site[] = [
   {
     title: "The cold ember",
     pos: ground(5),
-    radius: 24,
     region: "fire",
-    form: "fire",
+    form: "water",
     waves: [
       [
         [1.2, 2],
@@ -198,9 +193,8 @@ export const sites: Site[] = [
   {
     title: "The still snow",
     pos: ground(6),
-    radius: 24,
     region: "ice",
-    form: "ice",
+    form: "fire",
     waves: [
       [
         [1, 1],
@@ -226,9 +220,8 @@ export const sites: Site[] = [
   {
     title: "The unlit sky",
     pos: ground(7),
-    radius: 25,
     region: "star",
-    form: "star",
+    form: "air",
     waves: [
       [
         [1.3, 2],
@@ -327,4 +320,62 @@ export const belongings: (Lost | null)[] = [
     owner: "star",
     thanks: "That is the very thread. When you reach the dark, Solen, follow it home.",
   },
+];
+
+// Under the ground. Nobody down here is a monster, only a place that was left.
+export const descent: Line[] = [
+  [hollow, "You came."],
+  [hollow, "I kept the shape you left me. Look. It still fits you."],
+];
+export const echoLines: Line[][] = [
+  [[hollow, "This is how you fell. I watched you go."]],
+  [[hollow, "Every day you got up again, and I was still here."]],
+  [[hollow, "Then be as large as what you left behind."]],
+];
+export const giantLines: Line[][] = [
+  [[hollow, "The dark was a whole thing once. Then there was light, and I was only the rest."]],
+  [[hollow, "Do you know how quiet it is, to be the rest?"]],
+];
+export const emptyLines: Line[] = [
+  [elder, "Solen, stop. Your blade goes through because there is nothing there to cut."],
+  [elder, "It has never been full. Not once. Bring it the light."],
+];
+// What it says as each shard comes home to it, from the first to the last.
+export const giving: Line[] = [
+  [hollow, "What is that?"],
+  [hollow, "It is warm."],
+  [hollow, "Wait. I do not know how to hold it."],
+  [hollow, "You are not taking anything. Why are you not taking anything?"],
+  [hollow, "I can hear them. All of them, up there."],
+  [hollow, "Was it always this bright?"],
+  [hollow, "I was only ever the place you left."],
+  [hollow, "There is one space still. It is just your size."],
+];
+// Whoever got their belonging back sends their own land's shard along.
+export const helpers: (Line | null)[] = [
+  null,
+  ["Zephyr Quill", "Here. It has come a long way down, and in no hurry at all."],
+  ["Mica", "The note still holds, all the way under the world. Listen."],
+  ["Mossbell", "I walked. It took a while. This is the wood’s share."],
+  ["Queen Nymara", "For the city, and for the hand that covered it."],
+  ["Saffra", "First cup, first coal. Carry it carefully. It is warm."],
+  ["Skell", "One delivery. There was no name on it. I knew who it was for."],
+  ["Orra", "I have hold of the other end of the thread, Solen. Go on."],
+];
+export const filled: Line[] = [
+  [hollow, "Oh."],
+  [hollow, "So this is what you saw, when you left."],
+  [hollow, "Go up and look at it for both of us. I will keep the heart warm."],
+];
+export const flowering: Line[] = [
+  [elder, "Solen. Look. Look at all of it."],
+  [elder, "I stood guard all those ages against something that was only lonely."],
+  ["Queen Nymara", "Three notes, out of an empty sky. Only this time they are going up."],
+  ["Orra", "There is the stitch. I knew I had been saving that thread for something."],
+];
+export const visits: Line[][] = [
+  [[hollow, "You came back. Nobody has ever come back."]],
+  [[hollow, "I can feel them walking about, up there. It tickles the roof."]],
+  [[hollow, "Mossbell sent tea. I am not sure where it goes, but it is a kind thing to hold."]],
+  [[hollow, "Tell me what the sky did today."]],
 ];

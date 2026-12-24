@@ -68,13 +68,17 @@ Solen and the little black gloops leave all seven unnamed peoples open for futur
 
 ## Turn 4 · The Hollow speaks
 
-The Hollow breaks the planet’s heart into eight shards and tears the surface open in eight places. Wherever it opens a rift, colour drains out of the ground. Solen closes the rifts with the Wayfinder Blade.
+The Hollow breaks the planet’s heart into eight shards and tears the surface open in eight places. In a single hour the colour drains out of every land, and everyone who lived there goes with it. Only Solen is left, face down in the ash. They get up. Each rift they close with the Wayfinder Blade brings one land and its people home.
 
 When half the shards are home, the Hollow speaks for the first time. “You slipped away when the light met the dark. I am the place you left.” It is the space the stray spark left behind.
 
 Queen Nymara’s three notes rang from the island of Three Bells. They were a warning. On the night the Aletian city sank, the ground beneath it was opening, and the Guardian laid the city over the wound like a hand.
 
 With all eight shards together the heart beats again. The Hollow asks Solen to come down.
+
+At the core the Hollow wears the shape Solen left behind, first as an echo and then as a giant. When the blade has done all it can, there is nothing in front of Solen but an empty place. No one had ever thought to fill it. They carry the shards in, one by one, and then stay.
+
+The Hollow keeps the heart warm now. Above it, the whole planet is in flower.
 
 ## Open to change
 Everything in this lore is open for later participants to add to, retell or change, as PassThePlanet intends.

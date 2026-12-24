@@ -1,5 +1,5 @@
 import * as T from "three";
-import { blightUniforms, drainedGLSL, witherGLSL } from "./blight";
+import { blightUniforms, drainAt, drainedGLSL, witherGLSL, witherTone } from "./blight";
 import { dabGLSL } from "./cel";
 import { clearView, randomStream } from "./models";
 import { horizon, silhouettes } from "./horizon";
@@ -641,6 +641,7 @@ export function landscape(scene: T.Scene) {
   seaMat.onBeforeCompile = (shader) => {
     shader.uniforms.coastTime = clock;
     shader.uniforms.daylight = daylight;
+    blightUniforms(shader);
     shader.vertexShader =
       "attribute float seaDepth; attribute vec3 oceanPaint; varying float shelf; varying vec3 coast,waterTone;\n" +
       shader.vertexShader.replace(
@@ -649,6 +650,8 @@ export function landscape(scene: T.Scene) {
       );
     shader.fragmentShader =
       "varying float shelf; varying vec3 coast,waterTone; uniform float coastTime,daylight;\n" +
+      drainedGLSL +
+      witherGLSL +
       shader.fragmentShader.replace(
         "#include <opaque_fragment>",
         `
@@ -677,6 +680,7 @@ export function landscape(scene: T.Scene) {
       }
       outgoingLight=mix(outgoingLight,vec3(.99,.97,.90)*mix(vec3(.38,.44,.56),vec3(1.),daylight),clamp(foam,0.,1.));
       diffuseColor.a=gl_FrontFacing?min(.98,.58+.34*f+glitter*.09+foam*.58):.42;
+      outgoingLight=wither(outgoingLight,drained(coast));
       #include <opaque_fragment>`,
       );
   };
@@ -811,6 +815,8 @@ export function landscape(scene: T.Scene) {
         sun: { value: Y.clone() },
         day: { value: 1 },
         biome: localLight.skyFx,
+        drain: { value: 0 },
+        space: { value: 0 },
       },
       vertexShader: `
       varying vec3 dir;
@@ -819,7 +825,7 @@ export function landscape(scene: T.Scene) {
       fragmentShader: `
       varying vec3 dir;
       uniform vec3 horizon,zenith,up,sun,biome;
-      uniform float day;
+      uniform float day,drain,space;
       void main(){
         vec3 ray=normalize(dir);
         float h=dot(ray,up);
@@ -865,6 +871,12 @@ export function landscape(scene: T.Scene) {
           col+=galaxy*(.86-.33*day)*cloud*mix(vec3(.034,.177,.23),vec3(.293,.037,.28),.5+.5*sin(z))*(.81+.19*raylet);
           col+=vec3(1.,.81,.57)*galaxy*smoothstep(.987,.994,star)*cloud;
         }
+        // Over drained land the sky holds its breath too.
+        col=mix(col,dot(col,vec3(.3,.55,.15))*vec3(.63,.57,.82)+vec3(.012,.006,.035),drain);
+        // From high orbit there is no air left, only the dark and its stars.
+        vec3 far=vec3(.013,.010,.043)+vec3(.045,.020,.095)*pow(max(0.,sin(ray.x*2.1+ray.y*1.3)*sin(ray.z*1.7-ray.y)),2.);
+        far+=mix(vec3(.75,.85,1.),vec3(1.,.86,.66),fract(star*91.))*step(.9972,star);
+        col=mix(col,far,space);
         gl_FragColor=vec4(col,1.);
         #include <colorspace_fragment>
       }`,
@@ -887,6 +899,7 @@ export function landscape(scene: T.Scene) {
     cave: boolean,
     fog: T.FogExp2,
     reduced = false,
+    space = 0,
   ) {
     world.visible = !cave;
     if (cave) return;
@@ -897,11 +910,19 @@ export function landscape(scene: T.Scene) {
     uniforms.up.value.copy(up);
     uniforms.sun.value.copy(light).sub(cam.position).normalize();
     uniforms.day.value = day;
+    uniforms.space.value = space;
     localLight.skyFx.value.z=reduced?0:time;
     fog.density=localLight.colour(up,day,uniforms.zenith.value,uniforms.horizon.value);
+    const drain = drainAt(up);
+    uniforms.drain.value = drain * 0.92;
+    witherTone(localLight.sunlight, drain * 0.7);
+    witherTone(localLight.ground, drain * 0.8);
+    witherTone(localLight.reef, drain);
+    witherTone(localLight.deep, drain);
     const immersion = T.MathUtils.smoothstep(underwater, 0, 0.67);
     sky.visible = immersion < 1;
     fog.color.copy(uniforms.horizon.value);
+    witherTone(fog.color, drain * 0.92);
     if (underwater > 0) {
       tint
         .copy(localLight.reef)

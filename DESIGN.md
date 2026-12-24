@@ -50,15 +50,17 @@ Solen replaced Drip in Turn 4. The file `src/drip.ts`, `createDrip` and the save
 
 ## The story and the blade
 
-`src/story.ts` owns the chapters, captions, tremors and rift fights. `src/hollow.ts` holds the data. Each entry in `sites` is a rift with a place, a radius, waves of guards, closing lines and up to three twists: `thorns`, `surge` and `drift`. The rifts can be closed in any order, so `beats` follows the number of shards instead of the place. `chapter` and `rifts` in the save record how far the story has gone and which rifts are closed. The story is off when the page runs a scripted pilot or a changed speed. The rest of the planet stays open throughout, and captions never take the controls.
+`src/story.ts` owns the chapters, captions, tremors and rift fights. `src/hollow.ts` holds the data. Each entry in `sites` is a rift with a place, a radius, waves of guards, closing lines and up to three twists: `thorns`, `surge` and `drift`. The rifts can be closed in any order, so `beats` follows the number of shards instead of the place. `chapter` and `rifts` in the save record how far the story has gone and which rifts are closed. The story is off when the page runs a scripted pilot or a changed speed. Captions never take the controls. Only the flight in `src/cataclysm.ts` and the falls into and out of the core do.
 
-- `src/blight.ts` holds up to eight wounds in one shared uniform. The ground, grass and every `clearView` material fade inside them. Ash keeps a mauve cast.
+- `src/blight.ts` gives every place to its nearest rift and holds eight wounds in one shared uniform. The w of each is how far its land has colour, in metres. The ground, sea, sky, grass and every `clearView` material fade beyond it. Ash keeps a mauve cast. `emptied(pos)` is the same measure for game rules: people, animals, gems, gates and quests all ask it.
+- `src/cataclysm.ts` is the flight round the planet. It borrows the camera after the ordinary one has been placed, starts from that view and ends on it. `src/main.ts` holds the simulation still, lengthens the lens and thins the fog while it runs.
+- `src/core.ts` runs the last part of the story and `src/coreArt.ts` builds the place, a hundred metres under the first rift. `src/bloom.ts` puts the planet in flower.
 - `riftGrounds` in `src/world.ts` levels the seven far sites and keeps trees and rocks off all eight.
 - `src/thorns.ts` grows the thorns and ties the heart to them. `src/surge.ts` rolls the waves over the ground and tells the story when one catches Solen.
 - `src/errands.ts` handles the lost belongings. `pocket` and `gifts` in the save record which are carried and which are home, and `progress.maxHearts` follows from them.
-- `src/rift.ts` draws the cracks, the heart and the column of light. One set moves to the nearest open rift.
+- `src/rift.ts` draws the cracks and the heart. One set moves to the nearest open rift. `src/pillars.ts` stands a light over every open rift.
 - `src/blade.ts` times the strokes and draws the trail. `bladeAngle` in `src/motion.ts` drives both the trail and the hero’s hands. `src/sword.ts` loads the held model.
-- `src/gloops.ts` keeps eight hidden guards for the rifts. They have a size and a number of blows, and spend a moment reeling after each one.
+- `src/gloops.ts` keeps eight hidden guards for the rifts and the core. There are no others. They have a size and a number of blows, and spend a moment reeling after each one.
 
 ## Routes and rides
 

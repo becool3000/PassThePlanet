@@ -47,7 +47,7 @@ export interface Controls {
   downHeld: boolean;
   pulse: boolean;
 }
-export type Area = "meadow" | "sky" | "cave";
+export type Area = "meadow" | "sky" | "cave" | "core";
 const clamp = T.MathUtils.clamp,
   TAU = Math.PI * 2;
 

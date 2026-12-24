@@ -9,6 +9,7 @@ import { nests } from "./neighborhoods";
 import { cloudDeck, cloudProfile } from "./cloudDeck";
 import { raceWindow } from "./vistas";
 import { CONFIG } from "./config";
+import { emptied } from "./blight";
 import { height, R } from "./world";
 import { play, playGem, prepareSong, prepareVoice, say, unlockAudio } from "./audio";
 
@@ -1290,7 +1291,7 @@ export function createSky(scene: T.Scene, actor: T.Object3D, P: Player) {
   function step(dt: number, input: Input) {
     playerPos.copy(P.up).multiplyScalar(R + P.altitude);
     if (mode === "ground") {
-      if (playerPos.distanceTo(meetPos) < CONFIG.meet.radius)
+      if (playerPos.distanceTo(meetPos) < CONFIG.meet.radius && !emptied(meetPos))
         startCarry(local(CC.home[0] + 3, CC.home[1], CC.deckAlt + 0.1, v4), "carryUp");
     } else if (mode === "carryUp" || mode === "carryDown") {
       carryT = Math.min(1, carryT + dt / CONFIG.meet.carryTime);
@@ -1864,6 +1865,7 @@ export function createSky(scene: T.Scene, actor: T.Object3D, P: Player) {
       );
     }
     const cg = carrier.group;
+    cg.visible = mode !== "ground" || !emptied(meetPos);
     if (mode === "carryUp" || mode === "carryDown") {
       cg.position.copy(P2.up).multiplyScalar(R + P2.altitude + 2.2);
       v1.crossVectors(P2.up, P2.forward);
