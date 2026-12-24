@@ -212,6 +212,8 @@ const scripted: Controls = {
   downHeld: false,
   pulse: false,
 };
+// What the controls say while the ground has her on her knees.
+const helpless: Controls = { ...scripted };
 let camY = P.altitude,
   walking = true,
   padHints = false;
@@ -267,9 +269,11 @@ function step(dt: number) {
   // The racing and digging pilots run the long outdoor approach. Keep
   // village footwork at walking pace, especially on the narrow mine ledges.
   if (b) scripted.run = !under && (!sky || sky.mode === "ground");
-  const c = b ? scripted : controls.sample();
-  input.x = b ? b.x : controls.x;
-  input.y = b ? b.y : controls.y;
+  if (!b && walking) motion.totter(dt);
+  const down = !b && motion.kneeling;
+  const c = b ? scripted : down ? helpless : controls.sample();
+  input.x = b ? b.x : down ? 0 : controls.x;
+  input.y = b ? b.y : down ? 0 : controls.y;
   input.beat = b ? b.beat : c.jump;
   input.pedal = sb ? sb.pedal : mb ? 0 : c.held ? 1 : 0;
   input.skip = sb ? sb.skip : mb ? false : controls.skip;
@@ -323,6 +327,7 @@ function step(dt: number) {
     }
     if (motion.justLanded > 6 && !motion.reduced && !motion.floating)
       springSpeed = -Math.min(2.8, (motion.justLanded - 6) * 0.17);
+    if (motion.felled && !motion.reduced) springSpeed = -2.6;
     springSpeed += (-169 * spring - 17 * springSpeed) * dt;
     spring += springSpeed * dt;
   } else if (!free && walking) motion.reset(P, here);
@@ -415,7 +420,7 @@ function frame(dt: number, establishing = false) {
   lead.lerp(tmp.copy(motion.horizontal).multiplyScalar(motion.reduced ? 0 : cameraLead), 1 - Math.exp(-dt * 6));
   focus
     .copy(drawUp)
-    .multiplyScalar(R + camY + 1.24 + spring)
+    .multiplyScalar(R + camY + 1.24 - 0.45 * T.MathUtils.smoothstep(motion.knee, 0, 1) + spring)
     .add(lead);
   if (
     !(mole && mole.cameraFor(camera, focus, orbit, drawUp, drawForward)) &&
@@ -423,9 +428,10 @@ function frame(dt: number, establishing = false) {
   ) {
     const boom = followDistance(camera.aspect, motion.reduced ? 0 : lead.length()) + 2.2 * skyView;
     chase.follow(camera, focus, drawUp, drawForward, orbit, boom, y, motion.area === "meadow", !continuous, dt);
-    // The ground shakes the lens, never the player.
+    // The ground shakes the lens. The worst of it throws Caelumbra too: see topple.
     const quake = motion.reduced ? 0 : adventure.quake;
     if (quake > 0.002) {
+      camera.position.addScaledVector(drawUp, Math.sin(time * 47 + 0.6) * 0.03 * quake);
       camera.rotateX(Math.sin(time * 43) * 0.0075 * quake);
       camera.rotateY(Math.sin(time * 37 + 1.3) * 0.006 * quake);
       camera.rotateZ(Math.sin(time * 31 + 2.1) * 0.009 * quake);
@@ -502,7 +508,8 @@ function frame(dt: number, establishing = false) {
   // The lens settles after a cut and follows Caelumbra up and down the page. Light
   // graphics leaves it out.
   const shown = sightTarget.value;
-  tilt += ((detail ? (walking ? 1 : 0.5) : 0) - tilt) * (1 - Math.exp(-dt * 2.5));
+  // From the sky the whole page is the picture, so it is left out there too.
+  tilt += ((detail && above < 12 ? (walking ? 1 : 0.5) : 0) - tilt) * (1 - Math.exp(-dt * (above < 12 ? 2.5 : 6)));
   const level =
     walking && above === 0 && shown.z < -0.5
       ? T.MathUtils.clamp(0.5 - (0.5 * shown.y) / (shown.z * Math.tan((camera.fov * Math.PI) / 360)), 0.32, 0.62)

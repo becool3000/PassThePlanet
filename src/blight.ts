@@ -60,6 +60,8 @@ vec3 wither(vec3 c,float d){
 
 // The distance from each rift to the furthest corner of its own land.
 export const landReach = new Float32Array(rifts);
+// The middle of each land, which is where the lens looks for it.
+export const landHeart = Array.from({ length: rifts }, () => new T.Vector3());
 export function survey() {
   const p = new T.Vector3(),
     probe = new T.Vector3(),
@@ -70,8 +72,10 @@ export function survey() {
     p.set(Math.cos(n * 2.39996) * r, y, Math.sin(n * 2.39996) * r).multiplyScalar(radius);
     const best = landAt(probe.copy(p).normalize()),
       w = blight.wounds.value[best];
+    landHeart[best].add(p);
     landReach[best] = Math.max(landReach[best], Math.hypot(p.x - w.x, p.y - w.y, p.z - w.z));
   }
+  for (const h of landHeart) h.normalize();
 }
 
 const at = new T.Vector3();

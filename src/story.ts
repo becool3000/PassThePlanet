@@ -34,8 +34,10 @@ const waking: Line[] = [
   [elder, "You still shine. Take up your blade, and begin where the headland is torn."],
 ];
 // The ground shakes harder each time, and closer together.
-const rumbles = [4, 8.5, 12, 14.8, 17, 18.8],
-  might = [0.35, 0.55, 0.85, 1.2, 1.7, 2.4],
+// Each one throws Caelumbra to her knees, and the last keeps her there.
+const rumbles = [4, 9, 13.4, 17.4, 21, 24.2],
+  might = [1.3, 1.8, 2.4, 3.1, 3.9, 5],
+  floored = [0.9, 1.1, 1.3, 1.5, 1.6, 9],
   fade = 3.4;
 const warnings: Record<number, Line[]> = {
   1: [[elder, "Caelumbra. Did you feel that?"]],
@@ -279,7 +281,9 @@ export function createStory(
   }
   function rumble(n: number) {
     quake = Math.max(quake, might[n]);
-    play("boom", 0.32 + n * 0.14);
+    m.topple(floored[n]);
+    play("boom", 0.4 + n * 0.12);
+    play("quake", 0.35 + n * 0.13);
     if (n > 1) play("rumble");
     if (warnings[n]) tale.say(warnings[n]);
   }

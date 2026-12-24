@@ -165,6 +165,10 @@ export function createEffects(scene: T.Scene) {
       if (!m.reduced) burst(here, color, Math.floor(14 * f), f, m.swimming);
       play(m.splash ? "splash" : m.popped ? "spring" : m.jumped ? "hop" : m.justLanded > 13 ? "thump" : "land");
     }
+    if (m.felled) {
+      if (!m.reduced) burst(here, 0xd9c7a2, 18, 1.3);
+      play("thump");
+    }
     if (m.dive > oldDive) play("whoosh");
     if (m.dash && !oldDash) play(m.form === "water" ? "jet" : m.form === "fire" ? "blaze" : "flit");
     if (m.burrow > oldDig) play("rumble");

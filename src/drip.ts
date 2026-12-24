@@ -917,7 +917,8 @@ export function createDrip(actor: T.Group) {
       tuck = mix(prev.tuck, m.tuck, fraction),
       spin = angleBetween(prev.spin, m.spin, fraction),
       flip = angleBetween(prev.flip, m.flip, fraction),
-      vy = mix(prev.vy, m.vy, fraction);
+      vy = mix(prev.vy, m.vy, fraction),
+      knelt = walking ? T.MathUtils.smoothstep(mix(prev.knee, m.knee, fraction), 0, 1) : 0;
     const flying = m.form === "air",
       water = m.form === "water";
     const reduced = m.reduced ? 0.42 : 1;
@@ -1365,7 +1366,7 @@ export function createDrip(actor: T.Group) {
       }
     }
     // In water the blade only comes out for a stroke.
-    const armed = walking && m.armed > 0 && (!wet || slashing) && !m.onKite && !m.swimming && !roll && !riding;
+    const armed = walking && m.armed > 0 && knelt < 0.1 && (!wet || slashing) && !m.onKite && !m.swimming && !roll && !riding;
     drawn = approach(drawn, armed ? 1 : 0, armed ? 60 : 14, dt);
     swing = approach(swing, slashing && armed ? 1 : 0, slashing ? 60 : 13, dt);
     held.visible = drawn > 0.5;
@@ -1384,6 +1385,7 @@ export function createDrip(actor: T.Group) {
       hold.setFromRotationMatrix(holdBasis.makeBasis(cross, edge3, flat));
       held.quaternion.slerp(hold, 1 - Math.exp(-dt * (slashing ? 80 : 14)));
     }
+    if (knelt > 0) kneel(knelt, t, reduced);
     settle();
     pace.set(0, 0, 0);
     if (walking) pace.copy(m.horizontal).addScaledVector(above, vy);
@@ -1403,6 +1405,41 @@ export function createDrip(actor: T.Group) {
     pose.tilt = tilt;
     pose.curl = tip;
     pose.buried = mound;
+  }
+
+  // Thrown down on hands and knees. On the way up one foot comes under her
+  // first, then the hands leave the ground and the rest follows.
+  function kneel(k: number, t: number, reduced: number) {
+    const low = T.MathUtils.smoothstep(k, 0, 0.75),
+      bow = T.MathUtils.smoothstep(k, 0.25, 1),
+      tremble = k * reduced;
+    pivot.rotation.x = mix(pivot.rotation.x, -1.24, bow) - 0.25 * low * (1 - bow);
+    pivot.rotation.z = pivot.rotation.z * (1 - k) + 0.018 * Math.sin(t * 38) * tremble;
+    pivot.position.x = mix(pivot.position.x, 0, k);
+    pivot.position.y = mix(pivot.position.y, 0.42, low) + 0.008 * Math.sin(t * 45) * tremble;
+    pivot.position.z = mix(pivot.position.z, 0.12, low);
+    pivot.updateMatrix();
+    stance.copy(pivot.matrix).invert();
+    hold.copy(pivot.quaternion).invert();
+    // She keeps her eyes on what is ahead of her.
+    headGroup.rotation.x = mix(headGroup.rotation.x, 0.62, bow);
+    for (let i = 0; i < limbs.length; i++) {
+      const { s, hand, shoe } = limbs[i],
+        back = s > 0 ? T.MathUtils.smoothstep(k, 0.5, 1) : T.MathUtils.smoothstep(k, 0, 0.6);
+      // Both are places on the ground, brought into the body.
+      const planted = s > 0 ? -0.2 * low * (1 - back) : 0;
+      arc.set(s * 0.12, mix(ankle, 0.13, back), mix(planted, 0.5, back)).applyMatrix4(stance);
+      arc.y += 0.82;
+      shoe.position.lerp(arc, low);
+      bend.setFromEuler(bendTo.set(-1.3 * back, -s * 0.1, 0));
+      shoe.quaternion.slerp(bend.premultiply(hold), low);
+      arc.set(s * 0.21, 0.09, -0.46).applyMatrix4(stance);
+      arc.y += 0.82;
+      hand.position.lerp(arc, bow);
+      limbs[i].wave *= 1 - k;
+      limbs[i].trail *= 1 - k;
+    }
+    armSwing *= 1 - k;
   }
 
   function perform(pedals: FlightPose | null, beat: BeatPose | null, reduced: boolean, riding: boolean) {

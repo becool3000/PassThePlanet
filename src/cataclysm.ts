@@ -1,23 +1,35 @@
 // The two flights to orbit. On the night the Hollow wakes, the lens leaves Caelumbra
-// and flies round the planet as each rift opens, swallows its land's colour and
-// breaks the land away, climbs until the whole world hangs in pieces below, and
-// then falls back to where Caelumbra lies face down. Each time a rift closes, it
+// and stops high over each land in turn while its rift swallows the colour and
+// tears it free, climbs until the whole world hangs in pieces below, and then
+// falls back to where Caelumbra lies face down. Each time a rift closes, it
 // climbs again to watch that land sink home and its colour return.
 import * as T from "three";
 import { play } from "./audio";
-import { blight, everywhere, landReach } from "./blight";
+import { blight, everywhere, landHeart, landReach } from "./blight";
 import { adrift, faults, order as road } from "./faults";
 import { sites } from "./hollow";
 import { R, height } from "./world";
 
 const { clamp, lerp, smoothstep, smootherstep } = T.MathUtils;
-const rising = 3.1,
+const rising = 4.4,
   hold = 2.3,
   falling = 1.05,
   settling = 0.95,
   lying = 1.7,
   waking = 2.6,
-  drainTime = 2.7,
+  // Over each land: its colour goes, it tears free, and it climbs. Every stop is
+  // a little shorter than the one before.
+  drainTime = 2.5,
+  parted = 2.1,
+  climbing = 2.5,
+  watch = 1.9,
+  // How far off straight down the lens looks, in radians round the planet.
+  askance = 0.28,
+  // The far side of a land is foreshortened, so its middle on the page lies past
+  // its middle on the ground, by this many radians.
+  beyond = 0.02,
+  // How much of a land's climb the lens follows.
+  follow = 0.55,
   // How far the lands are flung, as seen from orbit.
   flung = 64,
   // Up, a while to watch, and down again.
@@ -100,7 +112,7 @@ function flecks(scene: T.Scene) {
         vec4 v=modelViewMatrix*vec4(at,1.);
         gl_Position=projectionMatrix*v;
         show=smoothstep(0.,.08,k)*(1.-smoothstep(.93,1.,k));
-        gl_PointSize=clamp((1.1+1.5*seed.w)*scale/max(1.,-v.z),1.5,30.)*step(.001,show);
+        gl_PointSize=clamp((1.8+2.6*seed.w)*scale/max(1.,-v.z),1.5,30.)*step(.001,show);
         hue=tint;
       }`,
       fragmentShader: `
@@ -132,13 +144,17 @@ export function createCataclysm(
     dust = flecks(scene);
   const dirs = sites.map((s) => s.pos.clone().normalize()),
     order: number[] = [],
-    // When the flight passes over each rift, in seconds from its start.
-    passes = new Float32Array(sites.length + 1),
+    // When the lens comes to rest over each land and when it moves on, in seconds.
+    comes = new Float32Array(sites.length + 1),
+    goes = new Float32Array(sites.length),
+    // How quickly each land goes. 1 is the first.
+    paces = new Float32Array(sites.length),
     begins = new Float32Array(sites.length),
     // When each land breaks away.
     breaks = new Float32Array(sites.length);
   const aim = new T.Vector3(),
     old = new T.Vector3(),
+    origin = new T.Vector3(),
     heading = new T.Vector3(1, 0, 0),
     over = new T.Vector3(),
     look = new T.Vector3(),
@@ -170,6 +186,10 @@ export function createCataclysm(
     leaving = -1,
     nudged = 0,
     orbit = 900,
+    // The height from which one land fills the page.
+    stand = 330,
+    // How far the lens has followed the land it is watching as that rises.
+    loft = 0,
     space = 0,
     mending = -1,
     touched = -1,
@@ -182,17 +202,20 @@ export function createCataclysm(
     const first = road.indexOf(home);
     order.length = 0;
     for (let i = 0; i < road.length; i++) order.push(road[(first + i) % road.length]);
-    let t = 0.35;
+    let t = rising;
     order.forEach((r, i) => {
-      if (i) t += 0.6 + 0.82 * dirs[r].angleTo(dirs[order[i - 1]]);
-      passes[i] = t;
-      begins[r] = Math.max(0, t - 1.05);
-      breaks[r] = i ? begins[r] + 0.5 : 0.7;
+      const pace = 1 - 0.3 * (i / (order.length - 1));
+      paces[r] = pace;
+      if (i) t += (1.15 + 0.55 * landHeart[r].angleTo(landHeart[order[i - 1]])) * pace;
+      comes[i] = t;
+      begins[r] = t - 0.35 * pace;
+      // The first land has lost its colour already.
+      breaks[r] = i ? begins[r] + parted * pace : t - 0.3;
+      goes[i] = t = breaks[r] + watch * pace;
     });
     begins[home] = -1e4;
     // The last leg climbs back over the first rift.
-    passes[sites.length] = t + 1.4 + 0.7 * dirs[order[sites.length - 1]].angleTo(dirs[0]);
-    flight = passes[sites.length];
+    comes[sites.length] = flight = t + 3.4;
   }
   function empty() {
     for (let i = 0; i < sites.length; i++) blight.wounds.value[i].w = -10;
@@ -202,14 +225,12 @@ export function createCataclysm(
     active = fresh = true;
     calm = reduced;
     finish = done;
-    clock = beat = alt = lie = crouch = shake = space = nudged = 0;
+    clock = beat = alt = lie = crouch = shake = space = nudged = loft = 0;
     down = placed = false;
     leaving = mending = -1;
     plan(home);
     dust.pull.value.fill(-1);
     blight.soft.value = 24;
-    aim.copy(dirs[home]);
-    heading.copy(dirs[order[1]]).addScaledVector(aim, -aim.dot(dirs[order[1]])).normalize();
     document.body.classList.add("cinema");
     if (calm) leave();
   }
@@ -230,7 +251,7 @@ export function createCataclysm(
     touched = -1;
     landed = home;
     finish = done;
-    clock = beat = alt = lie = crouch = shake = space = nudged = 0;
+    clock = beat = alt = lie = crouch = shake = space = nudged = loft = 0;
     down = placed = false;
     leaving = -1;
     aim.copy(dirs[land]);
@@ -272,20 +293,29 @@ export function createCataclysm(
   });
 
   // @frame-begin
-  function drains(t: number, dt: number) {
+  function drains(t: number) {
     for (let i = 0; i < sites.length; i++) {
-      // The land tears free, hangs back a moment and drifts out.
-      const free = clamp((t - breaks[i]) / 3.4, 0, 1),
+      // The land tears free, hangs back a moment and climbs, juddering.
+      const free = clamp((t - breaks[i]) / (climbing * paces[i]), 0, 1),
         l = faults.lands.value[i];
       if (free > 0 && l.w === 0) {
         play("landBreak");
-        shake = Math.max(shake, 1.25);
+        play("quake");
+        shake = 3.4;
       }
-      l.w = free > 0 ? 0.02 + flung * (0.22 * smoothstep(free, 0, 0.18) + 0.78 * smootherstep(free, 0.1, 1)) : 0;
+      if (free > 0 && free < 1) shake = Math.max(shake, 1.5 * (1 - free));
+      l.w =
+        free > 0
+          ? Math.max(
+              0.02,
+              flung * (0.16 * smoothstep(free, 0, 0.12) + 0.84 * smootherstep(free, 0.08, 1)) +
+                1.5 * Math.sin(t * 41 + i) * smoothstep(free, 0, 0.06) * (1 - smoothstep(free, 0.4, 1)),
+            )
+          : 0;
     }
     for (let i = 0; i < sites.length; i++) {
       const w = blight.wounds.value[i],
-        k = clamp((t - begins[i]) / drainTime, 0, 1);
+        k = clamp((t - begins[i]) / (drainTime * paces[i]), 0, 1);
       if (begins[i] < -1000) continue;
       if (k > 0 && dust.pull.value[i] < 0) {
         play("boom");
@@ -296,35 +326,46 @@ export function createCataclysm(
       dust.pull.value[i] = k > 0 ? k : -1;
     }
   }
-  // Where the flight is aimed t seconds in, along the great circles.
+  // Along the great circle from one direction to another.
+  function arcTo(out: T.Vector3, a: T.Vector3, b: T.Vector3, k: number) {
+    const angle = a.angleTo(b);
+    if (angle < 0.001) return out.copy(b);
+    const from = Math.sin((1 - k) * angle) / Math.sin(angle),
+      to = Math.sin(k * angle) / Math.sin(angle);
+    return out.set(a.x * from + b.x * to, a.y * from + b.y * to, a.z * from + b.z * to).normalize();
+  }
+  // Where the flight is aimed t seconds in. It rests on the middle of each land.
   function trace(t: number, dt: number) {
     let leg = 0;
-    while (leg < sites.length - 1 && t > passes[leg + 1]) leg++;
-    const a = dirs[order[leg]],
-      b = leg === sites.length - 1 ? dirs[0] : dirs[order[leg + 1]],
-      k = clamp((t - passes[leg]) / Math.max(0.01, passes[leg + 1] - passes[leg]), 0, 1);
-    const angle = a.angleTo(b);
-    if (angle > 0.001) {
-      look
-        .copy(a)
-        .multiplyScalar(Math.sin((1 - k) * angle) / Math.sin(angle))
-        .addScaledVector(b, Math.sin(k * angle) / Math.sin(angle));
-    } else look.copy(a);
-    old.copy(aim);
-    // Cutting the corners keeps the flight one long line.
-    aim.lerp(look, 1 - Math.exp(-dt * 3.4)).normalize();
-    old.subVectors(aim, old);
-    if (old.lengthSq() > 1e-9) heading.lerp(old.normalize(), 1 - Math.exp(-dt * 2.6));
+    while (leg < sites.length - 1 && t > comes[leg + 1]) leg++;
+    if (t <= comes[0]) arcTo(aim, origin, landHeart[order[0]], smootherstep(t, rising * 0.12, rising));
+    else {
+      const to = leg === sites.length - 1 ? dirs[0] : landHeart[order[leg + 1]];
+      arcTo(aim, landHeart[order[leg]], to, smootherstep(t, goes[leg], comes[leg + 1]));
+    }
+    const watched = order[t > goes[leg] && leg < sites.length - 1 ? leg + 1 : leg];
+    loft += (faults.lands.value[watched].w - loft) * (1 - Math.exp(-dt * 2.2));
+    // The page never spins. It leans slowly round whatever it is watching.
+    old.crossVectors(aim, heading);
+    heading.addScaledVector(old, dt * 0.05);
     // Up in the dark the lens rolls round to match the way Caelumbra will lie.
-    if (t > flight - 0.8) heading.lerp(facing, 1 - Math.exp(-dt * 2.2));
+    if (t > goes[sites.length - 1] + 0.8) {
+      if (heading.dot(facing) < -0.9) heading.addScaledVector(old, dt * 2.2);
+      heading.lerp(facing, 1 - Math.exp(-dt * 1.8));
+    }
     heading.addScaledVector(aim, -aim.dot(heading)).normalize();
   }
-  // Behind the aim by an amount that shrinks to nothing in high orbit.
+  // Looks down on the aim from a little to one side, so that a land can be seen
+  // to rise, and from straight above in high orbit. The aim stays centred.
   function hover(k: number, up: T.Vector3) {
-    const back = lerp(0.42 + alt * 0.0011, 0.1, k);
+    const back = lerp(Math.min(askance, (alt * 0.9) / R), 0.1, k);
     over.copy(aim).multiplyScalar(Math.cos(back)).addScaledVector(heading, -Math.sin(back)).normalize();
     eye.copy(over).multiplyScalar(R + alt);
-    look.copy(aim).multiplyScalar(R * (1 - k));
+    const far = smoothstep(alt, 6, 120);
+    look
+      .copy(aim)
+      .addScaledVector(heading, beyond * far)
+      .multiplyScalar((R + (12 + follow * loft) * far) * (1 - k));
     upright.copy(heading).addScaledVector(over, 0.5).normalize();
     skyUp.copy(up).lerp(over, smoothstep(alt, 6, 60)).normalize();
   }
@@ -343,6 +384,12 @@ export function createCataclysm(
       fromTurn.copy(camera.quaternion);
       const half = Math.min(1, camera.aspect) * Math.tan((camera.fov * Math.PI) / 360);
       orbit = R / Math.sin(Math.atan(half) * 0.7) - R;
+      stand = orbit * 0.68;
+      origin.copy(up);
+      if (mending < 0) {
+        aim.copy(up);
+        heading.copy(forward);
+      }
     }
     clock += dt;
     nudged = Math.max(0, nudged - dt);
@@ -351,7 +398,7 @@ export function createCataclysm(
     beat -= dt;
     dust.scale.value = innerHeight * 0.9;
     dust.mesh.visible = !down && leaving < 0;
-    if (mending >= 0) return restore(camera, dt, time, up, forward);
+    if (mending >= 0) return restore(camera, dt, time, up, forward, altitude);
     if (leaving >= 0) {
       leaving += dt;
       if (leaving > 1 && !down) lay();
@@ -363,13 +410,15 @@ export function createCataclysm(
     }
     if (down) return wake(camera, dt, time, up, forward, altitude);
     if (calm) return;
-    const t = clock - rising * 0.55,
-      top = rising * 0.55 + flight;
-    drains(t, dt);
+    const t = clock,
+      top = flight;
+    drains(t);
     if (clock < top + hold) {
-      if (t > 0) trace(t, dt);
-      const climb = smootherstep(t, flight * 0.66, flight + 0.5);
-      alt = lerp(lerp(6, 96, smootherstep(clock, 0, rising)), orbit, climb * climb);
+      trace(t, dt);
+      const climb = smootherstep(t, goes[sites.length - 1], flight);
+      // Each doubling of the height takes as long as the last.
+      const low = Math.max(0, altitude) + 8;
+      alt = lerp(low * Math.pow(stand / low, smootherstep(clock, 0, rising)), orbit, climb);
       space = smoothstep(alt, 170, orbit * 0.8);
       hover(climb, up);
       if (beat <= 0 && t > flight) {
@@ -378,10 +427,10 @@ export function createCataclysm(
       }
       aimLens(camera);
       if (clock < rising) {
-        const k = smootherstep(clock, 0, rising);
-        camera.position.lerpVectors(fromPos, eye, k * k);
+        const k = smootherstep(clock, 0, rising * 0.45);
+        camera.position.lerpVectors(fromPos, eye, k);
         turn.copy(camera.quaternion);
-        camera.quaternion.slerpQuaternions(fromTurn, turn, smootherstep(clock, 0, rising * 0.8));
+        camera.quaternion.slerpQuaternions(fromTurn, turn, k);
       }
     } else {
       // Down it comes. The stop is a jolt a few metres over the grass.
@@ -411,7 +460,7 @@ export function createCataclysm(
       if (k >= 1) {
         lay();
         clock = 0;
-        shake = 2.6;
+        shake = 3.4;
         play("boom");
         play("quake");
       }
@@ -425,7 +474,7 @@ export function createCataclysm(
     landed();
   }
   // Up to orbit, where the land sinks back into the planet, and down again.
-  function restore(camera: T.PerspectiveCamera, dt: number, time: number, up: T.Vector3, forward: T.Vector3) {
+  function restore(camera: T.PerspectiveCamera, dt: number, time: number, up: T.Vector3, forward: T.Vector3, altitude: number) {
     const land = faults.lands.value[mending],
       wound = blight.wounds.value[mending];
     if (clock <= dt) heading.copy(forward).addScaledVector(aim, -aim.dot(forward)).normalize();
@@ -452,7 +501,7 @@ export function createCataclysm(
       if (k >= 1) {
         arrive();
         play("landHome");
-        shake = 1.5;
+        shake = 2.4;
       }
     } else {
       touched += dt;
@@ -463,20 +512,28 @@ export function createCataclysm(
       // Its colours stream back out of the light they were drawn into.
       dust.pull.value[mending] = k < 1 ? 1 - k : -1;
     }
-    const out = 8 + (orbit * 0.8 - 8) * c * c,
-      back = lerp(0.2, 0.86, c);
-    aim.copy(dirs[mending]);
+    // The land keeps the middle of the page all the way up and all the way down.
+    const low = Math.max(0, altitude) + 8,
+      out = low * Math.pow((stand * 1.12) / low, c),
+      back = Math.min(askance + 0.08, (out * 0.9) / R);
+    arcTo(aim, origin, landHeart[mending], smootherstep(c, 0.1, 0.9));
+    heading.addScaledVector(aim, -aim.dot(heading)).normalize();
     old.crossVectors(aim, heading);
     const swing = 0.4 * smootherstep(clock, 0, top + descent);
     look.copy(heading).multiplyScalar(Math.cos(swing)).addScaledVector(old, Math.sin(swing));
     over.copy(aim).multiplyScalar(Math.cos(back)).addScaledVector(look, -Math.sin(back)).normalize();
     upright.copy(look).addScaledVector(over, 0.5).normalize();
-    eye.copy(over).multiplyScalar(R + out);
-    look.copy(aim).multiplyScalar(R * lerp(1, 0.4, c));
+    // The land lifts away from under the lens as the world comes into view, and
+    // the lens stays above it.
+    faults.poise.value = land.w * (1 - smoothstep(c, 0.02, 0.5));
+    loft = land.w - faults.poise.value;
+    eye.copy(over).multiplyScalar(R + Math.max(out + loft * (1 - smoothstep(c, 0.5, 0.95)), height(over) + loft + 5));
+    look
+      .copy(aim)
+      .multiplyScalar(R + lerp(altitude + 1, 12, c) + follow * loft * c + loft * (1 - c));
     alt = out * smoothstep(c, 0, 0.12);
     space = smoothstep(alt, 170, orbit * 0.7);
     skyUp.copy(up).lerp(over, smoothstep(alt, 6, 60)).normalize();
-    faults.poise.value = land.w * (1 - smoothstep(c, 0.02, 0.5));
     fromPos.copy(camera.position);
     fromTurn.copy(camera.quaternion);
     aimLens(camera);
