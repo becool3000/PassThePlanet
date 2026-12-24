@@ -1,5 +1,7 @@
 # Lore bible: creation (Open planet turn)
 
+Looking for how to solve something? See the [puzzle guide](PUZZLES.md).
+
 Scope of this turn: creation of the Wingdian, Guardian, Aletian, Molepeople and Humans. The other 7 of the 12 races (shown as ???) are left for later turns. Turn 4 names four of them below and leaves three open.
 
 ## The story of Jamference (canon, approved 2026-12-19)

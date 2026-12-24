@@ -114,7 +114,7 @@ Progress saves in this browser when local storage is available. A new visit begi
 
 Back on the surface, pick a landmark near one of the three stone heads. Look away for a while, then check the distance again.
 
-Explore the [creation story](lore/LORE.md) and [glossary](lore/GLOSSARY.md). Future contributors can change the story or invent something entirely new.
+Explore the [creation story](lore/LORE.md) and [glossary](lore/GLOSSARY.md). If you get stuck, the [puzzle guide](lore/PUZZLES.md) has every answer. Future contributors can change the story or invent something entirely new.
 
 ## Turn 1 · The original headland
 

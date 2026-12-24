@@ -377,6 +377,12 @@ export function createCore(
   }
   // Somebody left by the Journal, or fell and woke up somewhere else.
   function leave() {
+    // Never past the ending: the Hollow is full, and the planet has yet to see it.
+    if (act === "filled" || (act === "rising" && swept)) {
+      swept = true;
+      surface();
+      return;
+    }
     calm();
     act = "away";
     held = -1;
@@ -634,7 +640,10 @@ export function createCore(
     const was = after;
     after += dt;
     if (was < 1.6 && after >= 1.6) tale.say(flowering);
-    if (was < 21 && after >= 21) veil.roll(true);
+    if (was < 21 && after >= 21) {
+      veil.roll(true);
+      progress.part();
+    }
     if (was < 37 && after >= 37) {
       veil.roll(false);
       theme(-1);
@@ -814,7 +823,8 @@ export function createCore(
       if (!label || drop > 0) return false;
       if (act === "away") descend();
       else if (act === "still") embrace();
-      else if (label === "Climb back up") ascend(false);
+      // Whoever closed the game before the goodbyes hears them on the next way up.
+      else if (label === "Climb back up") ascend(progress.data.chapter < 4);
       else tale.say(visits[visit++ % visits.length]);
       return true;
     },

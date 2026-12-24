@@ -416,6 +416,11 @@ export class Progress {
     this.data.chapter = Math.max(3, this.data.chapter);
     this.save();
   }
+  // The story is over once everybody has said goodbye.
+  part() {
+    this.data.chapter = Math.max(4, this.data.chapter);
+    this.save();
+  }
   lost(i: number) {
     const bit = 1 << i;
     return (this.data.rifts & bit) !== 0 && ((this.data.pocket | this.data.gifts) & bit) === 0;

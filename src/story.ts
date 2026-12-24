@@ -264,19 +264,25 @@ export function createStory(
       step = now < total ? nextStep(land) : null,
       goal = next < 0 ? "The way to the core" : "The bridge to " + landName(next);
     card.show(goal, now, total, step ? step.words : next < 0 ? "The heart is ready" : "Cross the bridge of light");
-    if (land === building) {
+    // The last thread of all can be given in the sky, and the planet closed and
+    // opened again before anyone is back on the ground. The way down must open then too.
+    if (next < 0 && now >= total && (land !== building || now > lit)) {
+      play("shardGive");
+      play("ring");
+      quake = Math.max(quake, 0.12);
+      score.bridge();
+      play("treasure");
+      tale.say(spanned[land]);
+      progress.settle();
+      hud.toast("The planet is whole", "Go home to the ring of stones, on the hill above the bay.", 5, 4);
+      guideOn();
+    } else if (land === building) {
       if (now > lit) {
         play("shardGive");
         play("ring");
         quake = Math.max(quake, 0.12);
         if (now < total) hud.toast("A thread of light · " + now + " / " + total, "Queen Nymara is gathering them for " + goal.charAt(0).toLowerCase() + goal.slice(1), 4, 3);
-        else if (next < 0) {
-          score.bridge();
-          play("treasure");
-          tale.say(spanned[land]);
-          progress.settle();
-          hud.toast("The planet is whole", "Go home to the ring of stones, on the hill above the bay.", 5, 4);
-        } else {
+        else {
           due = land;
           patience = 0;
           crossing.hold();
