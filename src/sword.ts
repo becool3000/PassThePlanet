@@ -1,4 +1,4 @@
-// The Wayfinder Blade in Solen's hand, drawn in the same flat colour and ink.
+// The Wayfinder Blade in Caelumbra's hand, drawn in the same flat colour and ink.
 import * as T from "three";
 import { cel, inked } from "./cel";
 import { readParts } from "./glb";

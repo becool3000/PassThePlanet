@@ -27,7 +27,7 @@ import { welcome } from "./forms";
 import { R, height } from "./world";
 
 const waking: Line[] = [
-  [elder, "Solen. Something under the world has woken."],
+  [elder, "Caelumbra. Something under the world has woken."],
   [elder, "It is the Hollow. It has drunk the colour from every land, and everyone who lived there."],
   [elder, "With no heart to hold them, the lands have come apart. Mend them, and they will find each other again."],
   [elder, "You still shine. Take up your blade, and begin where the headland is torn."],
@@ -37,9 +37,9 @@ const rumbles = [4, 8.5, 12, 14.8, 17, 18.8],
   might = [0.35, 0.55, 0.85, 1.2, 1.7, 2.4],
   fade = 3.4;
 const warnings: Record<number, Line[]> = {
-  1: [[elder, "Solen. Did you feel that?"]],
+  1: [[elder, "Caelumbra. Did you feel that?"]],
   3: [[elder, "That is not the tide. It is coming up from below."]],
-  5: [[elder, "The colour. Solen, look at the colour."]],
+  5: [[elder, "The colour. Caelumbra, look at the colour."]],
 };
 const swingHint: Record<Device, string> = {
   keys: "Press F to swing, or click while the mouse is locked. Press again to combo.",
@@ -132,7 +132,7 @@ export function createStory(
     ahead = new T.Vector3();
   let clock = 0,
     beat = 0,
-    // The land that Solen is standing in when it begins.
+    // The land that Caelumbra is standing in when it begins.
     home = -1,
     waited = 0,
     quake = 0,
@@ -298,7 +298,7 @@ export function createStory(
     effects.burst(rift.heart, 0xffd36b, m.reduced ? 6 : 40, 1.7);
     m.delight = 0.9;
   }
-  // The heart is out of cover: it can be struck until it closes or Solen falls.
+  // The heart is out of cover: it can be struck until it closes or Caelumbra falls.
   function expose() {
     const { surge: waves, hint } = sites[current];
     phase = "bare";
@@ -410,7 +410,7 @@ export function createStory(
     if (!health) close();
     else if (before > 2 && health <= 2) send(sites[current].waves[0]);
   }
-  // Play goes on as usual while the ground gets worse. Then the land that Solen
+  // Play goes on as usual while the ground gets worse. Then the land that Caelumbra
   // is standing in loses its colour, and the Hollow has the whole planet.
   function prologue(dt: number, centre: T.Vector3) {
     if (home === -2) return;
@@ -434,7 +434,7 @@ export function createStory(
       home = -2;
     }
   }
-  // Returns true when the Hollow has hurt Solen.
+  // Returns true when the Hollow has hurt Caelumbra.
   function step(dt: number, area: Area, centre: T.Vector3, stroke: Stroke | null, device: Device, p: Player) {
     if (!told) return false;
     tale.step(dt);

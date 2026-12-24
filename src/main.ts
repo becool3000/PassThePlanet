@@ -245,7 +245,7 @@ function step(dt: number) {
   lastForward.copy(forward);
   lastAltitude = P.altitude;
   lastPitch = pitch;
-  // The sky is falling. Solen waits until the lens comes back.
+  // The sky is falling. Caelumbra waits until the lens comes back.
   if (cataclysm.active) {
     if (controls.sample().jump || controls.skip) cataclysm.press();
     motion.horizontal.set(0, 0, 0);
@@ -494,7 +494,7 @@ function frame(dt: number, establishing = false) {
     camera.updateMatrixWorld();
     sightTarget.value.copy(actor.position).addScaledVector(drawUp, 0.83).applyMatrix4(camera.matrixWorldInverse);
   } else sightTarget.value.set(0, 0, 0);
-  // The lens settles after a cut and follows Solen up and down the page. Light
+  // The lens settles after a cut and follows Caelumbra up and down the page. Light
   // graphics leaves it out.
   const shown = sightTarget.value;
   tilt += ((detail ? (walking ? 1 : 0.5) : 0) - tilt) * (1 - Math.exp(-dt * 2.5));

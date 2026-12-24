@@ -56,31 +56,31 @@ Every race leans a little toward Light or toward Darkness, the way one place lie
 
 When Light met Darkness, a single stray spark slipped free where sky, sea and stone met in equal measure. The first thing the wanderer remembers is the wind over the grass of Sunrise Headland. The second is a voice in the shallows saying, “And here you are, standing upon my shore.”
 
-Queen Nymara of the Aletians names the young traveller **Solen** — born carrying both sun and shade within a single heartbeat. She teaches Solen to breathe beneath the waves. Five Royal Pearls hold five views of the night the homeland sank. The Queen remembers a Guardian reaching down. The reason for the sinking is still a mystery.
+Queen Nymara of the Aletians names the young traveller **Caelumbra** — born carrying both sun and shade within a single heartbeat. She teaches Caelumbra to breathe beneath the waves. Five Royal Pearls hold five views of the night the homeland sank. The Queen remembers a Guardian reaching down. The reason for the sinking is still a mystery.
 
-Zephyr Quill teaches Solen how to ride the high air above the Wingdian city. Mica teaches Solen to listen to the stone beneath Lamp Square. Together with Nymara’s gift, those lessons let Solen answer the three seals in the abyss.
+Zephyr Quill teaches Caelumbra how to ride the high air above the Wingdian city. Mica teaches Caelumbra to listen to the stone beneath Lamp Square. Together with Nymara’s gift, those lessons let Caelumbra answer the three seals in the abyss.
 
-Solen asks Mossbell how far the wood goes. The owl looks straight up. There’s a tiny ember caught in a leaf. “Saffra’s lit the chimneys again.” Across the ice, Skell has a letter addressed to “Solen, wherever the wind carries you”. Orra keeps a telescope in Starfall Basin for a night when the four beacons shine together.
+Caelumbra asks Mossbell how far the wood goes. The owl looks straight up. There’s a tiny ember caught in a leaf. “Saffra’s lit the chimneys again.” Across the ice, Skell has a letter addressed to “Caelumbra, wherever the wind carries you”. Orra keeps a telescope in Starfall Basin for a night when the four beacons shine together.
 
 The little animals at the wildflowers know routes no mapmaker has walked. Ask one to show you the way and be ready to leave the ground.
 
-Solen and the little black gloops leave all seven unnamed peoples open for future turns. No one has established where the gloops come from or whether they have any connection to the Hollow.
+Caelumbra and the little black gloops leave all seven unnamed peoples open for future turns. No one has established where the gloops come from or whether they have any connection to the Hollow.
 
 ## Turn 4 · The two dragons
 
-The oldest tellers say Light and Darkness were two dragons, one breathing ice and one flame, who hated and loved each other because there was nobody else. Their breath made the sun, their embrace made the world, and the one breath left over became Solen.
+The oldest tellers say Light and Darkness were two dragons, one breathing ice and one flame, who hated and loved each other because there was nobody else. Their breath made the sun, their embrace made the world, and the one breath left over became Caelumbra.
 
 ## Turn 4 · The Hollow speaks
 
-The Hollow breaks the planet’s heart into eight shards and tears the surface open in eight places. In a single hour the colour drains out of every land, and everyone who lived there goes with it. Only Solen is left, face down in the ash. They get up. Each rift they close with the Wayfinder Blade brings one land and its people home.
+The Hollow breaks the planet’s heart into eight shards and tears the surface open in eight places. In a single hour the colour drains out of every land, and everyone who lived there goes with it. With no heart to hold them, the lands break away and drift out from the dark. Only Caelumbra is left, face down in the ash. They get up. Each rift they close with the Wayfinder Blade brings one land and its people home. The land sinks back to its place beside the others, and what its people are given back they return as light: a bridge to the next land still adrift.
 
 When half the shards are home, the Hollow speaks for the first time. “You slipped away when the light met the dark. I am the place you left.” It is the space the stray spark left behind.
 
 Queen Nymara’s three notes rang from the island of Three Bells. They were a warning. On the night the Aletian city sank, the ground beneath it was opening, and the Guardian laid the city over the wound like a hand.
 
-With all eight shards together the heart beats again. The Hollow asks Solen to come down.
+With all eight shards together the heart beats again. The Hollow asks Caelumbra to come down.
 
-At the core the Hollow wears the shape Solen left behind, first as an echo and then as a giant. When the blade has done all it can, there is nothing in front of Solen but an empty place. No one had ever thought to fill it. They carry the shards in, one by one, and then stay.
+At the core the Hollow wears the shape Caelumbra left behind, first as an echo and then as a giant. When the blade has done all it can, there is nothing in front of Caelumbra but an empty place. No one had ever thought to fill it. They carry the shards in, one by one, and then stay.
 
 The Hollow keeps the heart warm now. Above it, the whole planet is in flower.
 

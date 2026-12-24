@@ -1,7 +1,7 @@
-// The two flights to orbit. On the night the Hollow wakes, the lens leaves Solen
+// The two flights to orbit. On the night the Hollow wakes, the lens leaves Caelumbra
 // and flies round the planet as each rift opens, swallows its land's colour and
 // breaks the land away, climbs until the whole world hangs in pieces below, and
-// then falls back to where Solen lies face down. Each time a rift closes, it
+// then falls back to where Caelumbra lies face down. Each time a rift closes, it
 // climbs again to watch that land sink home and its colour return.
 import * as T from "three";
 import { play } from "./audio";
@@ -124,7 +124,7 @@ function flecks(scene: T.Scene) {
 export function createCataclysm(
   scene: T.Scene,
   voices: { step(dt: number): void },
-  // Puts Solen on the ground by the first rift, facing it.
+  // Puts Caelumbra on the ground by the first rift, facing it.
   put: () => void,
 ) {
   const skip = curtain(),
@@ -152,7 +152,7 @@ export function createCataclysm(
     matrix = new T.Matrix4(),
     sunward = new T.Vector3(),
     skyUp = new T.Vector3(),
-    // The same way put() turns Solen: towards the first rift from its side.
+    // The same way put() turns Caelumbra: towards the first rift from its side.
     facing = new T.Vector3(-1, 0, 0).projectOnPlane(dirs[0]).normalize();
   let active = false,
     calm = false,
@@ -178,7 +178,7 @@ export function createCataclysm(
     finish = () => {};
 
   function plan(home: number) {
-    // Once round the planet, along the road that Solen will have to mend.
+    // Once round the planet, along the road that Caelumbra will have to mend.
     const first = road.indexOf(home);
     order.length = 0;
     for (let i = 0; i < road.length; i++) order.push(road[(first + i) % road.length]);
@@ -221,7 +221,7 @@ export function createCataclysm(
     }
   }
   // Closes over a land whose rift has just healed. `home` is called as it comes
-  // to rest, and `done` when the lens is back with Solen.
+  // to rest, and `done` when the lens is back with Caelumbra.
   function mend(land: number, reduced: boolean, home: () => void, done: () => void) {
     if (active) return;
     active = fresh = true;
@@ -315,7 +315,7 @@ export function createCataclysm(
     aim.lerp(look, 1 - Math.exp(-dt * 3.4)).normalize();
     old.subVectors(aim, old);
     if (old.lengthSq() > 1e-9) heading.lerp(old.normalize(), 1 - Math.exp(-dt * 2.6));
-    // Up in the dark the lens rolls round to match the way Solen will lie.
+    // Up in the dark the lens rolls round to match the way Caelumbra will lie.
     if (t > flight - 0.8) heading.lerp(facing, 1 - Math.exp(-dt * 2.2));
     heading.addScaledVector(aim, -aim.dot(heading)).normalize();
   }
@@ -333,7 +333,7 @@ export function createCataclysm(
     matrix.lookAt(eye, look, upright);
     camera.quaternion.setFromRotationMatrix(matrix);
   }
-  // Called with the lens already in its ordinary place behind Solen, which is
+  // Called with the lens already in its ordinary place behind Caelumbra, which is
   // where this scene starts from and comes back to.
   function shoot(camera: T.PerspectiveCamera, dt: number, time: number, up: T.Vector3, forward: T.Vector3, altitude: number) {
     voices.step(dt);
@@ -387,7 +387,7 @@ export function createCataclysm(
       // Down it comes. The stop is a jolt a few metres over the grass.
       const k = clamp((clock - top - hold) / falling, 0, 1);
       if (beat > -1) {
-        // Solen is moved in this frame and only drawn from the next.
+        // Caelumbra is moved in this frame and only drawn from the next.
         beat = -1e4;
         put();
         placed = true;
@@ -487,7 +487,7 @@ export function createCataclysm(
     jolt(camera, time);
     if (clock > top + descent) end();
   }
-  // A place beside Solen's head, from high above it (1) to low in the grass (0).
+  // A place beside Caelumbra's head, from high above it (1) to low in the grass (0).
   function close(up: T.Vector3, forward: T.Vector3, altitude: number, k: number) {
     level.crossVectors(forward, up).normalize();
     look.copy(up).multiplyScalar(R + altitude + 0.35).addScaledVector(forward, 1.05);

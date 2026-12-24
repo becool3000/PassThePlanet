@@ -1,4 +1,4 @@
-// Solen's three-stroke combo. The simulation decides when a stroke connects,
+// Caelumbra's three-stroke combo. The simulation decides when a stroke connects,
 // Motion carries the pose to the rig and a single arc mesh draws the trail.
 import * as T from "three";
 import { bladeAngle, strokeEnd, type Motion } from "./motion";
@@ -54,7 +54,7 @@ export function createBlade(scene: T.Scene) {
     }),
   );
   arc.frustumCulled = false;
-  // Drawn with Solen, not with the land.
+  // Drawn with Caelumbra, not with the land.
   (arc.material as T.Material).userData.still = true;
   arc.renderOrder = 5;
   arc.visible = false;

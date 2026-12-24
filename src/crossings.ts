@@ -163,7 +163,7 @@ export function createCrossings(scene: T.Scene, progress: Progress) {
     safe = new T.Vector3(0, 1, 0),
     push = new T.Vector3();
   let here = 0,
-    // The bridge at hand, how far along it is lit and where Solen is on it.
+    // The bridge at hand, how far along it is lit and where Caelumbra is on it.
     active = -1,
     grown = 0,
     aim = 0,
@@ -234,7 +234,7 @@ export function createCrossings(scene: T.Scene, progress: Progress) {
       m.horizontal.set(0, 0, 0);
     }
   }
-  // Call once a step has settled. Returns true when Solen has to be set back
+  // Call once a step has settled. Returns true when Caelumbra has to be set back
   // on the edge.
   function settle(dt: number, p: Player, m: Motion) {
     before = poise;
@@ -303,7 +303,7 @@ export function createCrossings(scene: T.Scene, progress: Progress) {
     settle,
     frame,
     halted,
-    // Where to set Solen down after a fall.
+    // Where to set Caelumbra down after a fall.
     back(out: T.Vector3) {
       falling = 0;
       return out.copy(safe).multiplyScalar(R + safeAlt);

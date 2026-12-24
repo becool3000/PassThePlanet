@@ -38,7 +38,7 @@ export function coreFrame(gate: T.Vector3) {
   return { up, side, back, at };
 }
 export type CoreFrame = ReturnType<typeof coreFrame>;
-// The lens often stands out past the ribs when Solen is near the rim. Whatever
+// The lens often stands out past the ribs when Caelumbra is near the rim. Whatever
 // comes between the two of them melts away, however large it is.
 function parting<M extends T.Material>(mat: M, key: string): M {
   const draw = mat.onBeforeCompile;
@@ -304,7 +304,7 @@ export function createCoreArt(scene: T.Scene, frame: CoreFrame, bed: FlowerBed) 
 }
 
 // The Hollow has no shape of its own. It is the exact outline of what left:
-// Solen, cut out of the dark. When it is filled, it is somebody.
+// Caelumbra, cut out of the dark. When it is filled, it is somebody.
 export function createEmptyShape(scene: T.Scene, frame: CoreFrame) {
   const group = new T.Group();
   scene.add(group);

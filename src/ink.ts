@@ -1,4 +1,4 @@
-// The ink line for everything except Solen, who carries a line of their own.
+// The ink line for everything except Caelumbra, who carries a line of their own.
 // The world is drawn into a frame that keeps its depth. A second pass finds
 // where one shape stands in front of another, or folds sharply, and inks it.
 //
@@ -71,7 +71,7 @@ export function createInk(renderer: T.WebGLRenderer) {
   const page = new T.Scene(),
     flat = new T.Camera();
   page.add(sheet);
-  // A tilted lens over the finished picture. A band around Solen stays sharp
+  // A tilted lens over the finished picture. A band around Caelumbra stays sharp
   // and the top and bottom soften, so the planet looks small enough to hold.
   const drawn = new T.WebGLRenderTarget(4, 4, { depthBuffer: false }),
     halfway = new T.WebGLRenderTarget(4, 4, { depthBuffer: false });

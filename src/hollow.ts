@@ -57,7 +57,7 @@ export const sites: Site[] = [
     closed: [
       [elder, "The colour comes home. Look, the grass remembers how to stand."],
       [elder, "And listen. The people it took are coming back with their land."],
-      [elder, "That is a shard of the planet’s heart, Solen. The Hollow broke it into eight."],
+      [elder, "That is a shard of the planet’s heart, Caelumbra. The Hollow broke it into eight."],
       [elder, "Seven more rifts, and each one leads down. But the other lands are adrift now, and no one can leap so far."],
       [elder, "Help the people here. The light they give you will hold. Three kindnesses will reach the Copper Bluffs."],
     ],
@@ -249,10 +249,10 @@ export const sites: Site[] = [
   },
 ];
 
-// The larger story follows the number of shards Solen carries.
+// The larger story follows the number of shards Caelumbra carries.
 export const beats: Record<number, Line[]> = {
   2: [[elder, "Two shards. The planet turned over in its sleep just now. Did you feel it?"]],
-  3: [[elder, "Three. It knows your step, Solen. It has begun to listen for you."]],
+  3: [[elder, "Three. It knows your step, Caelumbra. It has begun to listen for you."]],
   4: [
     [hollow, "Little spark."],
     [hollow, "You slipped away when the light met the dark. I am the place you left."],
@@ -335,7 +335,7 @@ export const belongings: (Lost | null)[] = [
     part: "spool",
     name: "The last thread",
     owner: "star",
-    thanks: "That is the very thread. When you reach the dark, Solen, follow it home.",
+    thanks: "That is the very thread. When you reach the dark, Caelumbra, follow it home.",
   },
 ];
 
@@ -354,7 +354,7 @@ export const giantLines: Line[][] = [
   [[hollow, "Do you know how quiet it is, to be the rest?"]],
 ];
 export const emptyLines: Line[] = [
-  [elder, "Solen, stop. Your blade goes through because there is nothing there to cut."],
+  [elder, "Caelumbra, stop. Your blade goes through because there is nothing there to cut."],
   [elder, "It has never been full. Not once. Bring it the light."],
 ];
 // What it says as each shard comes home to it, from the first to the last.
@@ -377,7 +377,7 @@ export const helpers: (Line | null)[] = [
   ["Queen Nymara", "For the city, and for the hand that covered it."],
   ["Saffra", "First cup, first coal. Carry it carefully. It is warm."],
   ["Skell", "One delivery. There was no name on it. I knew who it was for."],
-  ["Orra", "I have hold of the other end of the thread, Solen. Go on."],
+  ["Orra", "I have hold of the other end of the thread, Caelumbra. Go on."],
 ];
 export const filled: Line[] = [
   [hollow, "Oh."],
@@ -385,7 +385,7 @@ export const filled: Line[] = [
   [hollow, "Go up and look at it for both of us. I will keep the heart warm."],
 ];
 export const flowering: Line[] = [
-  [elder, "Solen. Look. Look at all of it."],
+  [elder, "Caelumbra. Look. Look at all of it."],
   [elder, "I stood guard all those ages against something that was only lonely."],
   ["Queen Nymara", "Three notes, out of an empty sky. Only this time they are going up."],
   ["Orra", "There is the stitch. I knew I had been saving that thread for something."],

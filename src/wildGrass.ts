@@ -1,4 +1,4 @@
-// Painted grass for the whole planet. It is planted in patches ahead of Solen
+// Painted grass for the whole planet. It is planted in patches ahead of Caelumbra
 // and lifted behind them, so one small bed covers every country. A patch always
 // grows back the same way. Purely decorative, with no collision.
 import * as T from "three";

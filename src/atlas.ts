@@ -99,7 +99,7 @@ export const teachers = {
     region: "ice",
     title: "Polar postmaster",
     intro:
-      "A letter for a young wanderer! No address, just a picture of a scarf in the wind. I’ve asked every snowdrift from here to the morning.",
+      "A letter for a young wanderer! No address, just a picture of a straw hat in the wind. I’ve asked every snowdrift from here to the morning.",
     gift: "Hold Action to skate. Lean into a turn early, and let go to brake. The sea will hold you up as long as you slide.",
     hint: "Carve a single line through the blue arches, in order. Start by the striped pole. A burst of frost can stop a gloop in its tracks.",
   },

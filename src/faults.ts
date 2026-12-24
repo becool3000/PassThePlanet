@@ -6,7 +6,7 @@
 //
 // Every rule of the game keeps the coordinates of the whole planet. Only the
 // drawing moves: each land is raised by its own lift, less the lift of the land
-// that Solen stands on, so the ground underfoot is always where it always was.
+// that Caelumbra stands on, so the ground underfoot is always where it always was.
 import * as T from "three";
 
 const lands = 8,
@@ -33,7 +33,7 @@ export const faults = {
   force: { value: new Float32Array(holds) },
   // Gold along the seams of a land that has just come home.
   seal: { value: new Float32Array(lands) },
-  // The lift of the ground that Solen stands on.
+  // The lift of the ground that Caelumbra stands on.
   poise: { value: 0 },
   // 0 skips the work while the planet is whole.
   gape: { value: 0 },
@@ -105,7 +105,7 @@ vec4 rift(vec3 at,out float border){
 // Paint made for the planet learns to move with its land: each shader finishes
 // its own work first and the result is carried outward. A thing with a place of
 // its own moves in one piece, and is gone if that place has torn away. Anything
-// marked `still`, such as Solen, is drawn where it is.
+// marked `still`, such as Caelumbra, is drawn where it is.
 const raiseGLSL = `
 ${tornGLSL}
 void settled();

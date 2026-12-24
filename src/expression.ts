@@ -2,7 +2,7 @@ import * as T from "three";
 import type { Motion } from "./motion";
 import drawing from "./solen-face.webp?url&inline";
 
-// Solen's face is drawn, not modelled. One sheet holds eight expressions in
+// Caelumbra's face is drawn, not modelled. One sheet holds eight expressions in
 // two rows of four, and the head's shader shows a single cell at a time.
 const calm = 0,
   blinking = 1,

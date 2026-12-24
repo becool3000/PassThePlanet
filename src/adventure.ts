@@ -384,7 +384,7 @@ export function createAdventure(
     targetArea = dest === mentors.air ? "sky" : dest === mentors.rock ? "cave" : areaOf(region);
     wayName = title;
   }
-  // A place that Solen can't be carried to yet.
+  // A place that Caelumbra can't be carried to yet.
   function afar(pos: T.Vector3) {
     if (!emptied(pos)) return false;
     hud.toast("That land is still dark", "Close its rift, and the way will know you again.", 4, 4);
@@ -986,7 +986,7 @@ export function createAdventure(
         if (progress.complete)
           journal.discover(
             "The first spark",
-            "Every region is complete! Solen has found every gem, pearl and secret on the planet.",
+            "Every region is complete! Caelumbra has found every gem, pearl and secret on the planet.",
             "pearl",
             g.region,
           );
@@ -1131,7 +1131,7 @@ export function createAdventure(
       hud.toast("The wind turns you back", "Only a bridge of light will hold.", 3.2, 3);
     }
     let chilled = story.step(dt, region, centre, stroke, controls.device, p);
-    // The core can carry Solen to another place, so it goes last.
+    // The core can carry Caelumbra to another place, so it goes last.
     if (core.step(dt, region, centre, stroke, p)) chilled = true;
     if (m.area !== region) return true;
     if (foes.step(dt, region, centre, p, m) || burned || chilled) {

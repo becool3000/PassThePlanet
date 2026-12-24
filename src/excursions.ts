@@ -204,7 +204,7 @@ prize(
   6.18,
   "Seed vault",
   "Grow a Spring Bloom at the green rosette under the western seed vault.",
-  "All the seeds have tiny wings. They take off one by one, circling Solen on the way to a new home.",
+  "All the seeds have tiny wings. They take off one by one, circling Caelumbra on the way to a new home.",
   4,
   "challenge",
 );
@@ -365,7 +365,7 @@ prize(
   0,
   "Express delivery",
   "Keep skating from the striped pole through all nine blue arches, in order. Release to brake or start again.",
-  "Skell stamps the letter. The address reads ‘Solen, wherever the wind carries you’.",
+  "Skell stamps the letter. The address reads ‘Caelumbra, wherever the wind carries you’.",
   5,
   "challenge",
 );
@@ -427,7 +427,7 @@ prize(
   0,
   "A snow day",
   "Send a Cold Snap through the fountain inside the rink.",
-  "A snow globe, with a tiny Solen standing beneath falling stars.",
+  "A snow globe, with a tiny Caelumbra standing beneath falling stars.",
   4,
   "challenge",
 );
@@ -732,7 +732,7 @@ for (const [i, site] of (["picnic", "bells", "whistle", "morning"] as const).ent
     [
       "A recipe for cloud jam, written in tiny cursive.",
       "The still bell is home to a sleeping caterpillar.",
-      "The bottle is empty. A warm breeze tugs at Solen’s scarf.",
+      "The bottle is empty. A warm breeze tugs at Caelumbra’s hat.",
       "A star small enough to slip into a pocket.",
     ][i],
     3,

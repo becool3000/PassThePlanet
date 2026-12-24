@@ -15,7 +15,7 @@ export function backups(progress: Progress, preview: () => void, restored: () =>
     const file = new Blob([progress.backup()], { type: "application/json" });
     const link = document.createElement("a");
     link.href = URL.createObjectURL(file);
-    link.download = "Solen-" + progress.found.size + "-finds.json";
+    link.download = "Caelumbra-" + progress.found.size + "-finds.json";
     link.click();
     setTimeout(() => URL.revokeObjectURL(link.href), 15000);
   }
@@ -40,7 +40,7 @@ export function backups(progress: Progress, preview: () => void, restored: () =>
       } catch {
         if (ticket !== generation) return;
         review = undefined;
-        message = "That file doesn’t match this version of Solen’s adventure. Your progress is unchanged.";
+        message = "That file doesn’t match this version of Caelumbra’s adventure. Your progress is unchanged.";
       }
       preview();
     };

@@ -1,6 +1,6 @@
 import * as T from "three";
 
-// Two pale ribbons of wind circle Solen while the air form is worn.
+// Two pale ribbons of wind circle Caelumbra while the air form is worn.
 export function windRibbons(parent: T.Group) {
   const rings = new T.Group();
   // Taper each wisp at both ends and keep the fastest bands below eye level.

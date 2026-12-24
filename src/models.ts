@@ -346,7 +346,7 @@ export function clearView<M extends T.Material>(mat: M): M {
   return mat;
 }
 
-// Ink for anyone but Solen. It dissolves with the figure it surrounds, or a
+// Ink for anyone but Caelumbra. It dissolves with the figure it surrounds, or a
 // villager in front of the lens would leave a solid black shape behind.
 const clearInk = inkLine(),
   drawInk = clearInk.onBeforeCompile;
@@ -378,7 +378,7 @@ export function satin() {
 }
 const silk = satin();
 const matte = new T.MeshLambertMaterial({ vertexColors: true });
-// People and creatures take the same flat paint as Solen, with no shine.
+// People and creatures take the same flat paint as Caelumbra, with no shine.
 const enamel = new T.MeshLambertMaterial({ vertexColors: true, emissive: 0x100b18 });
 const lit = new T.MeshBasicMaterial({ vertexColors: true });
 const nonShadow = new T.MeshLambertMaterial({ vertexColors: true, flatShading: true });

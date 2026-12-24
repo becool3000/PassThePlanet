@@ -62,7 +62,7 @@ function curtain() {
   roll.innerHTML = `<h2>The planet is in bloom</h2>
     <p>It was made by hands that each held it for a while and passed it on.</p>
     <ul><li><b>becool3000</b>In the Beginning</li><li><b>vendatta77</b>Above and Below</li>
-    <li><b>Aaron Annuscheit</b>Secrets of the Deep</li><li><b>SarahDragon</b>Solen’s Journey</li></ul>
+    <li><b>Aaron Annuscheit</b>Secrets of the Deep</li><li><b>SarahDragon</b>Caelumbra’s Journey</li></ul>
     <p>Now it is yours. Keep exploring.</p>`;
   document.querySelector("#adventure")!.append(roll);
   document.body.append(veil);
@@ -134,7 +134,7 @@ export function createCore(
     x: Math.cos(lampAngle(i)) * lampRing,
     z: Math.sin(lampAngle(i)) * lampRing,
     pos: new T.Vector3(),
-    // home on its stand, held by Solen, flying to the middle or given.
+    // home on its stand, held by Caelumbra, flying to the middle or given.
     state: "home" as "home" | "held" | "flying" | "given",
     fly: 0,
     helped: false,
@@ -617,7 +617,7 @@ export function createCore(
       }
     }
     if (held >= 0 && Math.hypot(px, pz) < 2.2 + it.size * 0.45) send(held);
-    // A friend's shard follows each one Solen carries, and then any others.
+    // A friend's shard follows each one Caelumbra carries, and then any others.
     helpAt = Math.max(0, helpAt - dt);
     if ((helpAt > 0 && helpAt < dt * 1.5) || (!waiting && held < 0 && !airborne() && helpAt <= 0)) {
       for (let i = 0; i < 8; i++)
@@ -651,7 +651,7 @@ export function createCore(
       after = -1;
     }
   }
-  // Returns true when Solen has been hurt.
+  // Returns true when Caelumbra has been hurt.
   function step(dt: number, area: Area, centre: T.Vector3, stroke: Stroke | null, p: Player) {
     time += dt;
     label = "";
@@ -777,7 +777,7 @@ export function createCore(
       mesh.scale.setScalar(l.state === "flying" ? 1 - 0.55 * l.fly : 1);
     }
   }
-  // Keeps Solen on the floor and out from under the giant's feet.
+  // Keeps Caelumbra on the floor and out from under the giant's feet.
   function clampWalk(up: T.Vector3) {
     const k = deep / Math.max(0.2, up.dot(frame.up)),
       x = up.dot(frame.side) * k,

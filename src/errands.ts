@@ -1,4 +1,4 @@
-// Things the rifts swallowed. Each waits where its rift has closed until Solen
+// Things the rifts swallowed. Each waits where its rift has closed until Caelumbra
 // picks it up, then goes home to whoever lost it.
 import * as T from "three";
 import { areaOf, mentors, teachers } from "./atlas";

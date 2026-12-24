@@ -169,7 +169,7 @@ export function createMeadowGrass(scene: T.Scene) {
 
   const field = bed(matrices, cells, tints);
   scene.add(field);
-  // Beyond the headland the same grass follows Solen over the whole planet.
+  // Beyond the headland the same grass follows Caelumbra over the whole planet.
   const wild = wildGrass(scene, shape, cardPaint);
 
   // @frame-begin

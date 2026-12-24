@@ -14,14 +14,14 @@
 
 ## Turn 3
 
-- **Solen** (formerly *Drip*) is the young wanderer born from Jamference, carrying both Light and Darkness and wielding the elemental forms of water, air, rock, forest, fire, ice and star.
+- **Caelumbra** (formerly *Drip*) is the young wanderer born from Jamference, carrying both Light and Darkness and wielding the elemental forms of water, air, rock, forest, fire, ice and star.
 - **Queen Nymara** keeps the Aletian court. The five Royal Pearls carry a memory of her homeland.
-- **Zephyr Quill** is a Wingdian cloud shepherd and Solen’s Air mentor.
-- **Mica** listens to stone in Lamp Square and teaches Solen the Rock form.
+- **Zephyr Quill** is a Wingdian cloud shepherd and Caelumbra’s Air mentor.
+- **Mica** listens to stone in Lamp Square and teaches Caelumbra the Rock form.
 - **Black gloops** are small, springy creatures that leap at travellers. Their origin was unknown until the Hollow woke. The largest guard its rifts.
 
 ## Turn 4
 
 - **Rift**: a tear the Hollow opens in the ground. Colour drains from the land around it until its heart is broken.
 - **Heart shard**: one of eight pieces of the planet’s heart. Closing a rift returns one. All eight open the way to the core.
-- **Wayfinder Blade**: the relic blade Solen carries. Its gem takes the colour of the current form.
+- **Wayfinder Blade**: the relic blade Caelumbra carries. Its gem takes the colour of the current form.
