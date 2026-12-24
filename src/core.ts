@@ -707,8 +707,8 @@ export function createCore(
       it.moving = true;
       // A small wave now and then for whoever has come to visit.
       shape.motion.idle = clock % 14;
-      if (gap() < 3) label = "Sit with it a while";
-      else if (Math.hypot(px, pz - 16.4) < 3) label = "Climb back up";
+      // The way up is offered from anywhere, so that no one has to look for it.
+      label = gap() < 3 ? "Sit with it a while" : "Climb back up";
     } else if (act === "rising" && clock > 1.05) {
       surface();
       return false;

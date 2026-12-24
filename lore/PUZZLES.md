@@ -219,6 +219,8 @@ Go to the ring of eight stones on the hill above the bay and use the pool inside
 4. **The last space.** Walk up to the Hollow, wait for it to finish speaking and choose “Stay with it”.
 5. **The last flight.** Back on the surface, the view flies once round the planet while everyone says goodbye. Press Jump twice to skip it. If you closed the game before seeing it, visit the heart and climb back up.
 
+You can go back down whenever you like. Sit with the Hollow when you are beside it, or step away from it and choose “Climb back up” from anywhere in the core. During the battles, the way out is “Return to the headland” in the Journal’s settings.
+
 ## Puzzles that cross the planet
 
 **The temple in the abyss (The first spark).** It stands in the trench, near the Midnight pearl. Three seals open it, in any order:
