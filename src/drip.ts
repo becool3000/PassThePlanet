@@ -841,6 +841,9 @@ export function createDrip(actor: T.Group) {
     face.cell.value.set(awake ? 0 : 1, 0);
     settle();
   }
+  function kindle(amount: number) {
+    face.kindled.value = amount;
+  }
   // Where one eye is in the world, for the sparks that drain into it.
   function eye(s: number, out: T.Vector3) {
     headGroup.updateWorldMatrix(true, false);
@@ -852,6 +855,7 @@ export function createDrip(actor: T.Group) {
     animate,
     perform,
     recline,
+    kindle,
     eye,
     grip: limbs[1].hand,
     pose,

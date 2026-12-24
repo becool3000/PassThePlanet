@@ -677,11 +677,12 @@ export function genesis({ render, world, camera, actor, drip, light, reduced, ca
     motes.power.value = smooth(x, landed - 0.1, landed + 0.4);
     motes.gather.value = clamp((x - landed) / 2.1, 0, 1);
     motes.drain.value = smooth(x, 75.7, 78.3);
-    gleam.gaze.value = 0.95 * smooth(x, 76.3, 77.5) * (1 - smooth(x, 78, 79.8));
+    gleam.gaze.value = 0.95 * smooth(x, 76.3, 77.4) * (1 - smooth(x, 77.6, 79));
 
     actor.visible = x > 70.4;
     const blink = (x > 77.55 && x < 77.7) || (x > 78.45 && x < 78.58) || (x > 82.1 && x < 82.22);
     drip.recline(1 - clamp((x - 79.9) / 5, 0, 1), x > 75.95 && !blink);
+    drip.kindle(smooth(x, 76.6, 78.2));
     drip.eye(-1, motes.eyes.value[0]).addScaledVector(above, 0.02);
     drip.eye(1, motes.eyes.value[1]).addScaledVector(above, 0.02);
 
@@ -807,6 +808,7 @@ export function genesis({ render, world, camera, actor, drip, light, reduced, ca
       events.abort();
       const ended = onLand && laid && line === lines.length - 1;
       drip.recline(0, true);
+      drip.kindle(1);
       actor.visible = found.shown;
       camera.position.copy(found.position);
       camera.quaternion.copy(found.turn);

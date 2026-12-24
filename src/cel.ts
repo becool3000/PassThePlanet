@@ -71,7 +71,7 @@ const drapeGLSL = `
 // across the front of the head: xy is the cell, counted from the top left.
 export function cel(
   dyes?: Dyes,
-  face?: { sheet: { value: T.Texture | null }; cell: { value: T.Vector2 } },
+  face?: { sheet: { value: T.Texture | null }; cell: { value: T.Vector2 }; kindled: { value: number } },
   drape?: Drape,
 ) {
   const mat = new T.MeshLambertMaterial({ vertexColors: true });
@@ -84,6 +84,7 @@ export function cel(
     if (face) {
       shader.uniforms.faceSheet = face.sheet;
       shader.uniforms.faceCell = face.cell;
+      shader.uniforms.kindled = face.kindled;
     }
     shader.vertexShader =
       (dyes ? `attribute float dye;uniform vec3 dyes[${dyes.value.length}];\n` : "") +
@@ -99,7 +100,7 @@ export function cel(
         );
     shader.fragmentShader =
       "uniform float screenLine;\n" +
-      (face ? "varying vec3 facePos;uniform sampler2D faceSheet;uniform vec2 faceCell;\n" : "") +
+      (face ? "varying vec3 facePos;uniform sampler2D faceSheet;uniform vec2 faceCell;uniform float kindled;\n" : "") +
       shader.fragmentShader
         .replace(
           "#include <color_fragment>",
@@ -108,6 +109,18 @@ export function cel(
               ? `vec2 faceUv=vec2(.5-facePos.x/.46,(facePos.y+.25)/.46);
       vec2 faceAt=vec2((faceUv.x+faceCell.x)*.25,(faceUv.y+1.-faceCell.y)*.5);
       vec4 drawn=texture2D(faceSheet,faceAt);
+      if(kindled<1.&&faceCell.x+faceCell.y<.5){
+        // Before the last sparks reach them both irises are plain brown. The
+        // frost and the ember then spread outward from each pupil.
+        vec2 spot=vec2(faceUv.x,1.-faceUv.y)*512.,mid=vec2(spot.x<256.?170.:342.,283.);
+        float out1=length((spot-mid)/vec2(26.,38.)),front=kindled*1.3-.15;
+        if(out1<1.&&spot.y>250.&&length(spot-mid-vec2(10.,-17.))>8.){
+          vec3 plain=length((spot-mid+vec2(0.,4.))/vec2(17.,27.))<1.?vec3(.023,.010,.013):vec3(.102,.034,.019);
+          vec3 spark=spot.x<256.?vec3(.62,.92,1.):vec3(1.,.42,.06);
+          drawn.rgb=mix(drawn.rgb,plain,smoothstep(front-.03,front+.03,out1));
+          drawn.rgb=mix(drawn.rgb,spark,1.-smoothstep(.04,.13,abs(out1-front)));
+        }
+      }
       float onFace=step(facePos.z,-.05)*step(.06,faceUv.x)*step(faceUv.x,.94)*step(.03,faceUv.y)*step(faceUv.y,.97);
       diffuseColor.rgb=mix(diffuseColor.rgb,drawn.rgb,drawn.a*onFace);`
               : ""),

@@ -26,6 +26,9 @@ export const faceReady =
 
 export function expression() {
   const cell = { value: new T.Vector2() };
+  // One iris holds the frost and the other the ember. The opening film lights
+  // them, from 0 to 1. Everywhere else they are lit.
+  const kindled = { value: 1 };
   // @frame-begin
   function animate(t: number, m: Motion, run: number, spin: number, wave: number, doze: number) {
     const blink = Math.min((t + 1.4) % 3.7, Math.abs((t % 7.4) - 3.94)) < 0.11;
@@ -53,5 +56,5 @@ export function expression() {
     cell.value.set(look % 4, look >> 2);
   }
   // @frame-end
-  return { sheet, cell, animate };
+  return { sheet, cell, kindled, animate };
 }
