@@ -216,6 +216,8 @@ const lastUp = up.clone(),
 let lastAltitude = P.altitude,
   lastPitch = pitch;
 let skyView = 0;
+let tilt = 0,
+  sharp = 0.45;
 let spring = 0,
   springSpeed = 0;
 function region(): Area {
@@ -479,7 +481,16 @@ function frame(dt: number, establishing = false) {
     camera.updateMatrixWorld();
     sightTarget.value.copy(actor.position).addScaledVector(drawUp, 0.83).applyMatrix4(camera.matrixWorldInverse);
   } else sightTarget.value.set(0, 0, 0);
-  ink.render(scene, camera);
+  // The lens settles after a cut and follows Solen up and down the page. Light
+  // graphics leaves it out.
+  const shown = sightTarget.value;
+  tilt += ((detail ? (walking ? 1 : 0.5) : 0) - tilt) * (1 - Math.exp(-dt * 2.5));
+  const level =
+    walking && above === 0 && shown.z < -0.5
+      ? T.MathUtils.clamp(0.5 - (0.5 * shown.y) / (shown.z * Math.tan((camera.fov * Math.PI) / 360)), 0.32, 0.62)
+      : 0.5;
+  sharp += (level - sharp) * (1 - Math.exp(-dt * 6));
+  ink.render(scene, camera, tilt, sharp);
 }
 // @frame-end
 function loop() {

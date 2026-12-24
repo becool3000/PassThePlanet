@@ -10,6 +10,7 @@ See [development and asset credits](CREDITS.md).
 - **The look** is new. Solen is a drawn figure with real arms and legs, eight painted faces, flat colour and an ink line. The same flat light and ink line cover the whole planet, from gloops and animals to houses and gems. Ground and trees are laid in with loose dabs. [DESIGN.md](DESIGN.md) explains how to add to it.
 - **The grass** is painted: poppies, buttercups and daisies on Sunrise Headland, and each climate’s own growth over the rest of the planet (`src/wildGrass.ts`). Light graphics hides it.
 - **Trees and lawns** have leafy crowns and drawn blades in deeper greens.
+- **A gentle tilt-shift lens** makes the planet look like a miniature. Light graphics leaves it out.
 - **The sky** has torn gouache clouds, white by day, amber at dusk and gold over navy at night.
 - **Solen’s eyes** are one of frost and one of ember. The last sparks of the opening film light them.
 - **A new opening film.** Two dragons, one of ice and one of flame, breathe a sun into being and wind themselves into the planet. Their last breath falls to the headland and becomes Solen. The narration in `public/voice/genesis_01.mp3` to `genesis_11.mp3` is one file for each line. If you record it again, the film fits itself to the new lengths.
