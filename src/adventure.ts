@@ -1275,7 +1275,7 @@ export function createAdventure(
   if (rehearsal > 0) beside(rifts[order[rehearsal - 1]].pos, 19);
   if (below === 5) travel(start, "meadow");
   else if (below > 0) core.rehearse(below);
-  else if (below === 0) beside(core.gate, -11);
+  else if (below === 0) beside(core.gate, 17);
   return {
     field,
     core,

@@ -22,7 +22,7 @@ import {
   type Element,
   type Unlock,
 } from "./atlas";
-import { bridgeValue, sprayShelf } from "./world";
+import { bridgeValue, sprayShelf, summit } from "./world";
 import { backups } from "./backup";
 import { memories, type stoneVoices } from "./memories";
 import { belongings, shardCount, sites } from "./hollow";
@@ -238,7 +238,7 @@ export function createJournal(progress: Progress, up: T.Vector3, actions: Action
       <p>${whole ? progress.data.chapter > 2
             ? "The planet is in flower, and nobody below it is alone. The way down is still open."
             : progress.data.chapter > 1
-              ? "The heart is whole and beating. Far below, something is listening. The way down opens where the first rift was."
+              ? "The heart is whole and beating. Far below, something is listening. The way down is open, in the ring of stones on the hill above the bay."
               : "Every land is home. One last kindness, and the way down will open." : "The Hollow has pulled the planet apart. Close a rift to win back a shard of its heart, and that land sinks home with its colour and its people. Then light a bridge to the next. The Hollow fears one form in every land, and that form strikes twice as hard."}</p>
       ${bridge}
       <div class="rifts">${rows}</div>
@@ -779,7 +779,8 @@ export function createJournal(progress: Progress, up: T.Vector3, actions: Action
     }
     if (what === "rift") {
       const i = Number(k);
-      actions.waypoint(sites[i].pos, progress.data.rifts & (1 << i) ? "The way to the core" : sites[i].title);
+      if (progress.data.rifts & (1 << i)) actions.waypoint(summit.anchor, "The way to the core");
+      else actions.waypoint(sites[i].pos, sites[i].title);
       close();
       return;
     }

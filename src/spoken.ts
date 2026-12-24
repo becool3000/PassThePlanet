@@ -47,7 +47,7 @@ const lines: [string, string, number][] = [
   ["The way to the core is waking. Do what you can for the Highlands first. It will hold you up.", "guardian_shards_8b", 7.2],
   ["There. Light, all the way across. Tread softly, and do not look down for too long.", "guardian_bridge_0", 7.2],
   ["The bells have built you a road, one note at a time. There is only snow at the end of it.", "guardian_bridge_4", 7.3],
-  ["The heart is ready, and so are you. The way down is open, where the first rift was.", "guardian_down", 6.8],
+  ["The heart is ready, and so are you. The way down is open, in the ring of stones above the bay.", "guardian_down", 7.7],
   ["Caelumbra, stop. Your blade goes through because there is nothing there to cut.", "guardian_empty_1", 5.8],
   ["It has never been full. Not once. Bring it the light.", "guardian_empty_2", 4.9],
   ["Caelumbra. Look. Look at all of it.", "guardian_flower_1", 4.2],

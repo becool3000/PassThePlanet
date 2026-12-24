@@ -293,7 +293,7 @@ export const spanned: Line[][] = [
   [[elder, "There. Light, all the way across. Tread softly, and do not look down for too long."]],
   [
     ["Zephyr Quill", "Every land is home. Do you feel it? The wind can go all the way round again."],
-    [elder, "The heart is ready, and so are you. The way down is open, where the first rift was."],
+    [elder, "The heart is ready, and so are you. The way down is open, in the ring of stones above the bay."],
   ],
   [["Mica", "I knocked on it. It rings true. The caldera is up there, and it has stopped breathing."]],
   [["Mossbell", "Up you go. The wind lives there. It has been waiting a long time for a visitor."]],
@@ -379,7 +379,7 @@ export const giving: Line[] = [
   [hollow, "I was only ever the place you left."],
   [hollow, "There is one space still. It is just your size."],
 ];
-// Whoever got their belonging back sends their own land's shard along.
+// Whoever got their belonging back speaks as Caelumbra picks up their land's shard.
 export const helpers: (Line | null)[] = [
   null,
   ["Zephyr Quill", "Here. It has come a long way down, and in no hurry at all."],

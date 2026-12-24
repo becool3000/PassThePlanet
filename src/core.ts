@@ -1,4 +1,4 @@
-// The last part of the story. The way down opens where the first rift was.
+// The last part of the story. The way down opens in the ring of stones on the hill.
 // Under it waits the Hollow, in the exact shape of what left it: first as an
 // echo, then as a giant, and at last as an empty place that wants filling.
 import * as T from "three";
@@ -17,7 +17,6 @@ import {
   giantLines,
   giving,
   helpers,
-  sites,
   visits,
   type Line,
 } from "./hollow";
@@ -28,7 +27,7 @@ import type { Progress } from "./progress";
 import type { Player } from "./sky";
 import { createSurge } from "./surge";
 import { createThorns } from "./thorns";
-import { R } from "./world";
+import { R, height, summit } from "./world";
 
 type Act =
   | "away"
@@ -48,8 +47,7 @@ type Move = "stalk" | "wind" | "lunge" | "open" | "gone";
 const echoBlows = 9,
   giantBlows = 3,
   giantRounds = 2,
-  giantSize = 3.5,
-  mostHelpers = 5;
+  giantSize = 3.5;
 const ease = T.MathUtils.smoothstep,
   clamp = T.MathUtils.clamp;
 
@@ -91,9 +89,9 @@ export function createCore(
   morning: () => void,
   bed: FlowerBed,
 ) {
-  const gate = sites[0].pos,
+  const gate = summit.anchor,
     frame = coreFrame(gate),
-    art = createCoreArt(scene, frame, bed),
+    art = createCoreArt(scene, frame, gate, bed),
     shape = createEmptyShape(scene, frame),
     { it } = shape,
     ink = shape.uniforms,
@@ -112,10 +110,8 @@ export function createCore(
   surge.place(middle, frame.side, frame.back, depth);
   thorns.place(middle, frame.side, frame.back, 4, depth);
   const gateUp = gate.clone().normalize();
-  art.well.position.copy(gate).addScaledVector(gateUp, -0.08);
-  art.well.quaternion.setFromUnitVectors(axis, gateUp);
   art.shaft.mesh.position.copy(gate);
-  art.shaft.mesh.quaternion.copy(art.well.quaternion);
+  art.shaft.mesh.quaternion.setFromUnitVectors(axis, gateUp);
   art.wayUp.mesh.position.copy(frame.at(0, 17.2, 0, spot));
   art.wayUp.mesh.quaternion.setFromUnitVectors(axis, spot.normalize());
 
@@ -137,7 +133,8 @@ export function createCore(
     // home on its stand, held by Caelumbra, flying to the middle or given.
     state: "home" as "home" | "held" | "flying" | "given",
     fly: 0,
-    helped: false,
+    // Somebody up there sent this one, and says so when it is picked up.
+    friend: false,
   }));
   let act: Act = "away",
     clock = 0,
@@ -157,7 +154,6 @@ export function createCore(
     quake = 0,
     given = 0,
     held = -1,
-    helpAt = 0,
     warned = false,
     swell = 0,
     swept = false,
@@ -177,15 +173,12 @@ export function createCore(
   function gather() {
     given = 0;
     held = -1;
-    helpAt = 0;
     warned = false;
-    let hands = 0;
     for (let i = 0; i < 8; i++) {
       const l = lamps[i];
       l.state = "home";
       l.fly = 0;
-      l.helped = !!helpers[i] && (progress.data.gifts & (1 << i)) !== 0 && hands < mostHelpers;
-      if (l.helped) hands++;
+      l.friend = !!helpers[i] && (progress.data.gifts & (1 << i)) !== 0;
       art.lit[i] = 0;
     }
     art.glow();
@@ -276,22 +269,23 @@ export function createCore(
     stand(0, 0, giantSize);
     ringsLeft = 1;
     ringAt = 7;
-    helpAt = 0;
   }
   function takeUp(i: number) {
     held = i;
     lamps[i].state = "held";
     play("pearl");
     effects.burst(lamps[i].pos, hues[i], m.reduced ? 4 : 16, 1.1);
-    if (!given) hud.toast("A shard of the heart", "Carry it to the middle. If a wave catches you, it goes home.", 5, 4);
+    if (!given) hud.toast("A shard of the heart", "Carry it to the middle. Bring all eight, in any order.", 5, 4);
+    if (lamps[i].friend) {
+      lamps[i].friend = false;
+      tale.say([helpers[i]!]);
+    }
   }
   function send(i: number) {
     const l = lamps[i];
     l.state = "flying";
     l.fly = 0;
-    glide.copy(l.pos);
-    if (i === held) held = -1;
-    else tale.say([helpers[i]!]);
+    held = -1;
     play("whoosh");
   }
   function receive(i: number) {
@@ -312,7 +306,7 @@ export function createCore(
     if (given === 8) {
       begin("still");
       mend(9);
-    } else if (!lamps[i].helped) helpAt = 2.4;
+    } else hud.toast("The Hollow is holding " + given + " / 8", "Bring it another. Any of them will do.", 3, 3);
   }
   function embrace() {
     begin("filled");
@@ -369,8 +363,8 @@ export function createCore(
       bloom.plant();
       morning();
     }
-    outward.copy(frame.back).multiplyScalar(4.2).add(gate).normalize();
-    spot.copy(outward).multiplyScalar(gate.length() + 0.4);
+    outward.copy(frame.back).multiplyScalar(8.8).add(gate).normalize();
+    spot.copy(outward).multiplyScalar(R + height(outward) + 0.4);
     go(spot, "meadow", glide.copy(gate).addScaledVector(frame.back, 40));
     veil.draw(false, true);
     if (swept) {
@@ -603,11 +597,9 @@ export function createCore(
         held = -1;
       }
     }
-    let waiting = 0;
     for (let i = 0; i < 8; i++) {
       const l = lamps[i];
-      if (l.state === "home" && !l.helped) waiting++;
-      if (l.state === "home" && !l.helped && held < 0 && Math.hypot(l.x - px, l.z - pz) < 1.9) takeUp(i);
+      if (l.state === "home" && held < 0 && Math.hypot(l.x - px, l.z - pz) < 1.9) takeUp(i);
       else if (l.state === "flying") {
         l.fly += dt * 1.25;
         if (l.fly >= 1) {
@@ -617,20 +609,7 @@ export function createCore(
       }
     }
     if (held >= 0 && Math.hypot(px, pz) < 2.2 + it.size * 0.45) send(held);
-    // A friend's shard follows each one Caelumbra carries, and then any others.
-    helpAt = Math.max(0, helpAt - dt);
-    if ((helpAt > 0 && helpAt < dt * 1.5) || (!waiting && held < 0 && !airborne() && helpAt <= 0)) {
-      for (let i = 0; i < 8; i++)
-        if (lamps[i].helped && lamps[i].state === "home") {
-          send(i);
-          break;
-        }
-    }
     return hurt;
-  }
-  function airborne() {
-    for (let i = 0; i < 8; i++) if (lamps[i].state === "flying") return true;
-    return false;
   }
   function find(centre: T.Vector3) {
     const k = deep / Math.max(0.2, spot.copy(centre).normalize().dot(frame.up));
@@ -669,7 +648,7 @@ export function createCore(
     if (area !== "core") {
       if (act !== "away") leave();
       epilogue(dt);
-      if (area === "meadow" && progress.data.chapter > 1 && centre.distanceToSquared(gate) < 3.6 * 3.6)
+      if (area === "meadow" && progress.data.chapter > 1 && centre.distanceToSquared(gate) < 4.6 * 4.6)
         label = progress.data.chapter > 2 ? "Visit the heart" : "Go down to the core";
       return false;
     }
@@ -699,7 +678,7 @@ export function createCore(
     else if (act === "still") {
       face(px, pz, 3, dt);
       it.size += (1 - it.size) * (1 - Math.exp(-dt * 1.5));
-      if (gap() < 3.6 && clock > 2.5) label = "Stay with it";
+      if (gap() < 3.6 && clock > 2.5 && !tale.speaking) label = "Stay with it";
     } else if (act === "filled") {
       face(px, pz, 4, dt);
       it.moving = true;
@@ -723,12 +702,9 @@ export function createCore(
     const under = area === "core";
     shown = under;
     art.root.visible = art.lawn.visible = under;
-    const open = area === "meadow" && progress.data.chapter > 1,
-      near = open && pos.distanceToSquared(gate) < 260 * 260;
-    art.well.visible = near;
-    art.shaft.mesh.visible = near;
+    art.gateway(area === "meadow" && pos.distanceToSquared(gate) < 330 * 330, progress.data.chapter > 1, progress.data.rifts);
     art.shaft.time.value = art.wayUp.time.value = art.clock.value = m.reduced ? time * 0.3 : time;
-    art.shaft.strength.value = progress.data.chapter > 2 ? 0.45 : 1;
+    art.shaft.strength.value = progress.data.chapter > 2 ? 0.3 : 0.55;
     art.wayUp.mesh.visible = under && act === "rest";
     bloom.frame(dt, time, area === "meadow", pos, eyeUp, progress.data.detail, m.reduced);
     shape.draw(dt, time, under && move !== "gone");
@@ -767,11 +743,7 @@ export function createCore(
         spot.copy(pos).addScaledVector(outward, 2.35 + 0.08 * Math.sin(time * 3));
         l.pos.lerp(spot, 1 - Math.exp(-dt * 11));
       } else if (l.state === "flying") {
-        const k = ease(l.fly, 0, 1);
-        frame.at(l.x, l.z, 1.62, glide);
-        if (!l.helped) glide.copy(l.pos);
-        l.pos.lerpVectors(glide, chest, l.helped ? k : 1 - Math.exp(-dt * (3 + l.fly * 9)));
-        l.pos.addScaledVector(frame.up, l.helped ? Math.sin(k * Math.PI) * 3.2 : 0);
+        l.pos.lerp(chest, 1 - Math.exp(-dt * (3 + l.fly * 9)));
       } else l.pos.lerp(spot, 1 - Math.exp(-dt * (l.pos.lengthSq() < 1 ? 1e4 : 4)));
       mesh.position.copy(l.pos);
       mesh.quaternion.setFromUnitVectors(axis, outward.copy(l.pos).normalize());
@@ -813,6 +785,7 @@ export function createCore(
     clampWalk,
     light,
     walls: art.walls,
+    stones: art.stones,
     level: depth,
     entry,
     gate,
@@ -864,8 +837,8 @@ export function createCore(
       }
     },
     warmup(on: boolean) {
-      art.root.visible = art.lawn.visible = art.well.visible = heart.visible = on;
-      art.shaft.mesh.visible = art.wayUp.mesh.visible = on;
+      art.root.visible = art.lawn.visible = heart.visible = art.wayUp.mesh.visible = on;
+      art.gateway(on, on, progress.data.rifts);
       for (const s of art.shards) s.visible = on;
       shape.warmup(on);
       if (!on) shape.become(act === "rest" || act === "filled");

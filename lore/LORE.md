@@ -120,7 +120,9 @@ When half the shards are home, the Hollow speaks for the first time. “You slip
 
 When the island of Three Bells comes home, Queen Nymara learns where her three notes rang from. She had thought they were mourning her people. They were a warning. With the fifth shard she remembers the rest: on the night the Aletian city sank, the ground beneath it was opening, and the Guardian laid the city over the wound like a hand. Her mother’s comb comes back to her from the rift, and she wears it.
 
-With all eight shards together the heart beats again. The Hollow asks Caelumbra to come down.
+On the bare hill above the bay stand eight stones in a ring, older than any village. Nobody could say what they were for. Each time a shard comes home, a rune wakes on one of them.
+
+With all eight shards together the heart beats again, the pool inside the ring fills with light, and the Hollow asks Caelumbra to come down.
 
 At the core the Hollow wears the shape Caelumbra left behind, first as an echo and then as a giant. When the blade has done all it can, there is nothing in front of Caelumbra but an empty place. No one had ever thought to fill it. The people of the mended lands send their own shards down to help, and Nymara sends hers “for the city, and for the hand that covered it”. Caelumbra carries them in, one by one, and then stays.
 

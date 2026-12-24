@@ -138,9 +138,13 @@ const lawns = [
 // Where Caelumbra stands on the title, at the lip of the headland. The camera is
 // low there, so the ground is drawn as finely as at a landmark.
 export const knoll = new T.Vector3(0.3133, 0.9359, -0.161).normalize();
+// The bare hill above the bay, where a ring of stones waits for the planet's
+// heart. Its top is level, so the ring stands true and is easy to walk into.
+export const summit = site(direction(43, -52), 8.4, 23, 8.9);
 export const terrainSites = [
   ...lawns.map(({ dir, flat }) => ({ dir, extent: Math.max(12, flat + 3) })),
   { dir: knoll, extent: 16 },
+  { dir: summit.dir, extent: 12 },
 ];
 const climates: { dir: T.Vector3; key: Climate }[] = [
   { dir: pole, key: "meadow" },
@@ -213,7 +217,10 @@ function craterRim(d:number) {
 const beside = new Map<object, { dir: T.Vector3; flat: number; clear: number }>();
 export function height(p: T.Vector3) {
   let h = terrainHeight(p);
-  if (p.y > 0.949) return h;
+  if (p.y > 0.949) {
+    const d = p.distanceTo(summit.dir) * R;
+    return d < summit.fade ? T.MathUtils.lerp(summit.floor, h, T.MathUtils.smoothstep(d, summit.flat, summit.fade)) : h;
+  }
   for (let i = 0; i < lawns.length; i++) {
     const area = lawns[i],
       d = p.distanceToSquared(area.dir);
@@ -267,7 +274,8 @@ layFaults(
     { dir: hideaways.meadow.dir, land: 0, force: 0.05 },
   ],
 );
-export const onRift = (p: T.Vector3) => riftGrounds.some((s) => s.dir.distanceToSquared(p) < (11 / R) ** 2);
+export const onSummit = (p: T.Vector3) => summit.dir.distanceToSquared(p) < (7.4 / R) ** 2;
+export const onRift = (p: T.Vector3) => onSummit(p) || riftGrounds.some((s) => s.dir.distanceToSquared(p) < (11 / R) ** 2);
 // Where a bridge of light climbs from each mended land to the next one adrift.
 // It starts well inland, so the climb is gentle, and spans the tear at a place
 // with dry, level ground on both sides that is close to the straight way over.

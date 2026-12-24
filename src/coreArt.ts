@@ -11,7 +11,7 @@ import { lightShaft } from "./pillars";
 import { Obstacles, R } from "./world";
 import source from "./core-stones.glb?url&inline";
 
-// A hundred metres down, straight under the first rift. Heights in here are
+// A hundred metres down, straight under the ring of stones. Heights in here are
 // measured from this level, and x and z are metres from the middle.
 export const depth = -100;
 const deep = R + depth;
@@ -93,7 +93,7 @@ function floorShape() {
   return geo;
 }
 
-export function createCoreArt(scene: T.Scene, frame: CoreFrame, bed: FlowerBed) {
+export function createCoreArt(scene: T.Scene, frame: CoreFrame, gate: T.Vector3, bed: FlowerBed) {
   const shapes = readParts(source),
     root = new T.Group(),
     basis = new T.Matrix4().makeBasis(frame.side, frame.up, frame.back);
@@ -274,12 +274,44 @@ export function createCoreArt(scene: T.Scene, frame: CoreFrame, bed: FlowerBed) 
   lawn.visible = false;
   scene.add(lawn);
 
+  // The way down: a ring of eight stones, one for each rift, round a pool that
+  // only fills with light once the heart is whole.
   const well = new T.Mesh(shapes.gate, paint),
-    shaft = lightShaft(60, 1.5),
+    pool = new T.Mesh(shapes.pool, paint),
+    ring = new T.InstancedMesh(shapes.stone, paint, 8),
+    runes = new T.InstancedMesh(shapes.rune, new T.MeshBasicMaterial(), 8),
+    asleep = new T.Color(0x453a70),
+    stones = new Obstacles(),
+    seat = new T.Matrix4(),
+    away = new T.Vector3(),
+    shaft = lightShaft(130, 3.5),
     wayUp = lightShaft(34, 1.3);
-  well.castShadow = well.receiveShadow = true;
-  well.visible = shaft.mesh.visible = wayUp.mesh.visible = false;
-  scene.add(well, shaft.mesh, wayUp.mesh);
+  well.position.copy(gate).addScaledVector(frame.up, -0.08);
+  well.quaternion.setFromUnitVectors(axis, frame.up);
+  pool.position.copy(well.position);
+  pool.quaternion.copy(well.quaternion);
+  well.updateMatrix();
+  for (let i = 0; i < 8; i++) {
+    const a = lampAngle(i),
+      tall = 1 + 0.09 * Math.sin(i * 2.4 + 1);
+    still.position.set(Math.sin(a) * 5.85, 0, Math.cos(a) * 5.85);
+    still.rotation.set(0, a, 0);
+    still.scale.set(1, tall, 1);
+    still.updateMatrix();
+    ring.setMatrixAt(i, seat.multiplyMatrices(well.matrix, still.matrix));
+    stones.add(away.copy(still.position).applyMatrix4(well.matrix), 0.98, 5.4 * tall, 0.5);
+    still.position.set(Math.sin(a) * 5.94, 2.5 * tall, Math.cos(a) * 5.94);
+    still.scale.setScalar(1);
+    still.updateMatrix();
+    runes.setMatrixAt(i, seat.multiplyMatrices(well.matrix, still.matrix));
+    runes.setColorAt(i, asleep);
+  }
+  ring.computeBoundingSphere();
+  runes.computeBoundingSphere();
+  ring.castShadow = ring.receiveShadow = well.receiveShadow = true;
+  well.visible = pool.visible = ring.visible = runes.visible = shaft.mesh.visible = wayUp.mesh.visible = false;
+  scene.add(well, pool, ring, runes, shaft.mesh, wayUp.mesh);
+  let lighted = 0;
 
   return {
     root,
@@ -291,10 +323,19 @@ export function createCoreArt(scene: T.Scene, frame: CoreFrame, bed: FlowerBed) 
     shards,
     spring,
     lawn,
-    well,
+    stones,
     shaft,
     wayUp,
     // @frame-begin
+    // The ring stands from the start. Closing a rift wakes the rune on its stone.
+    gateway(near: boolean, open: boolean, rifts: number) {
+      well.visible = ring.visible = runes.visible = near;
+      pool.visible = shaft.mesh.visible = near && open;
+      if (rifts === lighted) return;
+      lighted = rifts;
+      for (let i = 0; i < 8; i++) runes.setColorAt(i, rifts & (1 << i) ? tint.setHex(hues[i]) : asleep);
+      runes.instanceColor!.needsUpdate = true;
+    },
     glow() {
       for (let i = 0; i < 8; i++) seams.setColorAt(i, tint.copy(violet).lerp(gold, lit.value[i]));
       seams.instanceColor!.needsUpdate = true;

@@ -189,6 +189,7 @@ const adventure = createAdventure(
 );
 const { core, cataclysm, weaving, crossing } = adventure;
 planet.obstacles.join(adventure.obstacles);
+planet.obstacles.join(core.stones);
 planet.obstacles.join(solids(scene, planet.obstacles));
 meadowGrass.avoid([planet.obstacles]);
 const barriers = { meadow: planet.obstacles, core: core.walls, ...villageWalls() };

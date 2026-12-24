@@ -26,7 +26,7 @@ import { createSurge } from "./surge";
 import { createThorns } from "./thorns";
 import { welcome } from "./forms";
 import { voiced } from "./spoken";
-import { R, height } from "./world";
+import { R, height, summit } from "./world";
 
 const waking: Line[] = [
   [elder, "Caelumbra. Something under the world has woken."],
@@ -236,7 +236,7 @@ export function createStory(
   // The arrow follows the story: a task, then the bridge, then the next rift.
   function guideOn() {
     const land = progress.frontier;
-    if (progress.data.chapter === 2) return guide(sites[0].pos, "The way to the core");
+    if (progress.data.chapter === 2) return guide(summit.anchor, "The way to the core");
     if (land < 0) {
       const next = order.find((i) => !closed(i));
       if (next !== undefined) guide(sites[next].pos, sites[next].title);
@@ -275,7 +275,7 @@ export function createStory(
           play("treasure");
           tale.say(spanned[land]);
           progress.settle();
-          hud.toast("The planet is whole", "Go home to the headland, and down.", 5, 4);
+          hud.toast("The planet is whole", "Go home to the ring of stones, on the hill above the bay.", 5, 4);
         } else {
           due = land;
           patience = 0;
@@ -371,7 +371,7 @@ export function createStory(
     arrive(sites[i].pos);
     play("treasure");
     play("pearl");
-    hud.toast("Heart shard " + progress.shards + " / " + shardCount, sites[i].title + " is whole again.", 5, 4);
+    hud.toast("Heart shard " + progress.shards + " / " + shardCount, sites[i].title + " is whole again." + (progress.shards === 1 ? " On the hill above the bay, a stone has lit." : ""), 5, 4);
     tale.say(sites[i].closed);
     if (beats[progress.shards]) tale.say(beats[progress.shards]);
     focus(-1);
