@@ -66,5 +66,15 @@ The little animals at the wildflowers know routes no mapmaker has walked. Ask on
 
 Solen and the little black gloops leave all seven unnamed peoples open for future turns. No one has established where the gloops come from or whether they have any connection to the Hollow.
 
+## Turn 4 · The Hollow speaks
+
+The Hollow breaks the planet’s heart into eight shards and tears the surface open in eight places. Wherever it opens a rift, colour drains out of the ground. Solen closes the rifts with the Wayfinder Blade.
+
+When half the shards are home, the Hollow speaks for the first time. “You slipped away when the light met the dark. I am the place you left.” It is the space the stray spark left behind.
+
+Queen Nymara’s three notes rang from the island of Three Bells. They were a warning. On the night the Aletian city sank, the ground beneath it was opening, and the Guardian laid the city over the wound like a hand.
+
+With all eight shards together the heart beats again. The Hollow asks Solen to come down.
+
 ## Open to change
 Everything in this lore is open for later participants to add to, retell or change, as PassThePlanet intends.

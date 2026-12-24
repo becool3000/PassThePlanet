@@ -156,6 +156,9 @@ body.exploring:not(.village-touch) #moletalkpad {
   filter: drop-shadow(1px 0 var(--paper)) drop-shadow(-1px 0 var(--paper)) drop-shadow(0 -1px var(--paper))
     drop-shadow(0 1px var(--paper));
 }
+#hp .unearned {
+  display: none;
+}
 #hp .lost {
   filter: brightness(0.35) saturate(0.2) drop-shadow(0 1px white);
 }
@@ -299,6 +302,13 @@ body.exploring:not(.village-touch) #moletalkpad {
   font-size: 14px;
   letter-spacing: 0.02em;
   color: #ffd879;
+}
+#tale.hollow b {
+  color: #cdb0ff;
+}
+#tale.hollow span {
+  font-style: italic;
+  letter-spacing: 0.03em;
 }
 #tale span {
   font-size: 20px;
@@ -709,6 +719,42 @@ body.reading-book #mole {
 #journal .beacons button:first-child {
   flex: 1;
   justify-content: flex-start;
+}
+.rifts {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr));
+  gap: 8px;
+  margin-bottom: 18px;
+}
+#journal .rifts button {
+  justify-content: flex-start;
+  text-align: left;
+  font-size: 15px;
+}
+.rifts small {
+  display: block;
+}
+.rifts .mended {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 12px;
+  font-size: 15px;
+  color: #2e7a5f;
+}
+.shards {
+  display: flex;
+  gap: 9px;
+  margin: 4px 0 10px;
+}
+.shards i {
+  width: 20px;
+  height: 28px;
+  background: #cfc6da;
+  clip-path: polygon(50% 0, 100% 38%, 68% 100%, 24% 88%, 0 34%);
+}
+.shards i.won {
+  background: linear-gradient(120deg, #ffe08a 48%, #f4a93a 50%);
 }
 #journal .tally {
   justify-content: space-evenly;

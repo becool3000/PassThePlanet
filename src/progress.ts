@@ -18,7 +18,9 @@ import { sightings, species } from "./wildlife";
 import { goals, taskKeys, type Task } from "./excursions";
 
 const KEY = "planet.drip.v1";
+// Solen starts with three hearts and can earn three more.
 export const maxHearts = 3;
+export const mostHearts = 6;
 export const beaconValue = 250;
 export const flightPrice = 250;
 export type Keepsake = "wings" | "lamp";
@@ -51,6 +53,9 @@ type RecordData = {
   // How far the story has gone, and a bit for every closed rift.
   chapter: number;
   rifts: number;
+  // A bit for every lost thing Solen carries, and for every one returned.
+  pocket: number;
+  gifts: number;
 };
 const allItems = [...pickups, ...secrets];
 const allLessons = schools.flatMap((s) => lessons[s]);
@@ -75,6 +80,7 @@ export class Progress {
   lifetime = 0;
   spent = 0;
   hearts = maxHearts;
+
   saved = true;
   revision = 0;
   private store?: Storage;
@@ -112,7 +118,10 @@ export class Progress {
       invert: save.invert === true,
       chapter: whole(save.chapter, 9),
       rifts: whole(save.rifts, 255),
+      pocket: whole(save.pocket, 255),
+      gifts: whole(save.gifts, 255),
     };
+    this.hearts = this.maxHearts;
     for (const task of taskKeys) {
       const n = save.marks?.[task];
       if (typeof n === "number" && Number.isInteger(n) && n > 0 && n <= goals[task]) this.data.marks[task] = n;
@@ -289,8 +298,35 @@ export class Progress {
   }
   heal(rift: number) {
     this.data.rifts |= 1 << rift;
-    this.data.chapter = Math.max(1, this.data.chapter);
+    // The second chapter ends when the heart is whole.
+    this.data.chapter = Math.max(this.data.rifts === 255 ? 2 : 1, this.data.chapter);
     this.save();
+  }
+  lost(i: number) {
+    const bit = 1 << i;
+    return (this.data.rifts & bit) !== 0 && ((this.data.pocket | this.data.gifts) & bit) === 0;
+  }
+  carrying(i: number) {
+    const bit = 1 << i;
+    return (this.data.pocket & bit) !== 0 && (this.data.gifts & bit) === 0;
+  }
+  pocket(i: number) {
+    this.data.pocket |= 1 << i;
+    this.save();
+  }
+  giveBack(i: number) {
+    this.data.gifts |= 1 << i;
+    this.hearts = this.maxHearts;
+    this.save();
+  }
+  get returned() {
+    let n = 0;
+    for (let bits = this.data.gifts; bits; bits &= bits - 1) n++;
+    return n;
+  }
+  // Every second belonging returned adds a heart.
+  get maxHearts() {
+    return maxHearts + Math.min(3, this.returned >> 1);
   }
   meet(id: string) {
     if (this.data.met.includes(id) || !villagers.some((v) => v.id === id)) return;
@@ -314,6 +350,8 @@ export class Progress {
       flights: this.data.flights,
       chapter: this.data.chapter,
       rifts: this.data.rifts,
+      pocket: this.data.pocket,
+      gifts: this.data.gifts,
       found,
       purchases,
       badges,
@@ -387,6 +425,8 @@ export class Progress {
         this.data.stars |= other.data.stars;
         this.data.seals |= other.data.seals;
         this.data.rifts |= other.data.rifts;
+        this.data.pocket |= other.data.pocket;
+        this.data.gifts |= other.data.gifts;
         this.data.chapter = Math.max(this.data.chapter, other.data.chapter);
         this.data.met = [...new Set([...this.data.met, ...other.data.met])];
         this.data.visits = [...new Set([...this.data.visits, ...other.data.visits])];

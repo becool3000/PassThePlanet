@@ -15,6 +15,7 @@ import {
   mentors,
   villagers,
   schools,
+  lessons,
   type Element,
   type Region,
   type Pickup,
@@ -37,10 +38,11 @@ import type { Landscape } from "./habitats";
 import { destinations, landmarkNames, nearestChapter, tally, type Place } from "./itinerary";
 import { outcrops, wildTrails } from "./outcrops";
 import { wildEffects } from "./wildfx";
-import { R, routeDistance, bridgeValue, sprayShelf, climateAt, districtPoint } from "./world";
+import { outside, R, routeDistance, bridgeValue, sprayShelf, climateAt, districtPoint } from "./world";
 import { provinces, titlesByClimate } from "./climate";
 import { welcome, formTips } from "./forms";
-import { loadProgress, maxHearts, beaconValue } from "./progress";
+import { loadProgress, Progress, beaconValue } from "./progress";
+import { sites as rifts } from "./hollow";
 import type { Guardians } from "./guardian";
 import { stoneVoices } from "./memories";
 import { createJournal } from "./journal";
@@ -143,7 +145,17 @@ export function createAdventure(
   formations: Landscape,
   told: boolean,
 ) {
-  const progress = loadProgress();
+  // ?rift=5 opens beside the fifth rift with the earlier ones closed and every
+  // form learned. Nothing is saved, so it never touches a real adventure.
+  const rehearsal = Math.min(rifts.length, Math.floor(Number(new URLSearchParams(location.search).get("rift")) || 0));
+  const progress =
+    rehearsal > 0
+      ? new Progress(undefined, false, {
+          chapter: 1,
+          rifts: (1 << (rehearsal - 1)) - 1,
+          purchases: schools.map((f) => lessons[f][0].id),
+        })
+      : loadProgress();
   const ride = new SkyRide(p, m);
   m.skills = progress.owned;
   const games = villageGames(sky, mole, progress);
@@ -414,7 +426,7 @@ export function createAdventure(
     },
     home() {
       travel(start, "meadow");
-      progress.hearts = maxHearts;
+      progress.hearts = progress.maxHearts;
     },
     pause() {
       hud.pause();
@@ -994,15 +1006,16 @@ export function createAdventure(
     if (journal.active || (interact && use())) return true;
     const stroke = blade.step(dt, m, p, controls.taps.has("KeyF"), centre, aim);
     if (stroke) foes.strike(stroke, region);
-    story.step(dt, region, centre, stroke, controls.device);
-    if (foes.step(dt, region, centre, p, m) || burned) {
+    const chilled = story.step(dt, region, centre, stroke, controls.device, p);
+    if (foes.step(dt, region, centre, p, m) || burned || chilled) {
       if (progress.hearts <= 0) {
         const dest = region === "sky" ? homeSky : region === "cave" ? lift : closestShelter(feet);
         travel(dest, region);
-        progress.hearts = maxHearts;
+        progress.hearts = progress.maxHearts;
         story.fallen();
         hud.toast("Back on your feet", "You kept all your gems.", 3, 4);
       } else if (burned) hud.toast("Hot feet!", "Use Fire on lava or wait on the black stones.", 2.6, 3);
+      else if (chilled) hud.toast("Cold as nothing", "Jump over the waves as they reach you.", 2.6, 3);
       else hud.toast("Ouch!", "Swing your blade, stomp or roll.", 2.5, 2);
     }
     return false;
@@ -1015,7 +1028,7 @@ export function createAdventure(
     stones.frame();
     foes.frame(time, r, playerPos);
     blade.frame(m, p.up, origin, r !== "hidden");
-    story.frame(dt, r === "meadow");
+    story.frame(dt, r === "meadow", playerPos);
     jewels.frame(time, r, playerPos, eye, dt, night);
     locals.frame(dt, time, r, playerPos);
     districts.frame(r, time, m.reduced);
@@ -1097,6 +1110,12 @@ export function createAdventure(
     beach.warmup(on);
     city.warmup(on);
     garden.warmup(on);
+  }
+  if (rehearsal > 0) {
+    const { pos } = rifts[rehearsal - 1];
+    right.set(1, 0, 0).projectOnPlane(temp.copy(pos).normalize()).normalize();
+    travel(outside(temp.copy(pos).addScaledVector(right, 19).normalize()), "meadow");
+    p.forward.copy(pos).sub(temp.copy(p.up).multiplyScalar(R + p.altitude)).projectOnPlane(p.up).normalize();
   }
   return {
     field,

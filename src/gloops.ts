@@ -3,7 +3,7 @@ import { areaOf, point, type Region } from "./atlas";
 import { anchored, Paint } from "./models";
 import type { Motion, Area } from "./motion";
 import type { Player } from "./sky";
-import { Progress, maxHearts } from "./progress";
+import { Progress } from "./progress";
 import { play } from "./audio";
 import { R, height, surfaceNormal } from "./world";
 import type { Stroke } from "./blade";
@@ -336,6 +336,20 @@ export function createGloops(
     burst(u.root.position, 0x64489b, 13);
     defeated++;
   }
+  // Guards wear the crest of whichever country they climb out into.
+  let dressed: Region = "meadow";
+  function dress(region: Region) {
+    if (region === dressed) return;
+    dressed = region;
+    if (!models.has(region)) models.set(region, gloop(region));
+    for (const u of units) {
+      if (!u.guard) continue;
+      u.root.remove(u.body);
+      u.body = models.get(region)!.clone();
+      u.eyes = u.body.children[1];
+      u.root.add(u.body);
+    }
+  }
   let oldCold = 0;
   // @frame-begin
   // Most gloops burst at a touch. A guard can take several blows and reels
@@ -434,7 +448,7 @@ export function createGloops(
     for (let i = 0; i < hearts.length; i++) {
       const h = hearts[i];
       h.wait = Math.max(0, h.wait - dt);
-      if (!h.wait && h.area === area && progress.hearts < maxHearts && h.pos.distanceToSquared(pos) < 1.6) {
+      if (!h.wait && h.area === area && progress.hearts < progress.maxHearts && h.pos.distanceToSquared(pos) < 1.6) {
         progress.hearts++;
         h.wait = 24;
         burst(h.pos, 0xff7a8c, 9);
@@ -615,6 +629,7 @@ export function createGloops(
     step,
     strike,
     nearest,
+    dress,
     summon,
     standing,
     dismiss,

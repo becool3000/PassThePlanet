@@ -131,7 +131,11 @@ export function createRift(scene: T.Scene) {
     normal = new T.Vector3();
   const heartPos = new T.Vector3();
   const rest = ground.getAttribute("position").clone();
-  let lift = 3.6;
+  let lift = 3.6,
+    swing = 0,
+    turn = 0;
+  // How the bared heart moves: metres from the centre and radians a second.
+  const wander = { radius: 0, speed: 0 };
 
   function place(pos: T.Vector3) {
     centre.copy(pos);
@@ -166,7 +170,16 @@ export function createRift(scene: T.Scene) {
     flash.value = Math.max(0, flash.value - dt * 5);
     bare.value += ((exposed ? 1 : 0) - bare.value) * (1 - Math.exp(-dt * 4));
     lift += ((exposed ? 1.15 : 3.7) - lift) * (1 - Math.exp(-dt * 3));
-    heartPos.copy(centre).addScaledVector(up, lift + (reduced ? 0 : Math.sin(time * 1.7) * 0.14));
+    swing += ((exposed && healing.value === 0 ? wander.radius : 0) - swing) * (1 - Math.exp(-dt * 1.6));
+    if (swing > 0.02) {
+      turn += dt * wander.speed;
+      at.copy(centre)
+        .addScaledVector(side, Math.cos(turn) * swing)
+        .addScaledVector(ahead, Math.sin(turn) * swing)
+        .normalize();
+      heartPos.copy(at).multiplyScalar(R + height(at));
+    } else heartPos.copy(centre);
+    heartPos.addScaledVector(up, lift + (reduced ? 0 : Math.sin(time * 1.7) * 0.14));
     heart.position.copy(heartPos);
     heart.scale.setScalar(Math.max(0.001, width) * (1 + flash.value * 0.22));
   }
@@ -176,6 +189,7 @@ export function createRift(scene: T.Scene) {
     frame,
     healing,
     flash,
+    wander,
     heart: heartPos,
     warmup(on: boolean) {
       group.visible = on;

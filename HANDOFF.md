@@ -9,13 +9,18 @@ See [development and asset credits](CREDITS.md).
 - **Solen** replaces Drip as the hero. The backstory, moves, mentors, gems and saves carry over. `src/drip.ts` and the save key `planet.drip.v1` keep their names.
 - **The look** is new. Solen is a drawn figure with real arms and legs, eight painted faces, flat colour and an ink line. The same flat light and ink line cover the whole planet, from gloops and animals to houses and gems. Ground and trees are laid in with loose dabs. [DESIGN.md](DESIGN.md) explains how to add to it.
 - **The meadow** on Sunrise Headland is painted grass, poppies, buttercups and daisies. Light graphics hides it.
-- **The Hollow wakes.** A first visit now opens a story. The planet shakes, a rift tears Sunrise Headland and the colour drains out of the ground around it. Closing it earns the first of eight heart shards. The other seven rifts, the core and the last battle are still to come.
+- **The Hollow wakes.** A first visit now opens a story. The planet shakes, a rift tears Sunrise Headland and the colour drains out of the ground around it. Closing it earns the first of eight heart shards. The core and the last battle are still to come.
+- **Seven more rifts** open across the planet once the first is closed, one for each mentor’s country. They can be closed in any order. Thorns hold some hearts out of reach, some hearts circle the rift and some send out waves to jump. The form that belongs to a land strikes twice as hard there.
+- **Lost and found.** Each far rift gives back something a mentor lost. Take it home. Every second return adds a heart, up to six. The Journal’s World page lists open rifts, shards and anything Solen is carrying.
+- **The title pictures** are new paintings of the poppy meadow.
 - **The Wayfinder Blade** has a three-stroke combo on F, left click while the mouse is locked, RB or the Blade touch button. RB no longer runs. RT still does.
 - **Story and interface text** now describe Solen as a spark of Jamference. See [the story](lore/LORE.md).
 
 ### Look at these first
 
 Start a new game and wait on the headland. The first tremor comes after about seven seconds and the rift about eleven seconds later. Follow the arrow, clear three waves, then strike the dark heart. Try running away in the middle, losing all three hearts and reloading before and after the rift closes. An earlier save starts the story too, because it has no chapter yet.
+
+Add `?rift=2` to the address, up to `?rift=8`, to start beside any rift with the earlier ones closed and every form learned. Nothing is saved in that mode. The rifts in order are the headland, Kite Highlands, Copper Bluffs, Bramblebell Wood, Three Bells, Cinder Caldera, Mirrorfrost Sound and Starfall Basin.
 
 1. Walk the headland by day, then stay for night. The clouds, foam and grass should darken with the sky.
 2. Try all eight forms. Check the dyed tunic, scarf and hem, the blade gem and the crest in each.

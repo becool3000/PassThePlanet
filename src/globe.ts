@@ -4,6 +4,7 @@ import { atlasColour } from "./climate";
 import { connections, roadEnds } from "./roads";
 import { destinations, tally } from "./itinerary";
 import type { Progress } from "./progress";
+import { sites } from "./hollow";
 
 // A small software globe for the journal, sampling the actual world seed.
 // The low-resolution colour map is created only when the atlas is first opened.
@@ -199,6 +200,26 @@ export function createGlobe(canvas: HTMLCanvasElement, progress: Progress, pick:
         c.fillText(label, bx, by);
       }
     }
+    // Open rifts show through as small violet tears.
+    if (progress.data.chapter)
+      for (let i = 0; i < sites.length; i++) {
+        if (progress.data.rifts & (1 << i)) continue;
+        dir.copy(sites[i].pos).normalize().applyQuaternion(axis);
+        if (dir.z < 0) continue;
+        const x = half + r * dir.x,
+          y = half - r * dir.y;
+        c.fillStyle = "#b58cff";
+        c.strokeStyle = "#2c1d4d";
+        c.lineWidth = 2.2;
+        c.beginPath();
+        c.moveTo(x, y - 9);
+        c.lineTo(x + 4.6, y);
+        c.lineTo(x, y + 9);
+        c.lineTo(x - 4.6, y);
+        c.closePath();
+        c.fill();
+        c.stroke();
+      }
     dir.copy(here).normalize().applyQuaternion(axis);
     if (dir.z >= 0) {
       const x = half + r * dir.x,

@@ -1,6 +1,7 @@
 import * as T from "three";
 import {
   gems,
+  mentors,
   pickups,
   temple,
   templeSeals,
@@ -22,6 +23,7 @@ import {
 import { bridgeValue, sprayShelf } from "./world";
 import { backups } from "./backup";
 import { memories, type stoneVoices } from "./memories";
+import { belongings, shardCount, sites } from "./hollow";
 import type { villageGames } from "./activities";
 import { destinations, findStop, landmarkNames, nearestChapter, puzzles, tally, taskNote, type Destination, type Place } from "./itinerary";
 import { createGlobe } from "./globe";
@@ -31,7 +33,7 @@ import { species, wildlife, sightings, roostId } from "./wildlife";
 import { titlesByClimate, type Climate } from "./climate";
 import { play, playGem } from "./audio";
 import { shimmerDelay } from "./chime";
-import { maxHearts, beaconValue, flightPrice, type Progress } from "./progress";
+import { beaconValue, flightPrice, type Progress } from "./progress";
 import type { Form } from "./drip";
 import type { Device } from "./controls";
 
@@ -190,6 +192,34 @@ export function createJournal(progress: Progress, up: T.Vector3, actions: Action
       ${action("seal-temple", icon("marker") + "Guide me to the temple", done ? "primary" : "hunt")}
     </div>`;
   }
+  // The long story: rifts still open, shards won and things to take home.
+  function heartOfThePlanet() {
+    if (!progress.data.chapter) return "";
+    const whole = progress.shards === shardCount;
+    const rows = sites
+      .map((s, i) =>
+        progress.data.rifts & (1 << i)
+          ? `<div class="mended">${icon("check")}${s.title}</div>`
+          : action("rift-" + i, icon("marker") + s.title),
+      )
+      .join("");
+    const carried = belongings
+      .map((b, i) =>
+        b && progress.carrying(i)
+          ? action("gift-" + i, icon("marker") + `<span><b>${b.name}</b><small>For ${teachers[b.owner].name}, ${titles[teachers[b.owner].region]}</small></span>`)
+          : b && progress.lost(i)
+            ? `<p><b>${sites[i].title}</b> · Something was left behind when the ground closed.</p>`
+            : "",
+      )
+      .join("");
+    return `<h3>The planet’s heart · ${progress.shards} / ${shardCount}</h3>
+      <div class="shards" role="img" aria-label="${progress.shards} of ${shardCount} heart shards">${sites
+        .map((_, i) => `<i class="${progress.data.rifts & (1 << i) ? "won" : ""}"></i>`)
+        .join("")}</div>
+      <p>${whole ? "The heart is whole and beating. Far below, something is listening." : "The Hollow has torn the planet open. Close each rift to win back a shard of its heart. The form that belongs to a land strikes twice as hard there."}</p>
+      <div class="rifts">${rows}</div>
+      ${carried ? `<h3>Lost and found · ${progress.returned} / ${belongings.length - 1}</h3><p>Every second belonging you return earns another heart.</p><div class="rifts">${carried}</div>` : ""}`;
+  }
   let chapter: Destination;
   function chapterTitle() {
     const score = tally(progress, chapter);
@@ -292,6 +322,7 @@ export function createJournal(progress: Progress, up: T.Vector3, actions: Action
           })
           .join("")}</div>
         </div></div>
+        ${heartOfThePlanet()}
         <div class="notes-head">${action("clear", "Clear guide", "subtle")}</div>
         <div class="notebook">${notebook()}</div>
         <div class="shrine-entry">${action(
@@ -702,6 +733,17 @@ export function createJournal(progress: Progress, up: T.Vector3, actions: Action
       close();
       return;
     }
+    if (what === "rift") {
+      actions.waypoint(sites[Number(k)].pos, sites[Number(k)].title);
+      close();
+      return;
+    }
+    if (what === "gift") {
+      const owner = belongings[Number(k)]!.owner;
+      actions.waypoint(mentors[owner], teachers[owner].name, teachers[owner].region);
+      close();
+      return;
+    }
     if (what === "shrine") {
       open(-4, place);
       return;
@@ -926,7 +968,7 @@ export function createJournal(progress: Progress, up: T.Vector3, actions: Action
     },
     visit(f: Element, r: Region) {
       teacher = f;
-      progress.hearts = maxHearts;
+      progress.hearts = progress.maxHearts;
       open(-1, r);
     },
     discover(name: string, text: string, reward: string, r: Region, tier = -1, tile = -1) {

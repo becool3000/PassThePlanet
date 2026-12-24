@@ -5,7 +5,7 @@ import { icon, cut } from "./icons";
 import { shimmerDelay } from "./chime";
 import { Vector3, type Camera } from "three";
 import { titles, gems, type Region } from "./atlas";
-import { maxHearts, type Progress } from "./progress";
+import { mostHearts, type Progress } from "./progress";
 import type { Motion } from "./motion";
 import "./style.css";
 import "./games.css";
@@ -36,7 +36,7 @@ export function createHud(progress: Progress) {
   root.id = "adventure";
   root.innerHTML = `
     <div class="status">
-      <div id="hp" aria-label="Health">${icon("heart").repeat(maxHearts)}</div>
+      <div id="hp" aria-label="Health">${icon("heart").repeat(mostHearts)}</div>
       <div class="wallet">${cut(2)}<strong id="balance">0</strong><span class="income" hidden></span></div>
       <small id="temp" hidden>Session only</small>
     </div>
@@ -80,7 +80,8 @@ export function createHud(progress: Progress) {
     lastLabel = "",
     lastForm = "",
     lastRev = -1,
-    hpLast = -1;
+    hpLast = -1,
+    hpMost = 0;
   let duration = 0,
     priority = 0,
     arrival = false,
@@ -325,10 +326,14 @@ export function createHud(progress: Progress) {
       lastRegion = name;
       region.textContent = name;
     }
-    if (hpLast !== progress.hearts) {
+    if (hpLast !== progress.hearts || hpMost !== progress.maxHearts) {
       hpLast = progress.hearts;
-      hp.setAttribute("aria-label", hpLast + " of " + maxHearts + " hearts");
-      for (let i = 0; i < maxHearts; i++) hp.children[i].classList.toggle("lost", i >= hpLast);
+      hpMost = progress.maxHearts;
+      hp.setAttribute("aria-label", hpLast + " of " + hpMost + " hearts");
+      for (let i = 0; i < mostHearts; i++) {
+        hp.children[i].classList.toggle("lost", i >= hpLast);
+        hp.children[i].classList.toggle("unearned", i >= hpMost);
+      }
     }
     if (wasHurt !== hurt) {
       wasHurt = hurt;

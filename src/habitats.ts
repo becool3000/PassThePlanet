@@ -5,7 +5,7 @@ import { Paint, randomStream } from "./models";
 import { caps, stacks, sunHeight } from "./outcrops";
 import { silhouettes } from "./horizon";
 import { treeColour, type Climate } from "./climate";
-import { climateAt, height, R, terrainSites } from "./world";
+import { climateAt, height, onRift, R, terrainSites } from "./world";
 import { connections, roadEnds } from "./roads";
 import { pickups, secrets, areaOf } from "./atlas";
 
@@ -565,10 +565,12 @@ export function wildSpots() {
   }
   function put(type: Formation, h: number, k: number, tint = 0xffffff, small = false) {
     if (!clear(footprint(type) * k, small)) return;
+    // Draw the same random numbers either way, so a rift moves nothing else.
+    const bare = !small && onRift(p);
     const layer = types.get(type) ?? [];
     const angle = rng() * tau;
     const rise = (0.87 + 0.29 * rng()) * k;
-    layer.push({
+    if (!bare) layer.push({
       position: p.clone().multiplyScalar(R + h),
       angle,
       size: k,

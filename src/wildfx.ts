@@ -3,7 +3,7 @@
 import * as T from "three";
 import { Vicinity } from "./world";
 import { recharge, type outcrops } from "./outcrops";
-import { maxHearts, type Progress } from "./progress";
+import type { Progress } from "./progress";
 
 const tau = 2 * Math.PI;
 const capacity = 256;
@@ -154,7 +154,7 @@ export function wildEffects(scene: T.Scene, rocks: Terrain, progress: Progress) 
     mesh.visible = false;
     if (!show) return;
     const { detail, reduced } = progress.data;
-    const hurt = progress.hearts < maxHearts;
+    const hurt = progress.hearts < progress.maxHearts;
     const list = nearby.near(up);
     for (let j = 0; j < list.length; j++) {
       const s = list[j];

@@ -215,6 +215,25 @@ export function height(p: T.Vector3) {
   }
   return h;
 }
+// The Hollow tears the planet open on eight pieces of ground: the headland,
+// one by each district and one beyond the bells. The seven far ones are levelled
+// so nobody has to fight on a slope, and no tree or rock grows in any of them.
+const tornGround: [ReturnType<typeof siteFrame>, number, number][] = [
+  [siteFrame(direction(26, -6)), 0, 0],
+  [districts.highlands, 20.5, -35.5],
+  [districts.copper, -39.2, 46.7],
+  [districts.forest, 39.8, 33.4],
+  [siteFrame(islandSites[1].dir), -24.5, -20.6],
+  [districts.fire, 54.2, 9.6],
+  [districts.ice, 47.6, 27.5],
+  [districts.star, -57.1, 10.1],
+];
+export const riftGrounds = tornGround.map(([frame, x, z], i) => {
+  const dir = chartDirection(frame, x, z);
+  return site(dir, i ? 10 : 0, i ? 26 : 0, height(dir));
+});
+lawns.push(...riftGrounds.slice(1));
+export const onRift = (p: T.Vector3) => riftGrounds.some((s) => s.dir.distanceToSquared(p) < (11 / R) ** 2);
 export function chartDirection(frame: ReturnType<typeof siteFrame>, x: number, z: number) {
   const dist = Math.hypot(x, z);
   if (dist < 0.00001) return frame.dir.clone();
@@ -726,6 +745,7 @@ export function landscape(scene: T.Scene) {
     const scale = 0.65 + random() * 0.8;
     if (height(p) < 1.35 || lawns.some((s) => s.dir.distanceToSquared(p) < ((s.flat + 3) / R) ** 2)) continue;
     if (terrainSites.some((s) => s.extent < 6 && s.dir.distanceToSquared(p) < (3 / R) ** 2)) continue;
+    if (onRift(p)) continue;
     const tree = new T.Object3D();
     place(tree, p, -0.35);
     tree.scale.setScalar(scale);

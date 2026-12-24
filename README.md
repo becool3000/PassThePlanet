@@ -12,7 +12,7 @@ Explore a shared low-poly planet. Each developer gets a turn to change it. There
 
 ## Turn 4 · Solen’s Journey
 
-[SarahDragon](https://github.com/sarahzoolu) introduces **Solen**, a young wanderer born where Light met Darkness. Solen takes over from Drip with a tunic, a windblown scarf and a relic blade slung across the back. All eight forms recolour the tunic, scarf and blade gem. The moves, places and treasures are the ones you know, and an existing adventure carries straight on.
+[SarahDragon](https://github.com/sarahzoolu) introduces **Solen**, a young wanderer born where Light met Darkness. Solen takes over from Drip with a tunic, a windblown scarf and a relic blade slung across the back. All eight forms recolour the tunic, scarf and blade gem. Something under the planet has woken, too. Close eight rifts, win back the shards of the planet’s heart and return what the mentors lost. The moves, places and treasures are the ones you know, and an existing adventure carries straight on.
 
 The planet has a new hand-drawn look too. Solen and the mentors are flat colour and fine ink, set against hills and trees laid in with loose dabs of paint. Take a walk through the long grass and coral poppies on Sunrise Headland.
 

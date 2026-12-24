@@ -528,7 +528,7 @@ function warmUp() {
 prepareChimes();
 warmUp();
 arrival?.remove();
-const direct = ["play", "speed", "bot", "molebot", "gday", "molego", "school", "gate"].some((k) =>
+const direct = ["play", "rift", "speed", "bot", "molebot", "gday", "molego", "school", "gate"].some((k) =>
   params.has(k),
 );
 let opening = direct

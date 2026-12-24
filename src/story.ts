@@ -12,45 +12,14 @@ import type { createGloops } from "./gloops";
 import type { createHud } from "./hud";
 import type { Area, Motion } from "./motion";
 import type { Progress } from "./progress";
+import type { Player } from "./sky";
+import { createErrands } from "./errands";
+import { beats, elder, hollow, shardCount, sites, type Foe, type Line } from "./hollow";
 import { createRift } from "./rift";
+import { createSurge } from "./surge";
+import { createThorns } from "./thorns";
 import { R, height } from "./world";
 
-export const shardCount = 8;
-type Foe = [size: number, blows: number];
-type Line = [who: string, words: string];
-type Site = { title: string; pos: T.Vector3; radius: number; waves: Foe[][]; closed: Line[] };
-
-const elder = "Headland Guardian";
-export const sites: Site[] = [
-  {
-    title: "The torn headland",
-    pos: point("meadow", 26, -6),
-    radius: 23,
-    waves: [
-      [
-        [1, 1],
-        [1, 1],
-        [1.1, 1],
-      ],
-      [
-        [1, 1],
-        [1.15, 2],
-        [1, 1],
-        [1.15, 2],
-      ],
-      [
-        [2, 5],
-        [1, 1],
-        [1, 1],
-      ],
-    ],
-    closed: [
-      [elder, "The colour comes home. Look, the grass remembers how to stand."],
-      [elder, "That is a shard of the planet’s heart, Solen. The Hollow broke it into eight."],
-      [elder, "Seven more rifts, and each one leads down. Close them all and the way to the core will open."],
-    ],
-  },
-];
 const waking: Line[] = [
   [elder, "Solen. Something under the world has woken."],
   [elder, "It is the Hollow. It was here before the light, and it wants the quiet back."],
@@ -80,6 +49,9 @@ function voice() {
     words.textContent = line[1];
     left = 2.1 + line[1].length * 0.052;
     box.classList.add("on");
+    const deep = line[0] === hollow;
+    box.classList.toggle("hollow", deep);
+    if (deep) play("hollowVoice");
   }
   function rest() {
     box.classList.remove("on");
@@ -120,7 +92,10 @@ export function createStory(
   told: boolean,
 ) {
   const tale = voice(),
-    rift = createRift(scene);
+    rift = createRift(scene),
+    thorns = createThorns(scene),
+    surge = createSurge(scene),
+    errands = createErrands(scene, progress, m, hud, effects, tale.say);
   const start = point("meadow", 0, 0);
   const violet = blight.rim.value.clone(),
     gold = new T.Color(0x6b4308);
@@ -133,7 +108,7 @@ export function createStory(
     beat = 0,
     quake = 0,
     current = -1,
-    phase: "torn" | "battle" | "bare" | "heal" = "torn",
+    phase: "torn" | "battle" | "bound" | "bare" | "heal" = "torn",
     wait = 0,
     wave = 0,
     health = blows,
@@ -142,7 +117,11 @@ export function createStory(
     open = 0,
     time = 0,
     opened = false,
-    taught = false;
+    taught = false,
+    // Counts down to the next ring, and how many are left in this set.
+    ringAt = 0,
+    ringsLeft = 0,
+    resumed = false;
 
   const closed = (i: number) => (progress.data.rifts & (1 << i)) !== 0;
   const waiting = (i: number) => told && !closed(i) && (i === 0 ? opened || progress.data.chapter > 0 : progress.data.chapter > 0);
@@ -155,13 +134,34 @@ export function createStory(
     open = 0;
     health = blows;
     rift.healing.value = 0;
+    thorns.clear();
+    surge.clear();
     if (i < 0) return;
-    rift.place(sites[i].pos);
+    const site = sites[i];
+    rift.place(site.pos);
+    rift.wander.radius = site.drift?.radius ?? 0;
+    rift.wander.speed = site.drift?.speed ?? 0;
+    foes.dress(site.region);
     up.copy(sites[i].pos).normalize();
     side.set(1, 0, 0);
     if (Math.abs(up.x) > 0.9) side.set(0, 0, 1);
     side.projectOnPlane(up).normalize();
     ahead.crossVectors(up, side);
+    thorns.place(site.pos, side, ahead, site.thorns);
+    if (site.surge) surge.place(site.pos, side, ahead);
+  }
+  function guideOn(centre: T.Vector3) {
+    let best = -1,
+      d = Infinity;
+    for (let i = 0; i < sites.length; i++) {
+      if (closed(i)) continue;
+      const gap = sites[i].pos.distanceToSquared(centre);
+      if (gap < d) {
+        d = gap;
+        best = i;
+      }
+    }
+    if (best >= 0) guide(sites[best].pos, sites[best].title);
   }
   function tremor() {
     quake = 0.55;
@@ -184,10 +184,30 @@ export function createStory(
     phase = "heal";
     wait = 0;
     foes.dismiss();
+    surge.clear();
     quake = 0.7;
     play("riftHeal");
     effects.burst(rift.heart, 0xffd36b, m.reduced ? 6 : 40, 1.7);
     m.delight = 0.9;
+  }
+  // The heart is out of cover: it can be struck until it closes or Solen falls.
+  function expose() {
+    const { surge: waves, hint } = sites[current];
+    phase = "bare";
+    ringAt = 1.6;
+    ringsLeft = waves?.count ?? 0;
+    hud.toast("The rift is bare", hint, 4.5, 4);
+    play("ring");
+  }
+  function bind() {
+    const { surge: waves, thorns: count } = sites[current];
+    phase = "bound";
+    ringAt = 2.4;
+    ringsLeft = waves?.count ?? 0;
+    thorns.grow(count);
+    quake = Math.max(quake, 0.6);
+    play("rumble");
+    hud.toast("Thorns of the Hollow", "They hold the heart out of reach. Cut them down.", 4.5, 4);
   }
   function finish(i: number) {
     progress.heal(i);
@@ -196,6 +216,8 @@ export function createStory(
     play("pearl");
     hud.toast("Heart shard " + progress.shards + " / " + shardCount, sites[i].title + " is whole again.", 5, 4);
     tale.say(sites[i].closed);
+    if (beats[progress.shards]) tale.say(beats[progress.shards]);
+    guideOn(sites[i].pos);
     blight.rim.value.copy(violet);
     focus(-1);
   }
@@ -203,18 +225,55 @@ export function createStory(
   // @frame-begin
   function send(list: Foe[]) {
     const turn = wave * 1.1 + 0.5;
-    for (let i = 0; i < list.length; i++) {
-      const a = turn + (i * 6.283) / list.length,
+    // The more it has lost, the more it sends.
+    const extra = Math.min(2, progress.shards >> 1),
+      total = Math.min(8, list.length + extra);
+    for (let i = 0; i < total; i++) {
+      const a = turn + (i * 6.283) / total,
         r = 3.9 + (i % 2) * 1.1;
       spot
         .copy(sites[current].pos)
         .addScaledVector(side, Math.cos(a) * r)
         .addScaledVector(ahead, Math.sin(a) * r)
         .normalize();
-      foes.summon(spot.multiplyScalar(R + height(spot)), list[i][0], list[i][1]);
+      spot.multiplyScalar(R + height(spot));
+      if (i < list.length) foes.summon(spot, list[i][0], list[i][1]);
+      else foes.summon(spot, 1, 1);
     }
     play("rumble");
     quake = Math.max(quake, 0.35);
+  }
+  // The form that belongs to a land bites twice as deep there.
+  function force() {
+    return m.form === sites[current].form ? 2 : 1;
+  }
+  function hitThorns(centre: T.Vector3, stroke: Stroke | null) {
+    const hit = thorns.strike(centre, stroke, m.struck, force());
+    if (!hit) return;
+    const broken = hit.blows <= 0;
+    play(broken ? "thornBreak" : "bladeHit");
+    quake = Math.max(quake, broken ? 0.4 : 0.2);
+    effects.burst(hit.mark, broken ? 0xb58cff : 0x7a4fd0, broken ? 20 : 9, 1.1);
+    if (!thorns.standing()) expose();
+  }
+  // Rings leave in sets, with a rest between them long enough to strike in.
+  function roll(dt: number, centre: T.Vector3) {
+    const waves = sites[current].surge;
+    if (!waves) return false;
+    if (phase === "bound" || phase === "bare") {
+      ringAt -= dt;
+      if (ringAt <= 0) {
+        surge.send();
+        play("hollowWave");
+        ringsLeft--;
+        if (ringsLeft > 0) ringAt = waves.gap;
+        else {
+          ringsLeft = waves.count;
+          ringAt = waves.every - waves.gap * (waves.count - 1);
+        }
+      }
+    }
+    return surge.step(dt, centre);
   }
   function hitHeart(centre: T.Vector3, stroke: Stroke | null) {
     if (struckAt > 0) return;
@@ -224,13 +283,14 @@ export function createStory(
     if (!cut && !blow) return;
     if (stroke) lastStroke = stroke.id;
     struckAt = 0.24;
-    health--;
+    const before = health;
+    health = Math.max(0, health - force());
     rift.flash.value = 1;
     quake = Math.max(quake, 0.3);
     play("bladeHit");
     effects.burst(rift.heart, health ? 0xa678ff : 0xffd36b, 12, 1.2);
     if (!health) close();
-    else if (health === 2) send(sites[current].waves[0]);
+    else if (before > 2 && health <= 2) send(sites[current].waves[0]);
   }
   function prologue(dt: number, centre: T.Vector3) {
     if (opened || centre.distanceToSquared(start) > 95 * 95) return;
@@ -243,12 +303,18 @@ export function createStory(
       tear();
     }
   }
-  function step(dt: number, area: Area, centre: T.Vector3, stroke: Stroke | null, device: Device) {
-    if (!told) return;
+  // Returns true when the Hollow has hurt Solen.
+  function step(dt: number, area: Area, centre: T.Vector3, stroke: Stroke | null, device: Device, p: Player) {
+    if (!told) return false;
     tale.step(dt);
+    errands.step(area, centre);
     if (area !== "meadow") {
       if (current >= 0) focus(-1);
-      return;
+      return false;
+    }
+    if (!resumed) {
+      resumed = true;
+      if (progress.data.chapter > 0) guideOn(centre);
     }
     if (progress.data.chapter === 0) prologue(dt, centre);
     if (phase !== "heal") {
@@ -264,13 +330,15 @@ export function createStory(
       }
       if (best !== current) focus(best);
     }
-    if (current < 0) return;
+    if (current < 0) return false;
     const site = sites[current],
       gap = site.pos.distanceTo(centre);
     wait += dt;
     struckAt = Math.max(0, struckAt - dt);
     if (phase !== "torn" && phase !== "heal" && gap > far) {
       foes.dismiss();
+      thorns.clear();
+      surge.clear();
       phase = "torn";
       wave = 0;
       health = blows;
@@ -287,23 +355,27 @@ export function createStory(
         wait = 0;
         wave++;
         if (wave < site.waves.length) send(site.waves[wave]);
-        else {
-          phase = "bare";
-          hud.toast("The rift is bare", "Strike its heart.", 3.5, 4);
-          play("ring");
-        }
+        else if (site.thorns) bind();
+        else expose();
       }
-    } else if (phase === "bare") hitHeart(centre, stroke);
-    else if (wait > 2.8) finish(current);
+    } else if (phase === "bound") hitThorns(centre, stroke);
+    else if (phase === "bare") hitHeart(centre, stroke);
+    else if (wait > 2.8) {
+      finish(current);
+      return false;
+    }
+    return roll(dt, centre) && foes.wound(p, m, centre, site.pos);
   }
   // Losing every heart sends the shadows back, but not the progress made.
   function fallen() {
     foes.dismiss();
+    thorns.clear();
+    surge.clear();
     if (phase !== "heal") phase = "torn";
     if (current >= 0 && wave >= sites[current].waves.length) wave = sites[current].waves.length - 1;
     health = blows;
   }
-  function frame(dt: number, shown: boolean) {
+  function frame(dt: number, shown: boolean, centre: T.Vector3) {
     time += dt;
     quake *= Math.exp(-dt * 0.75);
     if (quake < 0.002) quake = 0;
@@ -314,6 +386,9 @@ export function createStory(
       size[i] += T.MathUtils.clamp(goal - size[i], -dt * 13, dt * 8);
       blight.wounds.value[i].set(s.pos.x, s.pos.y, s.pos.z, size[i]);
     }
+    errands.frame(time, shown, centre);
+    surge.frame(shown);
+    thorns.frame(dt, time, shown, rift.heart);
     if (current < 0) {
       rift.frame(dt, time, false, 0, false, m.reduced);
       return;
@@ -331,9 +406,15 @@ export function createStory(
     step,
     frame,
     fallen,
-    warmup: rift.warmup,
+    warmup(on: boolean) {
+      rift.warmup(on);
+      thorns.warmup(on);
+      surge.warmup(on);
+      errands.warmup(on);
+    },
     // The heart joins the blade's targets once nothing guards it.
     heart(centre: T.Vector3) {
+      if (phase === "bound") return thorns.nearest(centre);
       return phase === "bare" && rift.heart.distanceToSquared(centre) < 25 ? rift.heart : null;
     },
     get quake() {

@@ -7,7 +7,7 @@ import type { Motion } from "./motion";
 import type { Player } from "./sky";
 import type { Anchor } from "./tethers";
 import type { Landscape } from "./habitats";
-import { maxHearts, type Progress } from "./progress";
+import type { Progress } from "./progress";
 import { play } from "./audio";
 
 const north = new T.Vector3(0, 1, 0);
@@ -307,7 +307,7 @@ export function wildTrails(
           }
           break;
         case "picnic":
-          if (since > recharge.picnic && progress.hearts < maxHearts && m.sting <= 0) {
+          if (since > recharge.picnic && progress.hearts < progress.maxHearts && m.sting <= 0) {
             progress.hearts++;
             m.delight = 0.68;
             answer(q, 0xff7368, "change");
