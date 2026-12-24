@@ -111,13 +111,18 @@ function digTools() {
 }
 
 export type BeatPose = { pick: number; cup: number; phase: number; brew: boolean };
-export function gear(model: T.Group, pivot: T.Group, left: T.Object3D, right: T.Object3D) {
+export function gear(model: T.Group, head: T.Group, back: T.Group, pivot: T.Group, left: T.Object3D, right: T.Object3D) {
   const { base, fabric, charm } = pins(),
     lamp = lantern(),
     { band, ties } = guardianBand(),
     { pick, cup } = digTools();
   base.visible = band.visible = lamp.visible = pick.visible = cup.visible = false;
-  model.add(base, band, lamp, pick, cup);
+  head.add(band, lamp);
+  back.add(base);
+  band.scale.setScalar(0.84);
+  pick.scale.setScalar(0.74);
+  cup.scale.setScalar(0.66);
+  model.add(pick, cup);
   let set = -1;
   // @frame-begin
   function dress(m: Motion, t: number, tip: number) {
@@ -125,7 +130,7 @@ export function gear(model: T.Group, pivot: T.Group, left: T.Object3D, right: T.
     lamp.visible = m.accessory === "lamp";
     band.visible = m.accessory === "band";
     if (band.visible) {
-      band.position.set(-0.011, 1.357, tip * 0.084);
+      band.position.set(-0.011, 1.5, tip * 0.084);
       band.rotation.x = tip * 0.135;
       ties.rotation.x = m.reduced
         ? 0.32
@@ -165,12 +170,12 @@ export function gear(model: T.Group, pivot: T.Group, left: T.Object3D, right: T.
       0,
       ((sip - strike) * 0.135 + 0.038 * Math.sin(beat.phase * Math.PI)) * strength,
     );
-    left.position.set(-0.758, 0.85 + 0.37 * strike, -0.05 - 0.355 * strike);
-    right.position.set(0.76 - 0.184 * sip, 0.832 + 0.44 * sip, -0.067 - 0.48 * sip);
+    left.position.set(-0.5, 0.9 + 0.42 * strike, -0.12 - 0.3 * strike);
+    right.position.set(0.48 - 0.26 * sip, 0.88 + 0.46 * sip, -0.14 - 0.26 * sip);
     pick.position.copy(left.position);
     pick.rotation.set(-0.34 - strike * (0.67 + Math.cos(beat.pick * Math.PI) * 1.21), -0.35, 0.39);
     cup.position.copy(right.position);
-    cup.position.x += 0.118;
+    cup.position.x += 0.06;
     cup.rotation.set(0.44 * sip, 0.27, 0.23 * sip);
   }
   // @frame-end

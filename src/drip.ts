@@ -1,13 +1,15 @@
 import * as T from "three";
-import { elementalSkin, windRibbons } from "./elements";
+import { windRibbons } from "./elements";
+import { cel, inked } from "./cel";
+import { readParts } from "./glb";
 import { keepSolid, Paint } from "./models";
 import { crests } from "./crests";
-import { uplands } from "./climate";
 import { expression } from "./expression";
 import { gear, type BeatPose } from "./gear";
 import type { FlightPose } from "./glider";
 import { bladeAngle, type Motion } from "./motion";
 import { heldSword } from "./sword";
+import source from "./solen.glb?url&inline";
 
 const PI = Math.PI,
   clamp = T.MathUtils.clamp,
@@ -23,80 +25,27 @@ function approach(value: number, target: number, rate: number, dt: number) {
   return target + (value - target) * Math.exp(-rate * dt);
 }
 
-const sage = 0x267967,
-  forestTrim = 0x184b44,
-  gold = 0xf2ba49,
-  leather = 0x6b432c,
-  skinTone = 0xf9d8be,
-  hairDark = 0x5c3621,
-  hairLight = 0x8d5631,
-  cream = 0xfff0cc;
+const gold = 0xf2ba49;
 
 export type Form = "base" | "water" | "air" | "rock" | "forest" | "fire" | "ice" | "star";
 
-// Elemental scarf & blade-crystal palette for Solen's eight forms.
-const scarfPalette: Record<Form, { cloth: number; gem: number }> = {
-  base: { cloth: 0xe69f38, gem: 0xffd66b },
-  water: { cloth: 0x1ec8d8, gem: 0x7ef8ff },
-  air: { cloth: 0xeaf6ff, gem: 0x99dcff },
-  rock: { cloth: 0xd96f32, gem: 0xffad42 },
-  forest: { cloth: 0x58bf48, gem: 0xc2ff61 },
-  fire: { cloth: 0xe84228, gem: 0xffc642 },
-  ice: { cloth: 0x78dcf7, gem: 0xe8ffff },
-  star: { cloth: 0x6b4ee0, gem: 0xffe48c },
+// Each form dyes Solen's tunic, scarf and hem, and lights the relic gem.
+const wardrobe: Record<Form, { tunic: number; scarf: number; trim: number; gem: number }> = {
+  base: { tunic: 0x2f7d74, scarf: 0xe69f38, trim: 0xe0a43e, gem: 0xffd66b },
+  water: { tunic: 0x2f6fa8, scarf: 0x35c3cf, trim: 0xbfe9ee, gem: 0x7ef8ff },
+  air: { tunic: 0x86b4d6, scarf: 0xf3f7fb, trim: 0xfff1d2, gem: 0x99dcff },
+  rock: { tunic: 0x8c6b50, scarf: 0xd96f32, trim: 0xdc9440, gem: 0xffad42 },
+  forest: { tunic: 0x4c8a3e, scarf: 0x9dcf4e, trim: 0xe0cf6a, gem: 0xc2ff61 },
+  fire: { tunic: 0xa83a2e, scarf: 0xf2652e, trim: 0xf7b740, gem: 0xffc642 },
+  ice: { tunic: 0x6da6cd, scarf: 0xaee6f4, trim: 0xf3fbff, gem: 0xe8ffff },
+  star: { tunic: 0x403f82, scarf: 0x8468e2, trim: 0xf0cf6a, gem: 0xffe48c },
 };
+const dyeOrder = ["tunic", "scarf", "trim"] as const;
 
-// Sculpted Zelda/Ghibli adventurer tunic silhouette: gently flared coat-hem,
-// cinched waist, broad chest/shoulders, smooth collar neckline.
-function tunicShape(sides: number, stone = false) {
-  const profile = [
-    [0.001, 0.23],
-    [0.44, 0.26],
-    [0.49, 0.34],
-    [0.41, 0.48],
-    [0.32, 0.59],
-    [0.35, 0.72],
-    [0.40, 0.88],
-    [0.35, 0.99],
-    [0.21, 1.04],
-    [0.001, 1.05],
-  ].map(([r, y]) => new T.Vector2(r, y));
-  const geo = new T.LatheGeometry(profile, sides);
-  const pos = geo.getAttribute("position");
-  const colors = new Float32Array(pos.count * 3);
-  const c = new T.Color();
-  const hem = new T.Color(forestTrim);
-  const body = new T.Color(sage);
-  const trim = new T.Color(gold);
-  for (let i = 0; i < pos.count; i++) {
-    const x = pos.getX(i),
-      y = pos.getY(i),
-      z = pos.getZ(i);
-    if (stone) {
-      const chip = 1 + 0.055 * Math.sin(x * 19 + y * 13 + z * 17);
-      pos.setXYZ(i, x * chip, y, z * chip * 0.92);
-    } else {
-      // Slight elliptical front-to-back flattening for a tailored tunic fit.
-      pos.setXYZ(i, x, y, z * 0.84);
-    }
-    const t = clamp((y - 0.26) / 0.72, 0, 1);
-    c.copy(hem).lerp(body, T.MathUtils.smoothstep(t, 0.08, 0.45));
-    if (Math.abs(y - 0.33) < 0.036) c.lerp(trim, 0.85);
-    c.toArray(colors, i * 3);
-  }
-  geo.setAttribute("color", new T.BufferAttribute(colors, 3));
-  geo.computeVertexNormals();
-  return geo;
-}
-
-function soft(color: number, shininess = 18) {
-  return new T.MeshPhongMaterial({
-    color,
-    specular: 0x4b3b2c,
-    shininess,
-    emissive: new T.Color(color).multiplyScalar(0.1),
-  });
-}
+// Joints of the figure in metres, for the side with positive x.
+const shoulder = { x: 0.2, y: 1.15, upper: 0.26, lower: 0.3 },
+  hip = { x: 0.108, y: 0.74, upper: 0.33, lower: 0.33 },
+  ankle = 0.1;
 
 // The summit reward sits neatly atop Solen's hair.
 export function sunCrown() {
@@ -119,66 +68,11 @@ export function sunCrown() {
   return crown;
 }
 
-// Build Solen's expressive head, wind-swept Ghibli hair, pointed traveler ears,
-// and dynamic tied ponytail ribbon that responds to speed and springs.
-function buildHead(ball: T.SphereGeometry) {
-  const headGroup = new T.Group();
-  headGroup.position.set(0, 1.32, -0.01);
-
-  const skinMat = soft(skinTone, 12);
-
-  const skull = new T.Mesh(ball, skinMat);
-  skull.scale.set(0.415, 0.39, 0.395);
-  skull.castShadow = true;
-  headGroup.add(skull);
-
-  // Subtle pointed traveler ears (Zelda/Ghibli silhouette).
-  const ears = new Paint();
-  for (const s of [-1, 1]) {
-    ears.add("plume", skinTone, s * 0.42, -0.02, 0.04, 0.09, 0.20, 0.07, 0.18, s * 0.35, -s * 1.18);
-  }
-  headGroup.add(ears.bake("satin"));
-
-  // Layered wind-swept hair cap + bangs framing forehead + side locks.
-  const hair = new Paint();
-  hair.add("orb", hairDark, 0, 0.10, 0.06, 0.455, 0.37, 0.43);
-  hair.add("orb", hairLight, -0.08, 0.22, -0.03, 0.31, 0.22, 0.31, 0.15, 0, 0.2);
-  // Swept fringe. The tips point down and stop above the brows.
-  hair.add("plume", hairDark, -0.25, 0.235, -0.275, 0.115, 0.165, 0.085, 0.5, 0.35, PI - 0.75);
-  hair.add("plume", hairLight, -0.06, 0.265, -0.325, 0.125, 0.16, 0.085, 0.55, 0.1, PI - 0.5);
-  hair.add("plume", hairDark, 0.13, 0.255, -0.315, 0.115, 0.15, 0.085, 0.55, -0.15, PI + 0.55);
-  hair.add("plume", hairLight, 0.28, 0.215, -0.255, 0.1, 0.155, 0.08, 0.5, -0.4, PI + 0.8);
-  // Side locks framing cheeks.
-  for (const s of [-1, 1]) {
-    hair.add("plume", hairDark, s * 0.38, -0.02, -0.16, 0.10, 0.28, 0.11, -0.15, 0, s * 0.24);
-  }
-  // Nape fluff at back of head.
-  hair.add("plume", hairDark, 0, -0.05, 0.38, 0.28, 0.22, 0.18, -0.45, 0, 0);
-  // Iconic crest tuft & gold hair tie.
-  hair.add("ring", gold, 0, 0.04, 0.42, 0.11, 0.11, 0.11, PI * 0.35);
-  hair.add("plume", hairLight, -0.08, 0.42, 0.02, 0.10, 0.22, 0.09, -0.32, 0, 0.45);
-  const hairMesh = hair.bake("satin");
-  hairMesh.castShadow = true;
-  headGroup.add(hairMesh);
-
-  // Flowing tied ponytail that trails dynamically behind Solen.
-  const tailPivot = new T.Group();
-  tailPivot.position.set(0, 0.04, 0.43);
-  const tailPaint = new Paint()
-    .add("plume", hairDark, 0, -0.20, 0.14, 0.125, 0.34, 0.105, -0.78, 0, 0)
-    .add("plume", hairLight, 0.02, -0.34, 0.31, 0.085, 0.24, 0.075, -1.05, 0, 0.1);
-  const tailMesh = tailPaint.bake("satin");
-  tailMesh.castShadow = true;
-  tailPivot.add(tailMesh);
-  headGroup.add(tailPivot);
-
-  return { headGroup, tailPivot };
-}
-
 // Back-slung Wayfinder Relic Blade & scabbard (clearly visible from behind).
 function buildRelicBlade() {
   const blade = new T.Group();
-  blade.position.set(0.02, 0.72, 0.34);
+  blade.position.set(0.02, 0.88, 0.205);
+  blade.scale.setScalar(0.76);
   blade.rotation.set(0.14, 0, -0.68);
   const p = new Paint();
   // Deep indigo scabbard with brass tip & locket.
@@ -201,78 +95,54 @@ function buildRelicBlade() {
   hilt.add(grip);
   blade.add(scabbard, hilt);
 
-  const gemMat = new T.MeshBasicMaterial({ color: scarfPalette.base.gem });
+  const gemMat = new T.MeshBasicMaterial({ color: wardrobe.base.gem });
   const gem = new T.Mesh(new T.OctahedronGeometry(0.085, 0), gemMat);
   gem.position.set(0, 0.38, 0.055);
   hilt.add(gem);
   return { blade, hilt, gemMat };
 }
 
-// Leather belt, baldric strap, collar, and hip satchel.
-function buildHarness() {
-  const p = new Paint();
-  // Soft cream collar around neck.
-  p.add("ring", cream, 0, 0.985, -0.01, 0.275, 0.23, 0.16, PI * 0.5)
-    // Leather waist belt + brass buckle.
-    .add("ring", leather, 0, 0.585, -0.01, 0.335, 0.285, 0.22, PI * 0.5)
-    .add("box", gold, 0, 0.585, -0.30, 0.15, 0.12, 0.06)
-    .add("bead", 0xfff5d4, 0, 0.585, -0.335, 0.036)
-    // Side traveler's satchel.
-    .add("box", leather, -0.39, 0.48, 0.08, 0.16, 0.21, 0.22, 0, 0.2, 0.18)
-    .add("bead", gold, -0.46, 0.51, 0.05, 0.038);
-  // The baldric runs from the right shoulder to the satchel, hugging the
-  // tunic at the front and back.
-  const strap = (a: number) => {
-    const x = Math.cos(a) * 0.33,
-      y = 0.79 + Math.cos(a) * 0.2,
-      r = y < 0.72 ? mix(0.32, 0.35, clamp((y - 0.59) / 0.13, 0, 1)) : mix(0.35, 0.4, clamp((y - 0.72) / 0.16, 0, 1));
-    return [x, y, Math.sin(a) * 0.93 * Math.sqrt(Math.max(0.01, r * r - x * x))];
-  };
-  for (let i = 0; i < 28; i++) p.rod(leather, strap((i * PI) / 14), strap(((i + 1.15) * PI) / 14), 0.036);
-  const mesh = p.bake("satin");
-  mesh.castShadow = true;
-  return mesh;
-}
+const axis = new T.Vector3(),
+  side = new T.Vector3(),
+  joint = new T.Vector3(),
+  root = new T.Vector3(),
+  pole = new T.Vector3(),
+  boneX = new T.Vector3(),
+  boneY = new T.Vector3(),
+  boneZ = new T.Vector3(),
+  basis = new T.Matrix4();
 
-// Traveler's scarf-mantle & flowing twin tails that billow dynamically.
-function buildScarf() {
-  const scarfMat = new T.MeshPhongMaterial({
-    color: scarfPalette.base.cloth,
-    emissive: new T.Color(scarfPalette.base.cloth).multiplyScalar(0.16),
-    specular: 0xffeec2,
-    shininess: 16,
-    side: T.DoubleSide,
-  });
-  const group = new T.Group();
-  const neck = new T.Mesh(new T.TorusGeometry(0.285, 0.082, 10, 22), scarfMat);
-  neck.position.set(0, 0.99, -0.01);
-  neck.rotation.x = PI * 0.5;
-  neck.scale.set(1.06, 0.92, 1);
-  neck.castShadow = true;
-  group.add(neck);
-
-  // Twin curved billowing scarf ribbons trailing behind (+Z).
-  const tailGeo = new T.BoxGeometry(0.17, 0.035, 0.66, 2, 1, 6);
-  const tpos = tailGeo.getAttribute("position");
-  for (let i = 0; i < tpos.count; i++) {
-    const z = tpos.getZ(i) + 0.33; // 0..0.66
-    const u = z / 0.66;
-    const taper = 1 - u * 0.35;
-    tpos.setXYZ(i, tpos.getX(i) * taper, -u * u * 0.16 + Math.sin(u * 3.1) * 0.04, z);
-  }
-  tailGeo.computeVertexNormals();
-  const tailL = new T.Mesh(tailGeo, scarfMat);
-  tailL.position.set(-0.11, 0.99, 0.22);
-  tailL.rotation.set(-0.18, -0.22, 0);
-  tailL.castShadow = true;
-  const tailR = new T.Mesh(tailGeo, scarfMat);
-  tailR.position.set(0.12, 0.97, 0.23);
-  tailR.rotation.set(-0.26, 0.26, 0);
-  tailR.scale.set(0.85, 1, 0.78);
-  tailR.castShadow = true;
-  group.add(tailL, tailR);
-  return { group, scarfMat, tailL, tailR };
+// @frame-begin
+// A bone hangs along its own -Y with its back toward `behind`.
+function orient(bone: T.Object3D, from: T.Vector3, to: T.Vector3, behind: T.Vector3, sign: number) {
+  boneY.subVectors(from, to).normalize();
+  boneZ.copy(behind).multiplyScalar(sign);
+  boneZ.addScaledVector(boneY, -boneZ.dot(boneY)).normalize();
+  boneX.crossVectors(boneY, boneZ);
+  bone.quaternion.setFromRotationMatrix(basis.makeBasis(boneX, boneY, boneZ));
+  bone.position.copy(from);
 }
+// Place a two-bone limb from its root to `end`, bending toward the pole. An
+// end that is out of reach is drawn in, so nothing ever leaves the wrist.
+function limb(upper: T.Object3D, lower: T.Object3D, end: T.Vector3, a: number, b: number, sign: number) {
+  axis.subVectors(end, root);
+  let d = axis.length();
+  if (d < 1e-4) axis.set(0, -(d = 1), 0);
+  axis.divideScalar(d);
+  d = clamp(d, 0.14, a + b - 0.003);
+  end.copy(root).addScaledVector(axis, d);
+  const along = (d * d + a * a - b * b) / (2 * d);
+  side.copy(pole).addScaledVector(axis, -pole.dot(axis));
+  if (side.lengthSq() < 1e-5) side.set(0, 0, sign);
+  side.normalize();
+  joint
+    .copy(root)
+    .addScaledVector(axis, along)
+    .addScaledVector(side, Math.sqrt(Math.max(0, a * a - along * along)));
+  orient(upper, root, joint, side, sign);
+  orient(lower, joint, end, side, sign);
+}
+// @frame-end
 
 export function createDrip(actor: T.Group) {
   // The actor is also the glider mount. Only turn and deform its hero child.
@@ -285,102 +155,91 @@ export function createDrip(actor: T.Group) {
   pivot.add(model);
   model.position.y = -0.82;
 
-  const skins = {
-    base: elementalSkin("base"),
-    rock: elementalSkin("rock"),
-    air: elementalSkin("air"),
-    water: elementalSkin("water"),
-    forest: elementalSkin("forest"),
-    fire: elementalSkin("fire"),
-    ice: elementalSkin("ice"),
-    star: elementalSkin("star"),
-  };
-  const hands = {
-    base: skins.base,
-    rock: elementalSkin("rock", true),
-    air: elementalSkin("air", true),
-    water: elementalSkin("water", true),
-    forest: elementalSkin("forest", true),
-    fire: elementalSkin("fire", true),
-    ice: elementalSkin("ice", true),
-    star: elementalSkin("star", true),
-  };
+  const shapes = readParts(source, PI, [...dyeOrder]),
+    dyes = { value: dyeOrder.map((cloth) => new T.Color(wardrobe.base[cloth])) },
+    face = expression(),
+    cloth = cel(dyes),
+    skin = cel(undefined, face);
+  function part(name: string, parent: T.Object3D = model, mat: T.Material = cloth) {
+    const mesh = inked(new T.Mesh(shapes[name], mat));
+    mesh.castShadow = mesh.receiveShadow = true;
+    parent.add(mesh);
+    return mesh;
+  }
 
-  const skin = skins.base.mat;
-  const geology = tunicShape(12, true);
-  const block = new T.DodecahedronGeometry();
   const wisps = windRibbons(model);
-  const crown = sunCrown(),
-    tuft = crests(model);
-  model.add(crown);
+  wisps.scale.set(0.74, 1, 0.74);
+  const drape = { value: new T.Vector4() },
+    torso = inked(new T.Mesh(shapes.torso, cel(dyes, undefined, drape)), drape);
+  torso.castShadow = torso.receiveShadow = true;
+  torso.position.y = 0.54;
+  model.add(torso);
 
-  let last: Form = "base",
-    change = 10;
-  const shape = tunicShape(24, false);
-  const body = new T.Mesh<T.BufferGeometry, T.Material>(shape, skin);
-  body.castShadow = true;
-  model.add(body);
-
-  const ball = new T.SphereGeometry(1, 16, 12);
-  const harness = buildHarness();
-  model.add(harness);
-  const { headGroup, tailPivot } = buildHead(ball);
+  const headGroup = new T.Group();
+  headGroup.position.set(0, 1.52, 0);
   model.add(headGroup);
+  part("head", headGroup, skin);
+  part("hair", headGroup);
+  const tailPivot = new T.Group();
+  tailPivot.position.set(0, 0.02, 0.235);
+  headGroup.add(tailPivot);
+  part("tail", tailPivot);
+
+  // Finds, crowns and form crests share one mount measured in the wider
+  // proportions they were made for. It rides on the head.
+  const headwear = new T.Group();
+  headwear.scale.setScalar(0.6);
+  headwear.position.set(0, -0.78, 0);
+  headGroup.add(headwear);
+  const backwear = new T.Group();
+  backwear.scale.setScalar(0.55);
+  backwear.position.set(0, 0.44, 0.05);
+  model.add(backwear);
+  const crown = sunCrown(),
+    tuft = crests(headwear);
+  headwear.add(crown);
+
   const { blade, hilt, gemMat } = buildRelicBlade();
   const held = heldSword();
   held.visible = false;
   model.add(blade, held);
-  const scarf = buildScarf();
-  model.add(scarf.group);
 
-  // The expression belongs to the head, so eyes and fringe tilt together.
-  const faceWrap = new T.Group();
-  faceWrap.position.set(0, -0.667, -0.015);
-  faceWrap.scale.setScalar(0.66);
-  headGroup.add(faceWrap);
-  const face = expression(faceWrap, ball);
+  const scarf = part("scarf");
+  scarf.position.y = 1.22;
+  const tailL = part("scarfTail"),
+    tailR = part("scarfTail");
+  tailL.position.set(-0.05, 1.21, 0.14);
+  tailR.position.set(0.055, 1.19, 0.14);
+  tailR.scale.set(0.85, 1, 0.76);
+  let last: Form = "base",
+    change = 10;
 
-  function part(
-    mat: T.Material,
-    x: number,
-    y: number,
-    z: number,
-    w: number,
-    h: number,
-    d: number,
-    parent: T.Object3D = model,
-  ) {
-    const m = new T.Mesh<T.BufferGeometry, T.Material>(ball, mat);
-    m.position.set(x, y, z);
-    m.scale.set(w, h, d);
-    parent.add(m);
-    return m;
-  }
-
-  const bootMat = soft(leather, 22),
-    gloveMat = soft(0x8e5c3b, 14);
   const runner = new Paint()
     .add("tile", 0x95edff, 0, -0.89, -0.022, 0.592, 0.46, 2.014)
     .add("plume", 0xe1ffff, 0, -0.651, -1.001, 0.24, 0.541, 0.258, -0.525)
     .add("tile", 0x5287d6, 0, -1.165, 0, 0.346, 0.157, 1.988)
     .bake("satin");
+  runner.scale.set(0.135, 0.145, 0.215);
+  runner.position.set(0, 0.045, -0.045);
+  runner.visible = false;
 
   const limbs = [-1, 1].map((s) => {
-    const shoe = part(bootMat, s * 0.225, 0.145, -0.04, 0.165, 0.145, 0.265);
-    shoe.castShadow = true;
-    const cuff = new T.Mesh(new T.CylinderGeometry(0.115, 0.105, 0.12, 10), soft(0xb67b48, 12));
-    cuff.position.set(0, 0.85, 0.12);
-    shoe.add(cuff);
-    const hand = part(gloveMat, s * 0.52, 0.78, -0.08, 0.132, 0.136, 0.136);
-    hand.castShadow = true;
-    const thumb = part(gloveMat, -s * 0.52, 0.36, -0.43, 0.42, 0.44, 0.38, hand);
+    const shoe = new T.Group(),
+      hand = new T.Group();
+    model.add(shoe, hand);
+    part("boot", shoe).scale.x = s;
+    const palm = part("hand", hand);
+    palm.scale.x = s;
+    const upperArm = part("armUpper"),
+      foreArm = part("armLower"),
+      thigh = part("thigh"),
+      shin = part("shin");
     const bladeSkate = runner.clone();
-    bladeSkate.visible = false;
     shoe.add(bladeSkate);
-    return { s, shoe, hand, thumb, blade: bladeSkate };
+    return { s, shoe, hand, palm, upperArm, foreArm, thigh, shin, wave: 0, blade: bladeSkate };
   });
 
-  const kit = gear(model, pivot, limbs[0].hand, limbs[1].hand);
+  const kit = gear(model, headwear, backwear, pivot, limbs[0].hand, limbs[1].hand);
   keepSolid(model);
   const direction = new T.Vector3();
 
@@ -425,7 +284,8 @@ export function createDrip(actor: T.Group) {
     cross = new T.Vector3(),
     grasp = new T.Vector3(),
     holdBasis = new T.Matrix4(),
-    hold = new T.Quaternion();
+    hold = new T.Quaternion(),
+    dye = new T.Color();
   const pose = {
     grip,
     carve,
@@ -442,6 +302,35 @@ export function createDrip(actor: T.Group) {
   };
 
   // @frame-begin
+  // Join the shoulders and hips to wherever the hands and feet have gone.
+  function settle() {
+    for (let i = 0; i < limbs.length; i++) {
+      const { s, hand, shoe, palm, upperArm, foreArm, thigh, shin, wave } = limbs[i];
+      root.set(s * shoulder.x, shoulder.y, 0);
+      pole.set(s * 0.45, -0.5, 0.8);
+      limb(upperArm, foreArm, hand.position, shoulder.upper, shoulder.lower, 1);
+      hand.quaternion.copy(foreArm.quaternion);
+      hand.rotateZ(wave);
+      palm.scale.y = s > 0 ? 1 - 0.36 * drawn : 1;
+      root.set(s * hip.x, hip.y, 0);
+      pole.set(s * 0.12, 0.25, -1);
+      limb(thigh, shin, shoe.position, hip.upper, hip.lower, -1);
+      // The joint is the knee here. Follow it to the depth of the hem.
+      const fall = hip.y - joint.y,
+        push = fall > 0.05 ? clamp((joint.z / fall) * 0.21, -0.3, 0.3) : -0.3,
+        front = Math.max(0, -push - 0.05),
+        back = Math.max(0, push - 0.05);
+      if (s < 0) {
+        drape.value.x = front;
+        drape.value.z = back;
+      } else {
+        drape.value.y = front;
+        drape.value.w = back;
+      }
+    }
+    held.position.copy(limbs[1].hand.position);
+  }
+
   function animate(
     t: number,
     dt: number,
@@ -455,27 +344,10 @@ export function createDrip(actor: T.Group) {
     if (last !== form) {
       last = form;
       change = 0;
-      body.geometry = form === "rock" ? geology : shape;
-      body.material = skins[form].mat;
-      const pal = scarfPalette[form];
-      scarf.scarfMat.color.setHex(pal.cloth);
-      scarf.scarfMat.emissive.setHex(pal.cloth).multiplyScalar(0.18);
-      gemMat.color.setHex(pal.gem);
-      for (let i = 0; i < limbs.length; i++) {
-        const { shoe, hand, thumb } = limbs[i];
-        shoe.geometry = hand.geometry = form === "rock" ? block : ball;
-        shoe.material = form === "base" ? bootMat : hands[form].mat;
-        thumb.geometry = hand.geometry;
-        hand.material = thumb.material = form === "base" ? gloveMat : hands[form].mat;
-        shoe.scale.set(
-          form === "rock" ? 0.21 : 0.165,
-          form === "rock" ? 0.175 : 0.145,
-          form === "rock" ? 0.30 : 0.265,
-        );
-        hand.scale.setScalar(form === "rock" ? 0.165 : 0.132);
-      }
+      gemMat.color.setHex(wardrobe[form].gem);
     }
-    skins[form].clock.value = hands[form].clock.value = t * (m.reduced ? 0.3 : 1);
+    for (let i = 0; i < dyeOrder.length; i++)
+      dyes.value[i].lerp(dye.setHex(wardrobe[form][dyeOrder[i]]), 1 - Math.exp(-dt * 9));
     change += dt;
     wisps.visible = form === "air";
     wisps.rotation.y = t * (m.reduced ? 1.2 : 4.8);
@@ -620,14 +492,15 @@ export function createDrip(actor: T.Group) {
     }
     // Dynamic scarf & ponytail flutter in wind and sprint.
     const flutterAmt = (0.28 + run * 0.65 + (airborne ? 0.45 : 0)) * reduced;
-    scarf.tailL.rotation.x = -0.18 - run * 0.35 + Math.sin(t * (3.2 + run * 6.5)) * 0.22 * flutterAmt + tip * 0.55;
-    scarf.tailL.rotation.y = -0.20 + bank * 0.75 + Math.cos(t * 2.8) * 0.14 * flutterAmt;
-    scarf.tailR.rotation.x = -0.24 - run * 0.28 + Math.cos(t * (3.7 + run * 6.1)) * 0.25 * flutterAmt + tip * 0.5;
-    scarf.tailR.rotation.y = 0.24 + bank * 0.68 - Math.sin(t * 3.1) * 0.16 * flutterAmt;
+    const billow = clamp(run * 0.95 + (airborne ? 0.6 : 0), 0, 1);
+    tailL.rotation.x = mix(1.08, 0.02, billow) + Math.sin(t * (3.2 + run * 6.5)) * 0.22 * flutterAmt + tip * 0.45;
+    tailL.rotation.y = -0.2 + bank * 0.75 + Math.cos(t * 2.8) * 0.14 * flutterAmt;
+    tailR.rotation.x = mix(1.2, 0.12, billow) + Math.cos(t * (3.7 + run * 6.1)) * 0.25 * flutterAmt + tip * 0.4;
+    tailR.rotation.y = 0.24 + bank * 0.68 - Math.sin(t * 3.1) * 0.16 * flutterAmt;
     tailPivot.rotation.x = -run * 0.42 + tip * 0.45 + Math.sin(t * (2.6 + run * 5.2)) * 0.14 * flutterAmt;
     tailPivot.rotation.z = bank * 0.55 + Math.cos(t * 2.1) * 0.08 * flutterAmt;
     headGroup.rotation.z = bank * 0.24 * reduced;
-    headGroup.rotation.x = doze * 0.22 + (airborne ? clamp(-vy * 0.03, -0.2, 0.22) : 0);
+    headGroup.rotation.x = -doze * 0.34 - tip * 0.16 * reduced + (airborne ? clamp(-vy * 0.03, -0.2, 0.22) : 0);
 
     crown.visible = m.crown;
     tuft.frame(form, t * (m.reduced ? 0.35 : 1), tip * reduced, bank * reduced, tuck, m.crown);
@@ -660,7 +533,14 @@ export function createDrip(actor: T.Group) {
     const h = mix(bodyHeight, 0.81 - 0.058 * diveWeight, lunge * reduced);
     const w = mix(mix(1 / Math.sqrt(bodyHeight), 1.035, tuck), 0.87, lunge * reduced);
     const depth = mix(w, 1.52, lunge * reduced);
-    pivot.scale.set(w, h, depth);
+    // A person keeps their volume. Most of each squash goes into bent knees,
+    // and only a little of it reaches the shape of the body.
+    const tall = 1 + (h - 1) * 0.24,
+      wide = 1 + (w - 1) * 0.2,
+      planted = (1 - float) * (1 - tuck) * (1 - lunge),
+      sink = (clamp(1 - h, 0, 0.73) * 0.52 + doze * 0.32) * planted,
+      bob = walkCycle * (0.018 + (0.02 + 0.028 * run) * phase);
+    pivot.scale.set(wide, tall, wide);
     const targetHover =
       flying && grounded
         ? 0.14 + 0.065 * Math.sin(t * 5)
@@ -671,9 +551,10 @@ export function createDrip(actor: T.Group) {
             : 0;
     hover = approach(hover, targetHover, 22, dt);
     pivot.position.y =
-      0.82 * h +
+      0.82 * tall -
+      sink +
       0.053 * tuck +
-      walkCycle * (0.058 + 0.054 * phase) +
+      bob +
       hover * reduced -
       windup * 0.159 * reduced -
       mound * 1.08 +
@@ -681,14 +562,17 @@ export function createDrip(actor: T.Group) {
     pivot.position.x = -0.22 * balance + 0.074 * edge * reduced;
     pivot.rotation.order = "ZXY";
     pivot.rotation.z = (bank + walkCycle * 0.096 * wave) * reduced;
-    pivot.rotation.x =
-      -spin - flip - mix(tilt * (1 - tuck) * (1 - Math.max(0, land)), 0.256, lunge) * reduced * (1 - strike);
+    const pitch =
+      mix(mix(tilt * (1 - tuck) * (1 - Math.max(0, land)), 0.52, surgeWeight), 1.16, diveWeight) *
+      reduced *
+      (1 - strike);
+    pivot.rotation.x = -spin - flip - pitch;
     if (m.onKite) {
-      pivot.position.set(0.089 * m.bank, 0.82 * h, 0);
+      pivot.position.set(0.089 * m.bank, 0.82 * tall, 0);
       pivot.rotation.z = -m.bank * 0.31;
       pivot.rotation.x = -reduced * (0.053 + 0.059 * run);
     }
-    face.animate(t, m, run, phase * walkCycle, dizzy, greet, doze);
+    face.animate(t, m, run, dizzy, greet, doze);
     const joy = clamp(m.delight * 2.7, 0, 1);
     const skid = clamp(m.skid * 12, 0, 1);
     const toes = float * (1 - strike) * (1 - windup);
@@ -703,79 +587,98 @@ export function createDrip(actor: T.Group) {
       const brace = skid * (s > 0 ? 0.34 : -0.13);
       const hello = s > 0 ? greet : 0;
       const kick = toes * (0.092 + 0.086 * s + 0.034 * Math.sin(t * 13) * s);
+      const swingUp = Math.max(0, s * Math.cos(stride)) * walkCycle * (1 - skid);
       const footHeight =
-        0.145 +
-        Math.max(0, s * Math.cos(stride)) * 0.27 * walkCycle * (1 - skid) +
+        ankle +
+        (sink - bob) / tall +
+        swingUp * (0.1 + 0.2 * run) +
         kick +
         swimKick +
         lift +
         0.14 * skate +
         (bladeSkate.visible ? 0.048 : 0) +
         0.075 * grip;
+      // Cancel the body's lean, so the feet stay under the hips on the ground.
       const footDepth =
-        -0.04 -
-        step * 0.431 * (1 - skid) -
-        toes * 0.21 -
-        0.31 * doze -
-        0.24 * balance -
+        -step * (0.2 + 0.16 * run) * (1 - skid) -
+        0.7 * Math.sin(pitch) * planted +
+        swingUp * 0.12 * run -
+        toes * 0.12 -
+        0.36 * doze -
+        0.2 * balance -
         brace +
-        skim * s * (0.34 * (1 - carve) + 0.446 * edge) +
-        0.58 * grip +
-        0.273 * flare;
+        skim * s * (0.25 * (1 - carve) + 0.32 * edge) +
+        0.36 * grip +
+        0.2 * flare;
       shoe.position.set(
         s *
           mix(
-            mix(0.225 + 0.125 * press + 0.06 * doze + 0.11 * skid + 0.21 * skate, 0.38, tuck),
-            0.16,
+            mix(0.118 + 0.08 * press + 0.03 * doze + 0.07 * skid + 0.16 * skate, 0.13, tuck),
+            0.085,
             diveWeight,
           ),
-        mix(mix(footHeight, 0.44, tuck), 0.58, diveWeight),
-        mix(mix(mix(footDepth, 0.34, swim), -0.30, tuck), 0.58, diveWeight),
+        mix(mix(footHeight, 0.5, tuck), 0.16, diveWeight),
+        mix(mix(mix(footDepth, 0.3, swim), -0.26, tuck), 0.24, diveWeight),
       );
       shoe.rotation.set(
-        mix(-0.94 * step * (1 - skid) - toes * 0.52 - doze * 0.44 - 0.48 * skid, 0.75, tuck),
-        -s * (0.12 + 0.30 * press + 0.30 * skate),
+        mix(
+          (step > 0 ? 0.42 : 0.95) * step * (1 - skid) * (0.6 + 0.4 * run) +
+            pitch * planted -
+            toes * 0.52 +
+            doze * 0.3 -
+            0.9 * swim +
+            0.3 * skid,
+          -0.35,
+          tuck,
+        ) -
+          diveWeight * 1.1,
+        -s * (0.12 + 0.2 * press + 0.3 * skate),
         0,
       );
       const spread =
-        mix(0.54 + 0.045 * run + 0.056 * flutter, 0.78, Math.max(wings, skim)) +
-        (0.07 * press - 0.06 * handLag) * reduced;
-      const handX = spread - 0.08 * hello + 0.14 * hello * Math.sin(t * 15) - 0.11 * doze;
+        mix(0.29 + 0.03 * run + 0.16 * flutter + 0.24 * reach, 0.66, Math.max(wings * float, skim * 0.7)) +
+        (0.1 * press - 0.05 * handLag) * reduced;
+      const handX = spread + 0.12 * hello + 0.1 * hello * Math.sin(t * 15) - 0.06 * doze;
+      // Elbows fold as the pace rises, and the fists swing past the belt.
       const handY =
-        0.78 +
-        0.19 * Math.abs(step) +
-        0.036 * Math.sin(3.1 * t) +
-        reach +
+        0.665 +
+        0.15 * run * walkCycle +
+        0.1 * Math.abs(step) * (0.4 + 0.6 * run) +
+        0.008 * Math.sin(3.1 * t) +
+        reach * 0.9 +
         swimKick +
-        (0.385 + 0.15 * s * Math.sin(t * 24)) * flutter +
-        0.52 * hello +
-        0.26 * joy -
-        0.28 * doze -
-        (0.34 * handLag + 0.14 * windup) * reduced;
-      const handZ = -0.14 + step * 0.38 - 0.11 * hello - 0.18 * doze - 0.07 * press;
+        0.42 * wings * float +
+        0.24 * skim +
+        (0.46 + 0.12 * s * Math.sin(t * 24)) * flutter +
+        0.86 * hello +
+        0.4 * joy -
+        0.02 * doze +
+        (0.16 * handLag - 0.1 * windup) * reduced;
+      const handZ =
+        -0.05 -
+        0.1 * run * walkCycle +
+        step * (0.2 + 0.14 * run) -
+        0.14 * hello -
+        0.2 * doze -
+        0.12 * press +
+        0.2 * windup * reduced;
       hand.position.set(
-        s * mix(mix(handX, 0.46, tuck), 0.34, diveWeight),
-        mix(mix(handY, 0.84, tuck), 0.65, diveWeight),
-        mix(mix(handZ, -0.34, tuck), -0.72, diveWeight),
+        s * mix(mix(handX, 0.24, tuck), 0.15, diveWeight),
+        mix(mix(handY, 0.66, tuck), 1.62, diveWeight),
+        mix(mix(handZ, -0.32, tuck), -0.2, diveWeight),
       );
       const lead = s > 0;
-      hand.position.x += s * (0.10 * flare - (lead ? 0.19 : -0.14) * grip);
+      hand.position.x += s * (0.1 * flare - (lead ? 0.1 : -0.12) * grip);
       hand.position.y +=
         0.12 * s * edge +
-        (lead ? 0.68 * gripUp - 0.48 * reach * grip : -0.22 * grip) +
-        (lead ? 0.18 : -0.58) * flare;
-      hand.position.z += -0.32 * s * edge + (lead ? -0.68 * gripForward : 0.42 * grip) + 0.18 * flare;
-      hand.rotation.z =
-        s *
-        (step * 0.35 +
-          0.45 * hello * Math.sin(t * 15) +
-          0.32 * reach -
-          0.42 * handLag +
-          (lead ? 0.436 * grip : -0.219 * grip));
+        (lead ? 1.02 * gripUp - 0.48 * reach * grip : -0.08 * grip) +
+        (lead ? 0.5 : -0.1) * flare;
+      hand.position.z += -0.26 * s * edge + (lead ? -0.6 * gripForward : 0.26 * grip) + 0.1 * flare;
+      limbs[i].wave = s * (0.4 * hello * Math.sin(t * 15) + 0.2 * reach - 0.3 * handLag);
       if (m.onKite) {
-        hand.position.set(s * 0.78, 0.96 - 0.42 * s * m.bank + 0.03 * reduced * Math.sin(t * 4.7), 0.18 * s);
-        hand.rotation.z = s * 0.212;
-        shoe.position.set(s * 0.28, 0.204 + 0.054 * s * m.bank, s * 0.22 - 0.106);
+        hand.position.set(s * 0.68, 1.0 - 0.36 * s * m.bank + 0.03 * reduced * Math.sin(t * 4.7), 0.18 * s);
+        limbs[i].wave = s * 0.212;
+        shoe.position.set(s * 0.15, 0.14 + 0.054 * s * m.bank, s * 0.2 - 0.04);
         shoe.rotation.set(0, -0.478, 0);
       }
     }
@@ -788,7 +691,7 @@ export function createDrip(actor: T.Group) {
       const hand = limbs[1].hand,
         a = cut + twist,
         rise = m.slashKind === 2 ? 0 : -0.3 * Math.sin(cut) * (m.slashKind === 1 ? -1 : 1);
-      grasp.set(Math.sin(a * 0.72) * 0.62, 0.92 + rise * 0.35, -Math.cos(a * 0.72) * 0.62);
+      grasp.set(0.06 + Math.sin(a * 0.72) * 0.5, 0.98 + rise * 0.4, -Math.cos(a * 0.72) * 0.5);
       hand.position.lerp(grasp, swing);
       if (slashing) edge3.set(Math.sin(a), rise, -Math.cos(a));
       else edge3.set(0.42, -0.3, mix(-0.75, 0.85, run));
@@ -797,8 +700,8 @@ export function createDrip(actor: T.Group) {
       cross.crossVectors(edge3, flat);
       hold.setFromRotationMatrix(holdBasis.makeBasis(cross, edge3, flat));
       held.quaternion.slerp(hold, 1 - Math.exp(-dt * (slashing ? 80 : 14)));
-      held.position.copy(hand.position);
     }
+    settle();
     pose.grip = grip;
     pose.carve = carve;
     pose.flare = flare;
@@ -817,57 +720,34 @@ export function createDrip(actor: T.Group) {
     if (riding) {
       for (let i = 0; i < limbs.length; i++) {
         const { s, hand, shoe } = limbs[i];
-        hand.position.set(s * 0.68, 1.28, -0.04);
+        hand.position.set(s * 0.6, 1.36, -0.04);
         shoe.position.z += s * 0.11;
       }
     }
+    if (beat || riding) settle();
     if (!pedals) return;
     for (let i = 0; i < limbs.length; i++) {
       const { s, hand, shoe } = limbs[i];
       const angle = pedals.crank;
-      shoe.position.set(s * 0.24, 0.26 + s * 0.12 * Math.cos(angle), 0.06 + s * 0.12 * Math.sin(angle));
+      shoe.position.set(s * 0.16, 0.24 + s * 0.12 * Math.cos(angle), 0.06 + s * 0.12 * Math.sin(angle));
       shoe.rotation.x = s * 0.21 * Math.sin(angle);
-      hand.position.set(s * 0.68, 1.12, -0.17);
+      hand.position.set(s * 0.58, 1.14, -0.2);
     }
+    settle();
     if (!reduced) pivot.rotation.z += Math.cos(pedals.crank) * 0.035 * pedals.rpm;
   }
   // @frame-end
-
-  const variants = new T.Group();
-  for (const item of [
-    new T.Mesh(geology, skins.rock.mat),
-    new T.Mesh(block, hands.rock.mat),
-    new T.Mesh(ball, hands.water.mat),
-    new T.Mesh(ball, hands.air.mat),
-    ...face.extra,
-    new T.Mesh(shape, skin),
-    new T.Mesh(shape, skins.air.mat),
-    new T.Mesh(shape, skins.water.mat),
-    ...uplands.flatMap((id) => [new T.Mesh(shape, skins[id].mat), new T.Mesh(ball, hands[id].mat)]),
-  ]) {
-    item.frustumCulled = false;
-    variants.add(item);
-  }
-  actor.add(variants);
 
   return {
     animate,
     perform,
     grip: limbs[1].hand,
     pose,
-    detail(high: boolean) {
-      skins.water.solid.value =
-        skins.air.solid.value =
-        hands.water.solid.value =
-        hands.air.solid.value =
-          high ? 0 : 1;
-    },
     warmup(on: boolean) {
       kit.warmup(on);
       tuft.warmup(on);
       crown.visible = on;
       held.visible = on;
-      variants.visible = on;
       wisps.visible = on || last === "air";
     },
   };

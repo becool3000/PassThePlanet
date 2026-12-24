@@ -2,6 +2,7 @@
 // Source primitives are shared. Only the final position/normal/colour arrays
 // are uploaded to the GPU. Coordinates are local metres, with +Y up.
 import * as T from "three";
+import { cel, celGLSL, inked } from "./cel";
 import { blightUniforms, drainedGLSL, witherGLSL } from "./blight";
 
 // Six flat centres with a soft bevel along the twelve edges. Built once
@@ -225,6 +226,8 @@ const yAxis = new T.Vector3(0, 1, 0);
 // on the actual shot through Drip, even if the camera aims well ahead.
 export const sightTarget = { value: new T.Vector3() };
 export function clearView<M extends T.Material>(mat: M): M {
+  // Everything built from paint takes the light in two flat planes.
+  const flat = mat instanceof T.MeshLambertMaterial || mat instanceof T.MeshPhongMaterial;
   mat.onBeforeCompile = (shader) => {
     shader.uniforms.dripEye = sightTarget;
     blightUniforms(shader);
@@ -246,7 +249,7 @@ export function clearView<M extends T.Material>(mat: M): M {
       witherGLSL +
       shader.fragmentShader.replace(
         "#include <opaque_fragment>",
-        "#include <opaque_fragment>\ngl_FragColor.rgb=wither(gl_FragColor.rgb,faded);",
+        (flat ? celGLSL : "") + "\n#include <opaque_fragment>\ngl_FragColor.rgb=wither(gl_FragColor.rgb,faded);",
       ).replace(
         "#include <clipping_planes_fragment>",
         `
@@ -292,13 +295,20 @@ const nonShadow = new T.MeshLambertMaterial({ vertexColors: true, flatShading: t
 for (const mat of [matte, enamel, lit, nonShadow]) clearView(mat);
 
 // The hero is what the cutout reveals, so nothing they wear may dissolve.
-// A cloned material keeps the paint and drops the shader hook.
-const worn = new Map<T.Material, T.Material>([silk, matte, enamel, lit, nonShadow].map((mat) => [mat, mat.clone()]));
+// Painted pieces they carry take the same flat colour and ink as the figure.
+const worn = cel();
 export function keepSolid(hero: T.Object3D) {
+  const pieces: T.Mesh[] = [];
   hero.traverse((part) => {
-    if (part instanceof T.Mesh) part.material = worn.get(part.material) ?? part.material;
+    if (part instanceof T.Mesh && [silk, matte, enamel, nonShadow].includes(part.material)) pieces.push(part);
+    else if (part instanceof T.Mesh && part.material === lit) part.material = glow;
   });
+  for (const part of pieces) {
+    part.material = worn;
+    inked(part);
+  }
 }
+const glow = new T.MeshBasicMaterial({ vertexColors: true });
 
 // Repeated background extras use the same art and colour breaks with
 // fewer segments. Main characters and interactive props stay full size.

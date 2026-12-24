@@ -16,11 +16,13 @@ const server = await createServer({
           return `<html><link rel="icon" href="data:,"><body><script type="module">
       import * as T from "three";
       import {createDrip} from "./src/drip.ts";
+      import {faceReady} from "./src/expression.ts";
       import {Motion} from "./src/motion.ts";
       import {teacher,local} from "./src/locals.ts";
       import {gloop} from "./src/gloops.ts";
       import {critter,flap} from "./src/critters.ts";
       import {species} from "./src/wildlife.ts";
+      await faceReady;
       let rows=5;
       const size=256;
       const renderer=new T.WebGLRenderer({antialias:true,alpha:true});
@@ -52,7 +54,7 @@ const server = await createServer({
         for(let j=0;j<65;j++)model.animate(1+j/60,1/60,m,right,forward,true);
         model.warmup(false);
         model.animate(2.1,1/60,m,right,forward,true);
-        portrait(obj,id===4?11:id>4?id+7:id,id>=4?1.31:id===2?1.28:1.18,id>=4?1.135:1.00,id===2?-.28:.31);
+        portrait(obj,id===4?11:id>4?id+7:id,id>=4?.74:.62,id>=4?1.5:1.38,id===2?-.28:.31);
       }
       for(const [id,f] of ["water","air","rock"].entries()){
         const actor=teacher(f);
@@ -95,6 +97,7 @@ try {
     if (e.type() === "error") console.error(e.text());
   });
   await page.goto(server.resolvedUrls.local[0], { timeout: 120000 });
+  await page.waitForFunction("window.animals");
   for (const [name, b64] of Object.entries(
     await page.evaluate(() => ({ portraits: window.strip, animals: window.animals })),
   )) {

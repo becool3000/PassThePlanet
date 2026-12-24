@@ -23,7 +23,16 @@ Every unit direction gets one climate. `climateAt` chooses the closest district 
 
 - `src/world.ts` paints the ground, sea and foreground clouds by extending the built-in materials. `src/skylight.ts` holds the sky, haze and sunlight palette for each climate. `src/orchard.ts` shades the canopies.
 - Light added inside a shader ignores the sun. Scale it by the `daylight` uniform, which follows `day` from the frame loop, or it will glow at night.
-- `src/meadowGrass.ts` scatters up to 2,800 grass tufts and 420 flowers within 58 metres of the start. They are instanced, have no collision and never affect play. Light graphics hides them and Reduce Motion stops the wind.
+- `src/meadowGrass.ts` plants up to 6,200 crossed cards within 62 metres of the start: grass, leafy sprigs, coral poppies, buttercups and daisies. They share the painted sheet `src/meadow-cards.webp` and one draw. They have no collision and never affect play. Light graphics hides them and Reduce Motion stops the wind.
+
+## Flat colour, ink and gouache
+
+Figures and scenery are painted in two ways. Solen, the mentors and the villagers are flat colour with one hard-edged shadow and a fine dark line. The land behind them has no line: sun and shade are two planes that meet along loose dabs of paint.
+
+- `cel()` in `src/cel.ts` is the figure material. `inked(mesh)` adds the line, which stays about two pixels wide at play distance. `dabGLSL` lays the brush dabs for ground and leaves. Shade always leans to mauve or teal, never grey.
+- `clearView` in `src/models.ts` gives every painted prop the same two planes. Glowing parts keep their own light.
+- Solen’s eight forms are dyes. Add or change one in `wardrobe` in `src/drip.ts`. Materials named `tunic`, `scarf` and `trim` in the model take the dye.
+- Solen has real joints. The animation moves the hands and feet, then `settle()` bends the elbows and knees to reach them and pulls back anything too far away. Lengths are in `shoulder` and `hip`. Crown, crests, band and lantern sit in `headwear`, wing pins in `backwear`.
 
 ## Solen and the camera
 
@@ -98,7 +107,7 @@ The rhythm dig decodes the recorded song as before. If both attempts fail, `src/
 | System | Where to start |
 | --- | --- |
 | Keyboard, touch, gamepad and mouse capture | `src/controls.ts` buffers edges and routes each input by activity. `src/pointer.ts` handles lock, release and drag fallback. |
-| Solen | `src/drip.ts` poses the model. `src/expression.ts` animates the face, which is attached to the head, and `src/elements.ts` shades the eight materials. |
+| Solen | `src/drip.ts` poses the figure in `src/solen.glb`. `src/glb.ts` reads its named parts. `src/expression.ts` picks one of eight drawn faces from `src/solen-face.webp`, and `src/cel.ts` paints the flat colour, the shadow and the ink line. |
 | Journal and exploration | `src/hud.ts`, `src/journal.ts`, `src/globe.ts` and `src/style.css`. The Journal pauses play. The sky and cavern activities retain their own controls. |
 | Gems and secrets | `src/atlas.ts`, `src/treasure.ts`, `src/gems.ts`, `src/routes.ts` and `src/steps.ts`. Both loose gems and rewards contribute to lifetime value. |
 | People, enemies and places | `src/locals.ts`, `src/gloops.ts`, `src/coast.ts`, `src/reef.ts`, `src/aletia.ts` and `src/villages.ts`. The four beacons have distinct landmarks in `src/shores.ts`. |

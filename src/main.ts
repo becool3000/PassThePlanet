@@ -167,7 +167,6 @@ const adventure = createAdventure(
   (high) => {
     if (detail === high) return;
     detail = high;
-    drip.detail(high);
     renderer.shadowMap.enabled = high;
     resize();
   },
@@ -411,7 +410,7 @@ function frame(dt: number, establishing = false) {
   fill.intensity = 0.78 + day * 0.72;
   sky_.copy(night).lerp(noon, day);
   planet.update(time, day, camera, up, sun.position, depth, !!mole?.underground(), scene.fog as T.FogExp2, motion.reduced);
-  meadowGrass.update(time, day, !mole?.underground() && depth < 0.4, detail, motion.reduced);
+  meadowGrass.update(time, !mole?.underground() && depth < 0.4, detail, motion.reduced);
   farShore(camera, !mole?.underground(), depth > 0.67, detail);
   shoalFrame(
     dt,

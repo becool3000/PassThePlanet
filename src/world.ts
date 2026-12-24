@@ -1,5 +1,6 @@
 import * as T from "three";
 import { blightUniforms, drainedGLSL, witherGLSL } from "./blight";
+import { dabGLSL } from "./cel";
 import { clearView, randomStream } from "./models";
 import { horizon, silhouettes } from "./horizon";
 import { forestLayers } from "./orchard";
@@ -535,7 +536,7 @@ export function landscape(scene: T.Scene) {
     // Painted light in the shaders below fades with the sun.
     daylight = { value: 1 };
   const groundMaterial = new T.MeshLambertMaterial({ vertexColors: true, flatShading: false });
-  groundMaterial.customProgramCacheKey = () => "ghibli-terrain-v1";
+  groundMaterial.customProgramCacheKey = () => "gouache-terrain";
   groundMaterial.onBeforeCompile = (shader) => {
     shader.uniforms.coastTime = clock;
     shader.uniforms.daylight = daylight;
@@ -550,17 +551,28 @@ export function landscape(scene: T.Scene) {
       "varying vec3 coast; uniform float coastTime,daylight;\n" +
       drainedGLSL +
       witherGLSL +
+      dabGLSL +
       shader.fragmentShader.replace(
         "#include <opaque_fragment>",
         `
     float depth=282.-length(coast);
-    // Painterly Ghibli shading: lift shadow planes toward cool teal-indigo
-    // and warm sunlit crests toward butter-cream so no slope reads dead grey.
-    float luma=dot(outgoingLight,vec3(.299,.587,.114));
-    float cel=smoothstep(.16,.34,luma)*.42 + smoothstep(.42,.72,luma)*.58;
-    vec3 coolShade=(diffuseColor.rgb*vec3(.34,.50,.66)+vec3(.02,.045,.075))*mix(.36,1.,daylight);
-    vec3 warmLit=mix(outgoingLight,outgoingLight*vec3(1.12,1.05,.92)+vec3(.035,.028,.008),.62);
-    outgoingLight=mix(coolShade,warmLit,clamp(.22+.78*mix(luma,cel,.46),0.,1.));
+    // Gouache ground. Sun and shade are two flat planes that meet along
+    // the edge of loose dabs, and shade leans to teal instead of grey.
+    vec3 face=abs(coast);
+    vec2 sheet=face.y>max(face.x,face.z)?coast.xz:face.x>face.z?coast.yz:coast.xy;
+    float broad=dabs(sheet*.42),small=dabs(sheet*1.15+7.);
+    float dab=broad*.6+small*.4;
+    #if NUM_DIR_LIGHTS > 0
+    vec3 sunHue=directionalLights[0].color;
+    #else
+    vec3 sunHue=vec3(1.);
+    #endif
+    float sunny=dot(reflectedLight.directDiffuse,vec3(1.))*PI/(dot(diffuseColor.rgb*sunHue,vec3(1.))+1e-4);
+    float lit=smoothstep(.36,.42,sunny+.16*dab);
+    float air=dot(reflectedLight.indirectDiffuse/max(diffuseColor.rgb,vec3(1e-3)),vec3(.3333));
+    vec3 pigmented=diffuseColor.rgb*(1.+.11*dab);
+    outgoingLight=mix(pigmented*vec3(.62,.86,.95)+vec3(0.,.01,.02)*daylight,pigmented*vec3(1.08,1.04,.88),lit)
+      *(air*mix(1.28,1.,lit)+sunHue*RECIPROCAL_PI*.88*lit);
     if(depth<-.08){
       vec3 d=coast;
       float u=dot(d,vec3(.87,.51,-.34));
@@ -571,11 +583,11 @@ export function landscape(scene: T.Scene) {
       float cloudDrift=sin(u*.095+coastTime*.075)*cos(w*.082-coastTime*.055);
       float sunpatch=smoothstep(-.22,.72,brush+.22*fleck+.34*cloudDrift);
       float pigment=smoothstep(.36,.46,brush+.072*fleck)-.46*smoothstep(.24,.31,-brush);
-      float grain=sin(13.*u+2.*cos(w*8.))*cos(18.*w+sin(v*14.));
-      outgoingLight*=1.+(.125*pigment+.058*fleck+.028*grain)*smoothstep(.12,2.6,-depth);
+      float grain=small;
+      outgoingLight*=1.+(.06*pigment+.02*fleck)*smoothstep(.12,2.6,-depth);
       float lawn=smoothstep(.008,.15,diffuseColor.g-diffuseColor.r);
       // Sun-dappled Ghibli meadow washes and rolling soft cloud shadows.
-      outgoingLight=mix(outgoingLight*vec3(.86,.94,1.06),outgoingLight+vec3(.095,.072,.010)*mix(.25,1.,daylight),lawn*sunpatch);
+      outgoingLight=mix(outgoingLight*vec3(.86,.94,1.06),outgoingLight+vec3(.095,.072,.010)*mix(.25,1.,daylight),lawn*lit*smoothstep(.42,.5,sunpatch+.12*dab));
       // Tiny hand-painted meadow wildflower flecks on sunny grassy hills.
       float blossom=smoothstep(.945,.992,sin(u*7.1+cos(w*9.3))*cos(w*6.7+sin(v*8.2)));
       float flowerKind=fract(sin(floor(u*2.2)*12.9+floor(w*2.2)*78.2)*437.5);

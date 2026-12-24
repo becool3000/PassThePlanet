@@ -120,7 +120,7 @@ function adaptive(emit: Triangle, sites: readonly { dir: T.Vector3; extent?: num
   return triangle;
 }
 
-const palette = [0x20305d, 0x176288, 0x2e9894, 0xa5d9ae, 0xffdb9e, 0xb9dc68, 0x59b979, 0x268a6b, 0x8b8890].map(
+const palette = [0x20305d, 0x176288, 0x2e9894, 0xa5d9ae, 0xf4dcaa, 0xb3c365, 0x7ba353, 0x347a68, 0x8b8890].map(
   (n) => new T.Color(n),
 );
 const levels = [-25, -16, -8, -1, 0.05, 1.9, 6, 13, 16];

@@ -7,8 +7,8 @@ See [development and asset credits](CREDITS.md).
 ## What changed in Turn 4
 
 - **Solen** replaces Drip as the hero. The backstory, moves, mentors, gems and saves carry over. `src/drip.ts` and the save key `planet.drip.v1` keep their names.
-- **The look** is new. Lighting, sky, terrain, sea, clouds and trees have a warmer, painted style. [DESIGN.md](DESIGN.md) explains the shared daylight value and the shadow settings.
-- **Meadow grass and wildflowers** grow across Sunrise Headland. Light graphics hides them.
+- **The look** is new. Solen is a drawn figure with real arms and legs, eight painted faces, flat colour and an ink line. The mentors and villagers share the ink. Ground and trees are laid in with loose dabs. [DESIGN.md](DESIGN.md) explains how to add to it.
+- **The meadow** on Sunrise Headland is painted grass, poppies, buttercups and daisies. Light graphics hides it.
 - **The Hollow wakes.** A first visit now opens a story. The planet shakes, a rift tears Sunrise Headland and the colour drains out of the ground around it. Closing it earns the first of eight heart shards. The other seven rifts, the core and the last battle are still to come.
 - **The Wayfinder Blade** has a three-stroke combo on F, left click while the mouse is locked, RB or the Blade touch button. RB no longer runs. RT still does.
 - **Story and interface text** now describe Solen as a spark of Jamference. See [the story](lore/LORE.md).
@@ -18,10 +18,11 @@ See [development and asset credits](CREDITS.md).
 Start a new game and wait on the headland. The first tremor comes after about seven seconds and the rift about eleven seconds later. Follow the arrow, clear three waves, then strike the dark heart. Try running away in the middle, losing all three hearts and reloading before and after the rift closes. An earlier save starts the story too, because it has no chapter yet.
 
 1. Walk the headland by day, then stay for night. The clouds, foam and grass should darken with the sky.
-2. Try all eight forms. Check the tunic, scarf, blade gem and crest in each.
-3. Jump, fall, roll and stand still long enough to nap. The face should stay with the head.
-4. Wear the crown, Guardian band, wing pins and lantern. They were placed for Drip and may need moving to suit Solen.
-5. Continue an earlier save and check that its finds, forms and keepsakes are all there.
+2. Try all eight forms. Check the dyed tunic, scarf and hem, the blade gem and the crest in each.
+3. Run, jump, fall, dive, roll and stand still long enough to nap. Look for a knee through the tunic or an elbow bending the wrong way.
+4. Ride the glider, a kite and the dig. The hands should stay near the grips.
+5. Wear the crown, Guardian band, wing pins and lantern. They have been moved to suit the new figure.
+6. Continue an earlier save and check that its finds, forms and keepsakes are all there.
 
 ### Updated artwork
 

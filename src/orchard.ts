@@ -1,6 +1,7 @@
 // Scalloped evergreens outside the orchard. A single painted mesh per
 // layer keeps the horizon culler, shadows and camera fade in lockstep.
 import * as T from "three";
+import { dabGLSL } from "./cel";
 import { clearView } from "./models";
 import { treeColour, type Climate } from "./climate";
 
@@ -87,26 +88,27 @@ export function forestLayers(trees: T.Object3D[], wind: { value: number }, clima
         compile.call(this, shader, renderer);
         shader.uniforms.groveTime = wind;
         shader.vertexShader =
-          "uniform float groveTime; varying float leafLift;\n" +
+          "uniform float groveTime; varying vec3 leafAt;\n" +
           shader.vertexShader.replace(
             "#include <begin_vertex>",
             `#include <begin_vertex>
-          leafLift = position.y;
+          leafAt = position+vec3(0.,floor(mod(instanceMatrix[3].x*3.7,50.))*8.,0.);
           float phase = dot(instanceMatrix[3].xyz,vec3(.39,.23,.26));
           transformed.x += .0046*position.y*position.y*(sin(groveTime*1.53+phase)+.36*sin(groveTime*2.45+phase*1.9));`,
           );
         shader.fragmentShader =
-          "varying float leafLift;\n" +
+          "varying vec3 leafAt;\n" +
+          dabGLSL +
           shader.fragmentShader.replace(
             "#include <opaque_fragment>",
             `
-          float crownSun = smoothstep(1.9,5.8,leafLift);
-          float rimCanopy = pow(1.-clamp(dot(normalize(vViewPosition),normal),0.,1.),2.2);
-          float lightV = dot(outgoingLight,vec3(.299,.587,.114));
-          vec3 coolLeaf = outgoingLight*vec3(.42,.68,.84)+vec3(.01,.045,.06);
-          vec3 warmLeaf = outgoingLight*vec3(1.16,1.10,.82)+vec3(.05,.045,.006)*crownSun;
-          outgoingLight = mix(coolLeaf,warmLeaf,smoothstep(.16,.62,lightV*.75+crownSun*.42));
-          outgoingLight += rimCanopy*vec3(.18,.24,.06)*crownSun;
+          // Leaves are laid on in dabs, and the edge of the light breaks along them.
+          float dab = dabs(vec2(atan(leafAt.x,leafAt.z)*2.1,leafAt.y*1.35));
+          float crown = smoothstep(1.9,5.8,mod(leafAt.y,8.));
+          float litLeaf = smoothstep(.40,.45,celSun*.62+crown*.22+dab*.17);
+          vec3 leaf = diffuseColor.rgb*(1.+.13*dab);
+          outgoingLight = mix(leaf*vec3(.58,.84,.90)+vec3(0.,.012,.02),leaf*vec3(1.10,1.05,.80),litLeaf)
+            *(celGrey*.95+sunHue*RECIPROCAL_PI*.86*litLeaf);
           #include <opaque_fragment>`,
           );
       };
@@ -121,7 +123,7 @@ export function forestLayers(trees: T.Object3D[], wind: { value: number }, clima
       p = tree.position;
     const hue =
       Math.sin(p.x * 0.049 + p.z * 0.086) + Math.sin(p.y * 0.11 - p.z * 0.078) + 0.26 * Math.cos(i * 0.527);
-    const color = hue > 1.319 ? 0xff8e4e : hue < -1.44 ? 0x5fb4cc : hue < -0.12 ? 0x34b794 : 0x82cd63;
+    const color = hue > 1.319 ? 0xf08a58 : hue < -1.44 ? 0x4f9497 : hue < -0.12 ? 0x3f9178 : 0x86ab55;
     const zone = climateAt(sample.copy(p).normalize());
     const old = zone === "meadow" || zone === "sea";
     const bare = zone === "fire" || zone === "copper";
