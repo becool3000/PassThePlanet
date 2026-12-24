@@ -641,6 +641,8 @@ export function createCore(
   // Up on the ground again, with everything in flower.
   function epilogue(dt: number) {
     if (after < 0) return;
+    // The names wait until everybody has finished speaking.
+    if (after < 21 && after + dt >= 21 && tale.speaking) return;
     const was = after;
     after += dt;
     if (was < 1.6 && after >= 1.6) tale.say(flowering);

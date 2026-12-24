@@ -23,6 +23,7 @@
 ## Turn 4
 
 - **Rift**: a tear the Hollow opens in the ground. Colour drains from the land around it until its heart is broken.
+- **Headland Guardian**: the Guardian of the starting headland. It warns and guides Caelumbra through the story. It tried to catch the Aletian city as it sank, and Queen Nymara believed for years that it had pushed the city under.
 - **Thread of light**: what a land gives back for each kindness done in it. Queen Nymara gathers them.
 - **Bridge of light**: the way from a mended land to the next one adrift. Queen Nymara raises it with her sceptre once she has every thread of that land.
 - **Heart shard**: one of eight pieces of the planet’s heart. Closing a rift returns one. All eight open the way to the core.

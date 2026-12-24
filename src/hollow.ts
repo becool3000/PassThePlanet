@@ -399,6 +399,9 @@ export const flowering: Line[] = [
   [elder, "Caelumbra. Look. Look at all of it."],
   [elder, "I stood guard all those ages against something that was only lonely."],
   ["Queen Nymara", "Three notes, out of an empty sky. Only this time they are going up."],
+  ["Queen Nymara", "Old one. All those years I believed that you had pushed us under."],
+  [elder, "I put my hand out to catch you. I have always been slow."],
+  ["Queen Nymara", "You were in time. Thank you."],
   ["Orra", "There is the stitch. I knew I had been saving that thread for something."],
 ];
 export const visits: Line[][] = [

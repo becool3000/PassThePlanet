@@ -78,6 +78,14 @@ Every kindness done in a mended land leaves a thread of light. Nymara gathers th
 
 She does not know everything. She believed for years that a Guardian had pushed her city under. It takes five shards of the heart for her to remember it rightly, and she says so. That is why the lands follow her: she can be wrong, and still get up and build.
 
+## Turn 4 · The Headland Guardian
+
+The great stone head on Sunrise Headland has watched the Hollow since the first morning. It is the voice Caelumbra hears when the ground begins to shake, and the one that sends her to the first rift. The Guardian knows what lies below. Queen Nymara knows the way across. Between them they bring her the whole way round the planet.
+
+There is an old silence between the two. When the last bell rang under the water and the city of the Aletians began to go down, the Guardian put out a hand to catch it. Guardians are slow. All that Nymara saw was a hand of stone above her city, and the sea closing. She settled on the same headland, within sight of that stone, and never spoke to it. It never told her otherwise, because she never asked.
+
+When the planet is in flower, she speaks to it at last. “Old one. All those years I believed that you had pushed us under.” “I put my hand out to catch you,” the Guardian says. “I have always been slow.” And the Queen says, “You were in time. Thank you.”
+
 ## Turn 4 · The two dragons
 
 It is Queen Nymara who tells this tale, as her people told it to her before their city sank. The voice heard over the dark at the very beginning is hers. She does not say so. She only says that one last breath was left over, and that it opened its eyes. She knows what became of it, for she was standing on the shore.
