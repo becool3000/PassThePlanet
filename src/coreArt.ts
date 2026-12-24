@@ -5,7 +5,7 @@ import { cel, dabGLSL, inkLine } from "./cel";
 import { createDrip } from "./drip";
 import { readParts } from "./glb";
 import type { FlowerBed, Spring } from "./meadowGrass";
-import { randomStream } from "./models";
+import { randomStream, sightTarget } from "./models";
 import { Motion } from "./motion";
 import { lightShaft } from "./pillars";
 import { Obstacles, R } from "./world";
@@ -38,6 +38,31 @@ export function coreFrame(gate: T.Vector3) {
   return { up, side, back, at };
 }
 export type CoreFrame = ReturnType<typeof coreFrame>;
+// The lens often stands out past the ribs when Solen is near the rim. Whatever
+// comes between the two of them melts away, however large it is.
+function parting<M extends T.Material>(mat: M, key: string): M {
+  const draw = mat.onBeforeCompile;
+  mat.customProgramCacheKey = () => key;
+  mat.onBeforeCompile = (shader, renderer) => {
+    draw.call(mat, shader, renderer);
+    shader.uniforms.dripEye = sightTarget;
+    shader.vertexShader =
+      "varying float eyeDepth;\n" +
+      shader.vertexShader.replace("#include <project_vertex>", "#include <project_vertex>\neyeDepth=mvPosition.z;");
+    shader.fragmentShader =
+      "varying float eyeDepth;uniform vec3 dripEye;\n" +
+      shader.fragmentShader.replace(
+        "#include <clipping_planes_fragment>",
+        `#include <clipping_planes_fragment>
+      if(dripEye.z<-.1){
+        float kept=1.-smoothstep(.4,2.6,eyeDepth-dripEye.z);
+        float grain=fract(52.982*fract(dot(gl_FragCoord.xy,vec2(.06711,.00584))));
+        if(grain>kept)discard;
+      }`,
+      );
+  };
+  return mat;
+}
 export const lampAngle = (i: number) => ((i + 0.5) * Math.PI) / 4;
 
 function floorShape() {
@@ -176,9 +201,9 @@ export function createCoreArt(scene: T.Scene, frame: CoreFrame, bed: FlowerBed) 
     tint = new T.Color(),
     violet = new T.Color(0x5a3fb8),
     gold = new T.Color(0xffc75a);
-  const ribs = new T.InstancedMesh(shapes.rib, paint, 8),
-    seams = new T.InstancedMesh(shapes.seam, new T.MeshBasicMaterial(), 8),
-    stands = new T.InstancedMesh(shapes.pedestal, paint, 8);
+  const ribs = new T.InstancedMesh(shapes.rib, parting(cel(), "core-rib"), 8),
+    seams = new T.InstancedMesh(shapes.seam, parting(new T.MeshBasicMaterial(), "core-seam"), 8),
+    stands = new T.InstancedMesh(shapes.pedestal, parting(cel(), "core-stand"), 8);
   stands.castShadow = stands.receiveShadow = true;
   const walls = new Obstacles(),
     spot = new T.Vector3();
