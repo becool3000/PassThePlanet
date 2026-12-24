@@ -287,7 +287,9 @@ export function createCataclysm(
     veil.classList.remove("on");
     finish();
   }
-  skip.onclick = () => leave();
+  skip.onclick = () => {
+    if (active) leave();
+  };
   addEventListener("pointerdown", () => {
     if (active) nudge();
   });

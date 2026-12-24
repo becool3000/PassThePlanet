@@ -217,7 +217,7 @@ export function createJournal(progress: Progress, up: T.Vector3, actions: Action
     const bridge =
       land < 0
         ? ""
-        : `<p><b>The bridge of light · ${lit} / ${total}</b><br>${lit < total ? `Every task you finish here lights another span of the way to ${goal}.` : `The way to ${goal} is open.`}</p>${action("lead-0", icon("marker") + (lit < total ? "Guide me to the next task" : "Guide me to the bridge"), "primary")}`;
+        : `<p><b>The bridge of light · ${lit} / ${total}</b><br>${lit < total ? `Every task you finish here gives Queen Nymara another thread of light. When she has them all she will raise the way to ${goal}.` : `The way to ${goal} is open.`}</p>${action("lead-0", icon("marker") + (lit < total ? "Guide me to the next task" : "Guide me to the bridge"), "primary")}`;
     const carried = belongings
       .map((b, i) =>
         b && progress.carrying(i)

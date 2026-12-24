@@ -58,6 +58,7 @@ import { createStory } from "./story";
 import { createCore } from "./core";
 import { emptied } from "./blight";
 import { createCrossings } from "./crossings";
+import { createWeaving } from "./weaving";
 import { landAt, order } from "./faults";
 import type { FlowerBed } from "./meadowGrass";
 import { villages } from "./villages";
@@ -165,7 +166,10 @@ export function createAdventure(
     below = query === null ? -1 : Math.min(5, Math.max(0, Math.floor(Number(query) || 0)));
   // ?waking plays the opening of the story on a planet that nobody has touched.
   const anew = new URLSearchParams(location.search).has("waking");
-  const mended = order.slice(0, Math.max(0, rehearsal - 1)).reduce((bits, land) => bits | (1 << land), 0);
+  // ?bridge=1 to ?bridge=7 stand in a mended land as it gives its last thread of
+  // light, to see that bridge raised.
+  let giving = Math.min(order.length - 1, Math.max(0, Math.floor(Number(new URLSearchParams(location.search).get("bridge")) || 0)));
+  const mended = order.slice(0, Math.max(0, rehearsal - 1, giving)).reduce((bits, land) => bits | (1 << land), 0);
   const progress = anew
     ? new Progress(undefined)
     : below >= 0
@@ -176,7 +180,7 @@ export function createAdventure(
           gifts: 0b01010110,
           purchases: schools.map((f) => lessons[f][0].id),
         })
-      : rehearsal > 0
+      : rehearsal > 0 || giving > 0
       ? new Progress(undefined, false, {
           chapter: 1,
           rifts: mended,
@@ -184,7 +188,7 @@ export function createAdventure(
         })
       : loadProgress();
   const ride = new SkyRide(p, m);
-  progress.given = mended;
+  progress.given = giving ? mended & ~(1 << order[giving - 1]) : mended;
   m.skills = progress.owned;
   const games = villageGames(sky, mole, progress);
   // Players returning from earlier turns may already have a record.
@@ -279,6 +283,11 @@ export function createAdventure(
       },
     },
     crossing,
+    {
+      ready: () =>
+        (m.grounded || m.floating) && !m.onKite && !m.tether.hook && !playing && !sky?.talking && !foes.standing(),
+      begin: (land, title, done) => weaving.start(land, title, m.reduced, done),
+    },
   );
   const core = createCore(
     scene,
@@ -296,6 +305,16 @@ export function createAdventure(
     bed,
   );
   const cataclysm = createCataclysm(scene, story.tale, () => beside(rifts[0].pos, 19));
+  const weaving = createWeaving(
+    scene,
+    story.tale,
+    crossing.weave,
+    (dir, at) => {
+      travel(outside(dir), "meadow");
+      p.forward.copy(at).sub(temp.copy(p.up).multiplyScalar(R + p.altitude)).projectOnPlane(p.up).normalize();
+    },
+    (at) => effects.burst(at, 0xffd98a, m.reduced ? 5 : 34, 1.8),
+  );
   const aim = () =>
     foes.nearest(centre, m.area) ?? (m.area === "core" ? core.target(centre) : story.heart(centre));
   const fishRoute = [
@@ -1130,6 +1149,11 @@ export function createAdventure(
       play("whoosh");
       hud.toast("The wind turns you back", "Only a bridge of light will hold.", 3.2, 3);
     }
+    if (giving && time > 2) {
+      progress.given |= 1 << order[giving - 1];
+      progress.revision++;
+      giving = 0;
+    }
     let chilled = story.step(dt, region, centre, stroke, controls.device, p);
     // The core can carry Caelumbra to another place, so it goes last.
     if (core.step(dt, region, centre, stroke, p)) chilled = true;
@@ -1159,6 +1183,7 @@ export function createAdventure(
     blade.frame(m, p.up, origin, r !== "hidden");
     story.frame(dt, r === "meadow", playerPos);
     crossing.frame(dt, time, r === "meadow");
+    weaving.frame(dt, time, playerPos);
     core.frame(dt, r, p.up, playerPos);
     jewels.frame(time, r, playerPos, eye, dt, night);
     locals.frame(dt, time, r, playerPos);
@@ -1238,6 +1263,7 @@ export function createAdventure(
     crossing.warmup(on);
     core.warmup(on);
     cataclysm.warmup(on);
+    weaving.warmup(on);
     jewels.warmup(on);
     locals.warmup(on);
     paths.warmup(on);
@@ -1245,6 +1271,7 @@ export function createAdventure(
     city.warmup(on);
     garden.warmup(on);
   }
+  if (giving > 0) beside(rifts[order[giving - 1]].pos, 19);
   if (rehearsal > 0) beside(rifts[order[rehearsal - 1]].pos, 19);
   if (below === 5) travel(start, "meadow");
   else if (below > 0) core.rehearse(below);
@@ -1253,6 +1280,7 @@ export function createAdventure(
     field,
     core,
     cataclysm,
+    weaving,
     ride,
     landing(level: number) {
       return field.floor(rocks.floor(p, level));

@@ -1,5 +1,6 @@
 // The way from land to land while the planet is in pieces. Each mended land
-// builds a bridge of light to the next one adrift, a span for every task done.
+// gives a thread of light for every task done, and when it has given them all
+// Queen Nymara raises a bridge to the next one adrift: see `src/weaving.ts`.
 // This file draws the bridge, holds up whoever walks on it, turns them back
 // from lands that are still closed and sets them on the edge again if they fall.
 import * as T from "three";
@@ -18,12 +19,14 @@ function light() {
   const uniforms = {
     grown: { value: 0 },
     ghost: { value: 0 },
+    // How far along the ghost of the bridge the gathered threads reach.
+    thread: { value: 0 },
     time: { value: 0 },
     poise: faults.poise,
     scale: { value: 700 },
   };
   const lift = `
-    uniform float grown,ghost,time,poise,scale;
+    uniform float grown,ghost,thread,time,poise,scale;
     attribute vec4 seat;attribute vec3 heart;
     varying float lit,edge,along;`;
   const deck = new T.ShaderMaterial({
@@ -67,7 +70,7 @@ function light() {
     vertexShader: `${lift}
     void main(){
       along=seat.x;edge=seat.z;
-      lit=smoothstep(0.,.04,grown-seat.x);
+      lit=max(smoothstep(0.,.04,grown-seat.x),.8*step(seat.x,thread)*step(.001,thread));
       vec3 up=normalize(heart),p=position;
       float t=fract(seat.w+time*(.05+.06*seat.y));
       p+=up*(t*5.-1.6-poise);
@@ -167,7 +170,9 @@ export function createCrossings(scene: T.Scene, progress: Progress) {
     // The bridge at hand, how far along it is lit and where Caelumbra is on it.
     active = -1,
     grown = 0,
-    aim = 0,
+    // Where the raising of it has got to, or -1, and whether it is still to come.
+    woven = -1,
+    held = false,
     t = -1,
     off = 0,
     poise = 0,
@@ -278,15 +283,18 @@ export function createCrossings(scene: T.Scene, progress: Progress) {
     if (now !== active) {
       if (active >= 0) spans[active].visible = false;
       active = now;
-      grown = active < 0 ? 0 : progress.spans(from) / progress.spansOf(from);
+      held = false;
+      grown = active >= 0 && progress.spanned(from) ? 1.1 : 0;
     }
     if (active < 0) return;
-    aim = progress.spans(from) / progress.spansOf(from);
-    grown += T.MathUtils.clamp(aim - grown, 0, dt * 0.16);
-    if (grown > 0.995) grown = 1.1;
+    const share = progress.spans(from) / progress.spansOf(from);
+    if (woven >= 0) grown = woven;
+    else if (share >= 1 && !held) grown = grown > 0.995 ? 1.1 : grown + dt * 0.16;
+    paint.uniforms.thread.value = grown < 1 && woven < 0 ? share : 0;
     spans[active].visible = shown && faults.gape.value > 0.5;
     paint.uniforms.grown.value = grown;
-    paint.uniforms.ghost.value = grown < 1 ? 1 : 0;
+    // While it is being raised, each step comes out of nothing.
+    paint.uniforms.ghost.value = grown < 1 && woven < 0 ? 0.55 + 0.45 * share : 0;
     paint.uniforms.time.value = time;
     paint.uniforms.scale.value = innerHeight;
   }
@@ -320,8 +328,13 @@ export function createCrossings(scene: T.Scene, progress: Progress) {
     get lastPoise() {
       return before;
     },
-    get growing() {
-      return active >= 0 && grown < aim - 0.001;
+    // The threads are all there. The bridge waits for its scene.
+    hold() {
+      held = true;
+    },
+    weave(k: number) {
+      if (k < 0) held = false;
+      woven = k;
     },
     // The foot of the bridge out of a mended land.
     foot(land: number) {

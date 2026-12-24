@@ -276,7 +276,18 @@ export const beats: Record<number, Line[]> = {
 
 // What each rift swallowed when it opened, and who is missing it. The place in
 // the list matches the rift. Every second return earns another heart.
-// Said when a land's last span of light is laid. The place in the list matches
+// What Nymara says as she raises the bridge out of each land, in the same order.
+export const raising: string[] = [
+  "Three threads of light, freely given. Stand beside me, Caelumbra, and watch the dark.",
+  "",
+  "Copper remembers every hand that warmed it. Let us see whether light does too.",
+  "One bridge more, and the highest. Look up, little drop. That is where the wind went.",
+  "Three notes sank my city. Now they will carry us.",
+  "Fire behind us, the dark below us, and only this between. Hold steady.",
+  "The ice kept its promise and held. So will this.",
+  "The stars have leaned in to see. We must not keep them waiting.",
+];
+// Said when a land's bridge stands. The place in the list matches
 // the rift.
 export const spanned: Line[][] = [
   [[elder, "There. Light, all the way across. Tread softly, and do not look down for too long."]],

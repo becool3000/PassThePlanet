@@ -19,7 +19,7 @@ import type { Progress } from "./progress";
 import type { Player } from "./sky";
 import { score } from "./score";
 import { createErrands } from "./errands";
-import { beats, belongings, elder, hollow, shardCount, sites, spanned, type Foe, type Line } from "./hollow";
+import { beats, belongings, elder, hollow, raising, shardCount, sites, spanned, type Foe, type Line } from "./hollow";
 import { createPillars } from "./pillars";
 import { createRift } from "./rift";
 import { createSurge } from "./surge";
@@ -118,7 +118,9 @@ export function createStory(
     readonly active: boolean;
     readonly height: number;
   },
-  crossing: { foot(land: number): T.Vector3 | null; moved(): void },
+  crossing: { foot(land: number): T.Vector3 | null; moved(): void; hold(): void },
+  // The raising of a bridge, once nothing else has hold of Caelumbra.
+  loom: { ready(): boolean; begin(land: number, title: string, done: () => void): void },
 ) {
   const tale = voice(),
     pillars = createPillars(scene),
@@ -156,8 +158,9 @@ export function createStory(
     // The land that is building a bridge, and the spans it had last time.
     building = -2,
     lit = 0,
-    // Its bridge has already begun to unroll.
-    begun = false,
+    // The land whose bridge is waiting to be raised, and for how long.
+    due = -1,
+    patience = 0,
     mark = "",
     looked = -1;
 
@@ -259,25 +262,42 @@ export function createStory(
     card.show(goal, now, total, step ? step.words : next < 0 ? "The heart is ready" : "Cross the bridge of light");
     if (land === building) {
       if (now > lit) {
-        if (!begun) score.bridge();
-        begun = true;
         play("shardGive");
         play("ring");
         quake = Math.max(quake, 0.12);
-        if (now >= total) {
+        if (now < total) hud.toast("A thread of light · " + now + " / " + total, "Queen Nymara is gathering them for " + goal.charAt(0).toLowerCase() + goal.slice(1), 4, 3);
+        else if (next < 0) {
+          score.bridge();
           play("treasure");
           tale.say(spanned[land]);
           progress.settle();
-          hud.toast(next < 0 ? "The planet is whole" : "The bridge is whole", next < 0 ? "Go home to the headland, and down." : "The way to " + landName(next) + " is open.", 5, 4);
-        } else hud.toast("A span of light · " + now + " / " + total, goal, 3.6, 3);
+          hud.toast("The planet is whole", "Go home to the headland, and down.", 5, 4);
+        } else {
+          due = land;
+          patience = 0;
+          crossing.hold();
+          hud.toast("The last thread of light", "Queen Nymara is calling you to the edge.", 4, 4);
+        }
       }
       // Move on when the last errand is done, but never off a chosen path.
       const key = step ? step.key : "cross";
       if (key !== mark) guideOn();
-    } else begun = building === -2 && now > 0; // A saved bridge is not news.
+    }
     building = land;
     lit = now;
     mark = step ? step.key : "cross";
+  }
+  function raise(land: number) {
+    const next = after(land),
+      title = "The Bridge to " + landName(next);
+    due = -1;
+    loom.begin(land, title, () => {
+      crossing.moved();
+      hud.toast("The way is open", "Cross the bridge of light to " + landName(next) + ".", 6, 5);
+      tale.say(spanned[land]);
+      guideOn();
+    });
+    tale.say([["Queen Nymara", raising[land]]]);
   }
   function rumble(n: number) {
     quake = Math.max(quake, might[n]);
@@ -460,6 +480,14 @@ export function createStory(
     }
     count();
     if (progress.data.chapter === 0) prologue(dt, centre);
+    if (due >= 0) {
+      // Let the last word be said and the last jump land first.
+      patience += dt;
+      if (patience > 2.2 && (!tale.speaking || patience > 14) && loom.ready()) {
+        raise(due);
+        return false;
+      }
+    }
     if (phase !== "heal") {
       let best = -1,
         d = Infinity;

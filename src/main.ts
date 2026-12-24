@@ -187,7 +187,7 @@ const adventure = createAdventure(
   !["bot", "molebot", "speed"].some((k) => params.has(k)),
   meadowGrass.bed,
 );
-const { core, cataclysm, crossing } = adventure;
+const { core, cataclysm, weaving, crossing } = adventure;
 planet.obstacles.join(adventure.obstacles);
 planet.obstacles.join(solids(scene, planet.obstacles));
 meadowGrass.avoid([planet.obstacles]);
@@ -257,6 +257,15 @@ function step(dt: number) {
     if (controls.sample().jump || controls.skip) cataclysm.press();
     motion.horizontal.set(0, 0, 0);
     motion.impact = motion.previous.impact = cataclysm.crouch;
+    controls.flush();
+    if (guardians) guardians.step(dt);
+    steps++;
+    return;
+  }
+  // Nymara is raising a bridge. Caelumbra stands and watches.
+  if (weaving.active) {
+    if (controls.sample().jump || controls.skip) weaving.press();
+    motion.horizontal.set(0, 0, 0);
     controls.flush();
     if (guardians) guardians.step(dt);
     steps++;
@@ -446,6 +455,7 @@ function frame(dt: number, establishing = false) {
     camera.far = above > 1 ? 2600 : 650;
     camera.updateProjectionMatrix();
   }
+  if (weaving.active) weaving.shoot(camera, dt, time);
   const zenith = above > 0 ? cataclysm.skyUp : up,
     space = above > 0 ? cataclysm.space : 0;
   if (sky && fx)
@@ -501,7 +511,7 @@ function frame(dt: number, establishing = false) {
   adventure.frame(dt, day, camera.position, actor.position, drawForward, establishing);
   // Nothing below the ground knows that the lands have moved.
   if (buried) faults.gape.value = 0;
-  if (walking) {
+  if (walking && !weaving.active) {
     camera.updateMatrixWorld();
     sightTarget.value.copy(actor.position).addScaledVector(drawUp, 0.83).applyMatrix4(camera.matrixWorldInverse);
   } else sightTarget.value.set(0, 0, 0);
@@ -509,7 +519,7 @@ function frame(dt: number, establishing = false) {
   // graphics leaves it out.
   const shown = sightTarget.value;
   // From the sky the whole page is the picture, so it is left out there too.
-  tilt += ((detail && above < 12 ? (walking ? 1 : 0.5) : 0) - tilt) * (1 - Math.exp(-dt * (above < 12 ? 2.5 : 6)));
+  tilt += ((detail && above < 12 && !weaving.active ? (walking ? 1 : 0.5) : 0) - tilt) * (1 - Math.exp(-dt * (above < 12 ? 2.5 : 6)));
   const level =
     walking && above === 0 && shown.z < -0.5
       ? T.MathUtils.clamp(0.5 - (0.5 * shown.y) / (shown.z * Math.tan((camera.fov * Math.PI) / 360)), 0.32, 0.62)
@@ -602,7 +612,7 @@ prepareChimes();
 setAdrift(scene, [actor, ...sparks]);
 warmUp();
 arrival?.remove();
-const direct = ["play", "waking", "rift", "core", "speed", "bot", "molebot", "gday", "molego", "school", "gate"].some((k) =>
+const direct = ["play", "waking", "rift", "bridge", "core", "speed", "bot", "molebot", "gday", "molego", "school", "gate"].some((k) =>
   params.has(k),
 );
 // The title and the opening film light the planet themselves.

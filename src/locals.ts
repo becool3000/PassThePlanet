@@ -21,7 +21,11 @@ function queen() {
     e = new Paint(),
     trim = new Paint(),
     fin = new Paint(),
-    wing = new Paint();
+    wing = new Paint(),
+    // The sceptre in one hand, its pearl, and the other hand.
+    staff = new Paint(),
+    pearl = new Paint(),
+    palm = new Paint();
   // A curving tail and a mantle of scallop fins.
   p.add("orb", 0x173988, 0, 0.92, -0.22, 0.52, 0.59, 0.52, -0.43)
     .add("orb", lagoon, 0, 1.48, 0, 0.44, 0.69, 0.4)
@@ -90,9 +94,11 @@ function queen() {
     .add("leaf", gold, 0, 2.86, 0.84, 0.114, 0.152, 0.085)
     .add("leaf", 0xf65d7b, 0, 2.86, 0.904, 0.065, 0.092, 0.054)
     .add("bead", ink, 0, 2.186, 0.833, 0.116, 0.056, 0.031)
-    .add("bead", 0x9cfde0, 0, 2.221, 0.845, 0.137, 0.044, 0.029)
+    .add("bead", 0x9cfde0, 0, 2.221, 0.845, 0.137, 0.044, 0.029);
+  staff
     .add("bead", 0x55e3d1, -0.76, 1.42, 0.36, 0.4, 0.14, 0.16, 0, 0, -0.21)
-    .add("bead", 0xb5ffea, -1.06, 1.47, 0.45, 0.193, 0.21, 0.18)
+    .add("bead", 0xb5ffea, -1.06, 1.47, 0.45, 0.193, 0.21, 0.18);
+  palm
     .add("bead", 0x67dfdb, 0.78, 1.3, 0.22, 0.18, 0.37, 0.16, 0, 0, 0.32)
     .add("bead", 0xb5ffea, 0.901, 1.1, 0.42, 0.173, 0.22, 0.17);
   for (let i = -4; i <= 4; i++)
@@ -105,11 +111,12 @@ function queen() {
       i === 0 ? 0.11 : 0.069,
     );
   // The pearl inside the sceptre also lights the way at night.
-  p.rod(gold, [-1.08, 0.04, 0.54], [-1.19, 2.69, 0.54], 0.049)
+  staff
+    .rod(gold, [-1.08, 0.04, 0.54], [-1.19, 2.69, 0.54], 0.049)
     .add("leaf", gold, -1.19, 2.53, 0.54, 0.101, 0.26, 0.09)
     .add("band", gold, -1.21, 2.91, 0.54, 0.353, 0.39, 0.321)
     .add("leaf", gold, -1.21, 3.31, 0.54, 0.091, 0.21, 0.083);
-  trim.add("orb", 0xa5fffc, -1.21, 2.92, 0.54, 0.227).add("orb", white, -1.16, 2.98, 0.732, 0.051);
+  pearl.add("orb", 0xa5fffc, -1.21, 2.92, 0.54, 0.227).add("orb", white, -1.16, 2.98, 0.732, 0.051);
   fin.add("orb", 0x2066c5, 0, 0.18, 0.11, 0.32, 0.29, 0.69, -0.46);
   // Mother-of-pearl scales follow the swing of the tail. The little gold
   // scallop beneath the pearl catches the light from the other side too.
@@ -129,7 +136,7 @@ function queen() {
         s * 0.46,
       );
     for (let i = 0; i < 3; i++)
-      p.add(
+      staff.add(
         "plume",
         i === 2 ? 0xff955b : gold,
         -1.21 + s * (0.079 + 0.078 * i),
@@ -181,7 +188,7 @@ function queen() {
       );
   }
   shell.add("rock", 0xa36392, 0, -0.16, 0, 1.6, 0.42, 1.65);
-  return { p, e, trim, fin, wing, shell, eyeY: 2.376, scale: 0.9, h: 4.45 };
+  return { p, e, trim, fin, wing, shell, eyeY: 2.376, scale: 0.9, h: 4.45, hands: { staff, pearl, palm } };
 }
 
 function zephyr() {
@@ -317,10 +324,40 @@ function mica() {
 }
 const makers = { water: queen, air: zephyr, rock: mica, forest: mossbell, fire: saffra, ice: skell, star: orra };
 
+// Nymara away from her shell, with hands that move. She faces along z.
+export function regent() {
+  const { p, e, trim, fin, wing, eyeY, scale, hands } = queen(),
+    g = new T.Group(),
+    body = new T.Group(),
+    eyes = e.bake("glow"),
+    tail = outlined(fin.bake("enamel")),
+    cape = outlined(wing.bake("enamel"));
+  tail.position.set(0, 0.39, -0.44);
+  eyes.position.y = eyeY;
+  body.scale.setScalar(scale);
+  // Each hand turns about its shoulder.
+  const arm = (x: number, y: number, z: number, ...parts: T.Object3D[]) => {
+    const pivot = new T.Group();
+    pivot.position.set(x, y, z);
+    pivot.userData.y = y;
+    for (const part of parts) part.position.set(-x, -y, -z);
+    if (parts.length) pivot.add(...parts);
+    return pivot;
+  };
+  const arms = [
+    arm(-0.5, 1.5, 0.3, outlined(hands.staff.bake("enamel")), hands.pearl.bake("glow")),
+    arm(0.6, 1.5, 0.15, outlined(hands.palm.bake("enamel"))),
+  ];
+  body.add(outlined(p.bake("enamel")), eyes, trim.bake("glow"), cape, tail, ...arms);
+  g.add(body);
+  return { g, body, eyes, tail, cape, arms, pearl: new T.Vector3(-0.71, 1.42, 0.24) };
+}
+
 export function teacher(f: Element) {
   const g = new T.Group(),
     body = new T.Group();
-  const { p, e, trim, fin, wing, shell, eyeY, scale, h } = makers[f]();
+  const made = makers[f](),
+    { p, e, trim, fin, wing, shell, eyeY, scale, h } = made;
   const eyes = e.bake("glow"),
     tail = fin.bake("enamel"),
     cape = wing.bake("enamel");
@@ -329,6 +366,10 @@ export function teacher(f: Element) {
   eyes.position.y = eyeY;
   body.scale.setScalar(scale);
   body.add(outlined(p.bake("enamel")), eyes, trim.bake("glow"), outlined(cape), outlined(tail));
+  if ("hands" in made) {
+    const { staff, pearl, palm } = made.hands as Record<string, Paint>;
+    body.add(outlined(staff.bake("enamel")), pearl.bake("glow"), outlined(palm.bake("enamel")));
+  }
   const icon = marker(
     "!",
     f === "water" ? "#5deeff" : f === "air" ? "#ffd562" : "#" + tint[f].toString(16).padStart(6, "0"),

@@ -1,5 +1,5 @@
 // The small card that says what the next bridge is waiting for: a lamp for
-// every span, and the next thing that would light one.
+// every thread of light, and the next thing that would light one.
 import "./tasks.css";
 
 export function taskCard() {
@@ -21,7 +21,7 @@ export function taskCard() {
       if (!title) return;
       name.textContent = title;
       words.textContent = next;
-      lamps.setAttribute("aria-label", lit + " of " + total + " spans of light");
+      lamps.setAttribute("aria-label", lit + " of " + total + " threads of light");
       lamps.replaceChildren(
         ...Array.from({ length: total }, (_, i) => {
           const lamp = document.createElement("i");

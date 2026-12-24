@@ -72,7 +72,7 @@ The oldest tellers say Light and Darkness were two dragons, one breathing ice an
 
 ## Turn 4 · The Hollow speaks
 
-The Hollow breaks the planet’s heart into eight shards and tears the surface open in eight places. In a single hour the colour drains out of every land, and everyone who lived there goes with it. With no heart to hold them, the lands break away and drift out from the dark. Only Caelumbra is left, face down in the ash. She gets up. Each rift she closes with the Wayfinder Blade brings one land and its people home. The land sinks back to its place beside the others, and what its people are given back they return as light: a bridge to the next land still adrift.
+The Hollow breaks the planet’s heart into eight shards and tears the surface open in eight places. In a single hour the colour drains out of every land, and everyone who lived there goes with it. With no heart to hold them, the lands break away and drift out from the dark. Only Caelumbra is left, face down in the ash. She gets up. Each rift she closes with the Wayfinder Blade brings one land and its people home. The land sinks back to its place beside the others, and what its people are given back they return as threads of light. Queen Nymara gathers the threads and raises a bridge from them to the next land still adrift.
 
 When half the shards are home, the Hollow speaks for the first time. “You slipped away when the light met the dark. I am the place you left.” It is the space the stray spark left behind.
 
