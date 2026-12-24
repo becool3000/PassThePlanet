@@ -26,21 +26,21 @@ body.opening #skymap {
 }
 #title i {
   position: absolute;
-  left: 56.6%;
-  top: 32.5%;
+  left: 41.7%;
+  top: 38.6%;
   color: white;
   font-style: normal;
   animation: twinkle 2.6s infinite;
   text-shadow: 0 0 0.4em #ffdd90;
 }
 #title i:nth-child(2) {
-  left: 36%;
-  top: 37%;
+  left: 15%;
+  top: 52.5%;
   animation-delay: -1.4s;
 }
 #title i:nth-child(3) {
-  left: 92%;
-  top: 76%;
+  left: 57%;
+  top: 53.5%;
   animation-delay: -0.8s;
 }
 @keyframes twinkle {

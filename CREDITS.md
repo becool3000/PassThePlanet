@@ -28,7 +28,7 @@ Thanks to the Jamference community for sharing ideas, following the devlogs and 
 
 ## Turn 4 assets
 
-Solen (`src/solen.glb`), the drawn faces (`src/solen-face.webp`) and the meadow plants (`src/meadow-cards.webp`) were modelled and painted for this project. The scabbard, the terrain, sea, sky and cloud shading and the loading emblem are made in code for this project and use its MIT licence. The Journal portraits and the icon in `public/solen.png` are rendered from the game’s own models. The Wayfinder Blade model (`src/wayfinder-blade.glb`) and the blade, tremor and rift sounds (`public/sfx/`) were modelled and synthesised for this project and use the same licence. The title pictures keep the Turn 3 scene and logo, repainted to show Solen in place of Drip. This turn adds no recordings, fonts or runtime libraries.
+Solen (`src/solen.glb`), the drawn faces (`src/solen-face.webp`) and the meadow plants (`src/meadow-cards.webp`) were modelled and painted for this project. The scabbard, the terrain, sea, sky and cloud shading and the loading emblem are made in code for this project and use its MIT licence. The Journal portraits and the icon in `public/solen.png` are rendered from the game’s own models. The Wayfinder Blade model (`src/wayfinder-blade.glb`) and the blade, tremor and rift sounds (`public/sfx/`) were modelled and synthesised for this project and use the same licence. The title pictures (`src/sunrise.webp` and `src/sunrise-phone.webp`) are new gouache paintings of the meadow with a render of Solen. They keep the Turn 3 logo. This turn adds no recordings, fonts or runtime libraries.
 
 ## Turn 3 assets
 
