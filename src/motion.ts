@@ -51,11 +51,25 @@ export type Area = "meadow" | "sky" | "cave";
 const clamp = T.MathUtils.clamp,
   TAU = Math.PI * 2;
 
+// Where the blade points through a stroke, in radians to the right of the cut.
+// The trail and the hero's hands both follow it.
+export const strokeEnd = 0.52;
+export function bladeAngle(kind: number, k: number) {
+  const sweep = T.MathUtils.smoothstep(k, 0.04, strokeEnd);
+  return kind === 2 ? 1.2 - TAU * sweep : (kind === 1 ? -1 : 1) * (1.85 - 3.7 * sweep);
+}
+
 // Movement is advanced at 60 Hz. The camera and the soft-body response follow
 // independently. Times are seconds, speeds metres per second on the tangent plane.
 export class Motion {
   readonly horizontal = new T.Vector3();
   readonly tether = new Tether();
+  // The blade: progress through a stroke, which stroke, seconds until it is
+  // sheathed again and the way it cuts.
+  slash = 0;
+  slashKind = 0;
+  armed = 0;
+  readonly aim = new T.Vector3();
   current = 0;
   skating = false;
   moonlight = 0;
@@ -147,6 +161,7 @@ export class Motion {
   reset(p: Player, area: Area) {
     this.tether.reset();
     this.onKite = false;
+    this.slash = 0;
     this.bank = this.kitePitch = 0;
     this.skating = this.flared = false;
     this.current = this.moonlight = 0;

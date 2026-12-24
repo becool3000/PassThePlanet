@@ -38,6 +38,7 @@ const marks: Record<string, string> = {
   check: '<path d="m6 16 7 7L26 8" stroke="currentColor" stroke-width="5" fill="none"/>',
   jump: '<path stroke="currentColor" d="M16 24V5M6 15 16 5 26 15M8 28H24" stroke-width="3.4" fill="none"/>',
   roll: '<path stroke="currentColor" d="M8 24C-4 6 27-5 28 15 30 30 9 31 11 17 12 10 22 13 19 18M4 24H9V18" stroke-width="3" fill="none"/>',
+  blade: '<path fill="#eafaf6" stroke="#2e7f74" stroke-width="1.6" d="M29 3 27 11 14 23 9 18 21 5Z"/><path stroke="#2e8f78" stroke-width="1.8" d="M13 19 25 7"/><path stroke="#ffbf42" stroke-width="4" fill="none" d="M6 16Q8 23 16 26"/><path stroke="#ffbf42" stroke-width="3.4" d="M9 23 4 28"/>',
   down: '<path stroke="currentColor" d="M7 11 16 20 25 11M6 25H26M16 4V18" stroke-width="3.5" fill="none"/>',
   marker:
     '<path d="M16 30Q5 19 5 12A11 11 0 0 1 27 12Q27 19 16 30Z" fill="currentColor"/><circle cx="16" cy="12" r="4" fill="#155276"/>',

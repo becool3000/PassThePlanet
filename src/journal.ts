@@ -485,7 +485,7 @@ export function createJournal(progress: Progress, up: T.Vector3, actions: Action
           : ""
       }
       ${guardians(true)}
-      <h3>Field notes</h3>${entry(7, "Black gloops", "They crouch just before they leap. Stomp or roll through them. Floating hearts heal you.")}
+      <h3>Field notes</h3>${entry(7, "Black gloops", "They crouch just before they leap. Swing your blade, stomp or roll through them. Floating hearts heal you.")}
       ${
         secrets
           .filter((s) => progress.found.has(s.id))
@@ -496,9 +496,10 @@ export function createJournal(progress: Progress, up: T.Vector3, actions: Action
   function controls() {
     const rows = [
       ["Move · look", "WASD · mouse", "Left · right stick"],
-      ["Run", "Shift", "RT / RB"],
+      ["Run", "Shift", "RT"],
       ["Jump · rise", "Space", "A"],
       ["Roll · dive · dash", "X", "X"],
+      ["Blade · press again to combo", "F · left click", "RB"],
       ["Crouch · slam · sink", "C", "B"],
       ["Talk · use", "E", "Y"],
       ["Echo · Tremor", "Q", "LB"],

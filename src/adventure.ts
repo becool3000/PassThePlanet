@@ -50,6 +50,8 @@ import { formWheel } from "./wheel";
 import type { createControls } from "./controls";
 import type { createEffects } from "./effects";
 import { createGloops } from "./gloops";
+import { createBlade } from "./blade";
+import { createStory } from "./story";
 import { villages } from "./villages";
 import { reef } from "./reef";
 import { aletia } from "./aletia";
@@ -139,6 +141,7 @@ export function createAdventure(
   moon: (sun?: boolean) => void,
   guardians: Guardians | null,
   formations: Landscape,
+  told: boolean,
 ) {
   const progress = loadProgress();
   const ride = new SkyRide(p, m);
@@ -208,6 +211,21 @@ export function createAdventure(
   let playing = false,
     byDig = false;
   const playerPos = new T.Vector3();
+  const blade = createBlade(scene);
+  const story = createStory(
+    scene,
+    progress,
+    m,
+    hud,
+    effects,
+    foes,
+    (pos, title) => waypoint(pos, title),
+    (pos) => {
+      if (target === pos) waypoint(null, "");
+    },
+    told,
+  );
+  const aim = () => foes.nearest(centre, m.area) ?? story.heart(centre);
   const fishRoute = [
     point("sea", -12, -30, 3.7),
     point("sea", -16, -31, 3),
@@ -887,12 +905,14 @@ export function createAdventure(
     if (sky?.mode === "race" || mole?.mode === "dig") playing = true;
     if (!active) {
       label = "";
+      m.slash = 0;
       return false;
     }
     time += dt;
     feet.copy(p.up).multiplyScalar(R + p.altitude);
     centre.copy(feet).addScaledVector(p.up, 0.83);
     if (m.onKite) {
+      m.slash = 0;
       const sky = climateAt(p.up);
       place = provinces[sky];
       const metres = Math.max(0, Math.ceil(ride.remaining));
@@ -972,14 +992,18 @@ export function createAdventure(
     legacyPrompt = !label;
     if (!label) label = (region === "cave" ? mole?.nearby : region === "sky" ? sky?.nearby : "") || "";
     if (journal.active || (interact && use())) return true;
+    const stroke = blade.step(dt, m, p, controls.taps.has("KeyF"), centre, aim);
+    if (stroke) foes.strike(stroke, region);
+    story.step(dt, region, centre, stroke, controls.device);
     if (foes.step(dt, region, centre, p, m) || burned) {
       if (progress.hearts <= 0) {
         const dest = region === "sky" ? homeSky : region === "cave" ? lift : closestShelter(feet);
         travel(dest, region);
         progress.hearts = maxHearts;
+        story.fallen();
         hud.toast("Back on your feet", "You kept all your gems.", 3, 4);
       } else if (burned) hud.toast("Hot feet!", "Use Fire on lava or wait on the black stones.", 2.6, 3);
-      else hud.toast("Ouch!", "Stomp on a gloop or roll through it.", 2.5, 2);
+      else hud.toast("Ouch!", "Swing your blade, stomp or roll.", 2.5, 2);
     }
     return false;
   }
@@ -990,6 +1014,8 @@ export function createAdventure(
     playerPos.copy(p.up).multiplyScalar(R + p.altitude);
     stones.frame();
     foes.frame(time, r, playerPos);
+    blade.frame(m, p.up, origin, r !== "hidden");
+    story.frame(dt, r === "meadow");
     jewels.frame(time, r, playerPos, eye, dt, night);
     locals.frame(dt, time, r, playerPos);
     districts.frame(r, time, m.reduced);
@@ -1063,6 +1089,8 @@ export function createAdventure(
     districts.warmup(on);
     runs.warmup(on);
     foes.warmup(on);
+    blade.warmup(on);
+    story.warmup(on);
     jewels.warmup(on);
     locals.warmup(on);
     paths.warmup(on);
@@ -1085,6 +1113,9 @@ export function createAdventure(
     step,
     frame,
     warmup,
+    get quake() {
+      return story.quake;
+    },
     get lightBridge() {
       return progress.lifetime >= bridgeValue;
     },
@@ -1102,6 +1133,7 @@ export function createAdventure(
       learned: progress.data.purchases.slice(),
       collected: progress.data.found.slice(),
       gloops: foes.defeated,
+      story: story.state,
       pearls: progress.pearls,
       rings,
       starsFound,

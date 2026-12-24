@@ -45,7 +45,7 @@ const normalButtons = [
   "KeyX",
   "KeyE",
   "KeyQ",
-  "ShiftLeft",
+  "KeyF",
   null,
   "ShiftRight",
   "KeyM",
@@ -203,7 +203,10 @@ export function createControls(canvas: HTMLCanvasElement) {
       return;
     }
     if (e.pointerType === "mouse" && e.button !== 0) return;
-    if (mouse.locked) return;
+    if (mouse.locked) {
+      if (e.pointerType === "mouse" && roaming()) down("KeyF");
+      return;
+    }
     if (context === "explore" || context === "cavern" || context === "fly") mouse.click(e);
     if (e.pointerType !== "mouse") el.setPointerCapture(e.pointerId);
     const button = el.closest("button");
@@ -367,7 +370,7 @@ export function createControls(canvas: HTMLCanvasElement) {
     input.action = taps.has("KeyX");
     input.actionHeld = holding(buttons[2]) || held(2);
     input.pulse = taps.has("KeyQ");
-    input.run = keys.has("ShiftLeft") || keys.has("ShiftRight") || stick.lengthSq() > 0.9 || held(5) || held(7);
+    input.run = keys.has("ShiftLeft") || keys.has("ShiftRight") || stick.lengthSq() > 0.9 || held(7);
     return input;
   }
   function flush() {

@@ -9,9 +9,13 @@ See [development and asset credits](CREDITS.md).
 - **Solen** replaces Drip as the hero. The backstory, moves, mentors, gems and saves carry over. `src/drip.ts` and the save key `planet.drip.v1` keep their names.
 - **The look** is new. Lighting, sky, terrain, sea, clouds and trees have a warmer, painted style. [DESIGN.md](DESIGN.md) explains the shared daylight value and the shadow settings.
 - **Meadow grass and wildflowers** grow across Sunrise Headland. Light graphics hides them.
+- **The Hollow wakes.** A first visit now opens a story. The planet shakes, a rift tears Sunrise Headland and the colour drains out of the ground around it. Closing it earns the first of eight heart shards. The other seven rifts, the core and the last battle are still to come.
+- **The Wayfinder Blade** has a three-stroke combo on F, left click while the mouse is locked, RB or the Blade touch button. RB no longer runs. RT still does.
 - **Story and interface text** now describe Solen as a spark of Jamference. See [the story](lore/LORE.md).
 
 ### Look at these first
+
+Start a new game and wait on the headland. The first tremor comes after about seven seconds and the rift about eleven seconds later. Follow the arrow, clear three waves, then strike the dark heart. Try running away in the middle, losing all three hearts and reloading before and after the rift closes. An earlier save starts the story too, because it has no chapter yet.
 
 1. Walk the headland by day, then stay for night. The clouds, foam and grass should darken with the sky.
 2. Try all eight forms. Check the tunic, scarf, blade gem and crest in each.
@@ -37,7 +41,7 @@ Start in a fresh profile. Press M or Start for the Planet Journal. The World pag
 - **Skell** gives skating lessons at Mirrorfrost Sound. Hold Action on the water. Try turning early through the arches, then look for the lighthouse.
 - **Orra** shows Solen how to Orbit in Starfall Basin. Catch a little sun and release on the upswing. Try the telescope once you have the four great relics and all four beacons.
 
-Solen has three hearts. Stomp or roll through black gloops. The first lesson from each mentor is free. Use Tab or LT for the eight-way wheel. Hold, aim and release, or tap and confirm. Arrow keys and the D-pad still select Air, Rock, Water and Base directly. Base changes with the action. Try changing form on the way down from a jump.
+Solen has three hearts. Swing the blade, stomp or roll through black gloops. The first lesson from each mentor is free. Use Tab or LT for the eight-way wheel. Hold, aim and release, or tap and confirm. Arrow keys and the D-pad still select Air, Rock, Water and Base directly. Base changes with the action. Try changing form on the way down from a jump.
 
 There are 821 loose gems and 73 secrets worth 5,000 in total. The four beacon islands share the Far Shores badge, giving eleven regional badges. All 24 lessons and routes together cost 273. Each gem cut has a trail reward. At three quarters of a destination’s loose gems, use **World → Track next gem**. The arrow should stop at the last loose gem in that place. Completing all its secrets as well earns a gold check. **Treasure** retains the combined Far Shores compass. At 250 lifetime value try a return trip to a mentor you’ve learned from or a beacon you’ve lit. At 500 try the Light Bridge above the bay.
 

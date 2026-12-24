@@ -6,7 +6,8 @@ import { uplands } from "./climate";
 import { expression } from "./expression";
 import { gear, type BeatPose } from "./gear";
 import type { FlightPose } from "./glider";
-import type { Motion } from "./motion";
+import { bladeAngle, type Motion } from "./motion";
+import { heldSword } from "./sword";
 
 const PI = Math.PI,
   clamp = T.MathUtils.clamp,
@@ -183,23 +184,28 @@ function buildRelicBlade() {
   // Deep indigo scabbard with brass tip & locket.
   p.add("box", 0x1a2c4f, 0, -0.10, 0, 0.115, 0.88, 0.055)
     .add("box", gold, 0, -0.54, 0, 0.125, 0.10, 0.068)
-    .add("box", gold, 0, 0.30, 0, 0.145, 0.08, 0.075)
-    // Winged crossguard.
-    .add("box", gold, 0, 0.38, 0, 0.46, 0.068, 0.078)
+    .add("box", gold, 0, 0.30, 0, 0.145, 0.08, 0.075);
+  const scabbard = p.bake("enamel");
+  scabbard.castShadow = true;
+  // The hilt leaves the scabbard with the blade.
+  const hilt = new T.Group();
+  // Winged crossguard.
+  p.add("box", gold, 0, 0.38, 0, 0.46, 0.068, 0.078)
     .add("leaf", gold, -0.26, 0.42, 0, 0.11, 0.14, 0.055, 0, 0, 0.55)
     .add("leaf", gold, 0.26, 0.42, 0, 0.11, 0.14, 0.055, 0, 0, -0.55)
     // Wrapped grip.
     .add("column", 0x245d55, 0, 0.55, 0, 0.048, 0.28, 0.048)
     .add("ring", gold, 0, 0.69, 0, 0.072, 0.072, 0.072);
-  const hilt = p.bake("enamel");
-  hilt.castShadow = true;
-  blade.add(hilt);
+  const grip = p.bake("enamel");
+  grip.castShadow = true;
+  hilt.add(grip);
+  blade.add(scabbard, hilt);
 
   const gemMat = new T.MeshBasicMaterial({ color: scarfPalette.base.gem });
   const gem = new T.Mesh(new T.OctahedronGeometry(0.085, 0), gemMat);
   gem.position.set(0, 0.38, 0.055);
-  blade.add(gem);
-  return { blade, gemMat };
+  hilt.add(gem);
+  return { blade, hilt, gemMat };
 }
 
 // Leather belt, baldric strap, collar, and hip satchel.
@@ -320,8 +326,10 @@ export function createDrip(actor: T.Group) {
   model.add(harness);
   const { headGroup, tailPivot } = buildHead(ball);
   model.add(headGroup);
-  const { blade, gemMat } = buildRelicBlade();
-  model.add(blade);
+  const { blade, hilt, gemMat } = buildRelicBlade();
+  const held = heldSword();
+  held.visible = false;
+  model.add(blade, held);
   const scarf = buildScarf();
   model.add(scarf.group);
 
@@ -410,6 +418,14 @@ export function createDrip(actor: T.Group) {
     carve = 0,
     skatingPhase = 0,
     flare = 0;
+  let drawn = 0,
+    swing = 0;
+  const edge3 = new T.Vector3(),
+    flat = new T.Vector3(),
+    cross = new T.Vector3(),
+    grasp = new T.Vector3(),
+    holdBasis = new T.Matrix4(),
+    hold = new T.Quaternion();
   const pose = {
     grip,
     carve,
@@ -498,19 +514,29 @@ export function createDrip(actor: T.Group) {
     const shake = m.shakeDry > 0 ? Math.sin(m.shakeDry * 42) * Math.sin((m.shakeDry * PI) / 0.54) : 0;
     const dig = m.burrow > 0 && grounded;
     mound += ((dig ? 1 : 0) - mound) * (1 - Math.exp(-dt * (dig ? 21 : 28)));
-    if (speed > 0.35) direction.copy(m.horizontal).normalize();
+    const slashing = walking && m.slash > 0;
+    if (slashing) direction.copy(m.aim);
+    else if (speed > 0.35) direction.copy(m.horizontal).normalize();
     if (!walking) {
       direction.copy(forward);
       yaw = 0;
     } else if (direction.lengthSq() > 0.05) {
       const goal = Math.atan2(-direction.dot(right), direction.dot(forward));
       const delta = Math.atan2(Math.sin(goal - yaw), Math.cos(goal - yaw));
-      yaw += delta * (1 - Math.exp(-dt * (speed > 1 ? 23 : 15)));
+      yaw += delta * (1 - Math.exp(-dt * (slashing ? 46 : speed > 1 ? 23 : 15)));
       lastLook = delta;
     } else lastLook = 0;
     turn.rotation.z = m.onKite ? m.bank : 0;
     turn.rotation.x = m.onKite ? m.kitePitch : 0;
     turn.rotation.y = yaw + reduced * (shake * 0.37 + Math.sin(t * 8) * dizzy * 0.13);
+    // The hips lead each cut, and the third stroke turns the whole body.
+    const cut = slashing ? bladeAngle(m.slashKind, m.slash) : 0;
+    const twist = !slashing
+      ? 0
+      : m.slashKind === 2
+        ? 1.2 - cut
+        : -0.3 * cut * T.MathUtils.smoothstep(m.slash, 0, 0.1) * (1 - T.MathUtils.smoothstep(m.slash, 0.62, 1));
+    turn.rotation.y += twist;
     pose.yaw = yaw;
     stride += dt * speed * (water ? 1.4 : 1.93);
     const running = grounded && !roll && !m.floating && !m.skimming && !m.skating;
@@ -753,6 +779,26 @@ export function createDrip(actor: T.Group) {
         shoe.rotation.set(0, -0.478, 0);
       }
     }
+    const armed = walking && m.armed > 0 && !m.onKite && !m.swimming && !roll && !riding;
+    drawn = approach(drawn, armed ? 1 : 0, armed ? 60 : 14, dt);
+    swing = approach(swing, slashing && armed ? 1 : 0, slashing ? 60 : 13, dt);
+    held.visible = drawn > 0.5;
+    hilt.visible = !held.visible;
+    if (held.visible) {
+      const hand = limbs[1].hand,
+        a = cut + twist,
+        rise = m.slashKind === 2 ? 0 : -0.3 * Math.sin(cut) * (m.slashKind === 1 ? -1 : 1);
+      grasp.set(Math.sin(a * 0.72) * 0.62, 0.92 + rise * 0.35, -Math.cos(a * 0.72) * 0.62);
+      hand.position.lerp(grasp, swing);
+      if (slashing) edge3.set(Math.sin(a), rise, -Math.cos(a));
+      else edge3.set(0.42, -0.3, mix(-0.75, 0.85, run));
+      edge3.normalize();
+      flat.set(0, 1, 0).addScaledVector(edge3, -edge3.y).normalize();
+      cross.crossVectors(edge3, flat);
+      hold.setFromRotationMatrix(holdBasis.makeBasis(cross, edge3, flat));
+      held.quaternion.slerp(hold, 1 - Math.exp(-dt * (slashing ? 80 : 14)));
+      held.position.copy(hand.position);
+    }
     pose.grip = grip;
     pose.carve = carve;
     pose.flare = flare;
@@ -820,6 +866,7 @@ export function createDrip(actor: T.Group) {
       kit.warmup(on);
       tuft.warmup(on);
       crown.visible = on;
+      held.visible = on;
       variants.visible = on;
       wisps.visible = on || last === "air";
     },

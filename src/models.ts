@@ -2,6 +2,7 @@
 // Source primitives are shared. Only the final position/normal/colour arrays
 // are uploaded to the GPU. Coordinates are local metres, with +Y up.
 import * as T from "three";
+import { blightUniforms, drainedGLSL, witherGLSL } from "./blight";
 
 // Six flat centres with a soft bevel along the twelve edges. Built once
 // and shared by painted props and the legacy instanced scenery.
@@ -226,15 +227,27 @@ export const sightTarget = { value: new T.Vector3() };
 export function clearView<M extends T.Material>(mat: M): M {
   mat.onBeforeCompile = (shader) => {
     shader.uniforms.dripEye = sightTarget;
+    blightUniforms(shader);
     shader.vertexShader =
-      "varying vec3 eyeSpace;\n" +
+      "varying vec3 eyeSpace;varying float faded;\n" +
+      drainedGLSL +
       shader.vertexShader.replace(
         "#include <project_vertex>",
-        "#include <project_vertex>\neyeSpace=mvPosition.xyz;",
+        `#include <project_vertex>
+      eyeSpace=mvPosition.xyz;
+      vec4 rooted=vec4(transformed,1.);
+      #ifdef USE_INSTANCING
+      rooted=instanceMatrix*rooted;
+      #endif
+      faded=drained((modelMatrix*rooted).xyz);`,
       );
     shader.fragmentShader =
-      "varying vec3 eyeSpace;uniform vec3 dripEye;\n" +
+      "varying vec3 eyeSpace;uniform vec3 dripEye;varying float faded;\n" +
+      witherGLSL +
       shader.fragmentShader.replace(
+        "#include <opaque_fragment>",
+        "#include <opaque_fragment>\ngl_FragColor.rgb=wither(gl_FragColor.rgb,faded);",
+      ).replace(
         "#include <clipping_planes_fragment>",
         `
       #include <clipping_planes_fragment>

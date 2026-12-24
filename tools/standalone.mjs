@@ -13,6 +13,7 @@ const types = {
   ".mp3": "audio/mpeg",
   ".ttf": "font/ttf",
   ".webp": "image/webp",
+  ".png": "image/png",
   ".svg": "image/svg+xml",
   ".json": "application/json",
 };
@@ -33,7 +34,7 @@ function inline(pattern, convert) {
   html = html.replace(pattern, () => convert(match[1]));
 }
 
-inline(/href="\.\/(drop\.svg)"/, (path) => 'href="' + asset(path) + '"');
+inline(/href="\.\/(solen\.png)"/, (path) => 'href="' + asset(path) + '"');
 inline(/<link rel="stylesheet"[^>]+href="\.\/(assets\/[^"]+)"[^>]*>/, (path) => {
   let source = read(path);
   for (const image of files("assets").filter((f) => f.endsWith(".webp") || f.endsWith(".ttf"))) {
@@ -55,7 +56,7 @@ inline(/<script type="module"[^>]+src="\.\/(assets\/[^"]+)"[^>]*><\/script>/, (p
   }
   // The race loads lines using names from comm.json. Keep that lookup
   // intact, with a module-local fetch for the manifest and its clips.
-  const voices = Object.fromEntries(files("voice").map((path) => [path, asset(path)]));
+  const voices = Object.fromEntries([...files("voice"), ...files("sfx")].map((path) => [path, asset(path)]));
   const local =
     "const bundledLines=" +
     JSON.stringify(voices) +

@@ -272,6 +272,51 @@ body.exploring:not(.village-touch) #moletalkpad {
   box-shadow: var(--rim);
   border-radius: 40px;
 }
+/* A line of story, spoken over play. It never takes the controls away. */
+#tale {
+  position: absolute;
+  z-index: 4;
+  left: 50%;
+  top: max(74px, calc(env(safe-area-inset-top) + 60px));
+  transform: translateX(-50%);
+  width: max-content;
+  max-width: min(46vw, 560px);
+  padding: 10px 24px 13px;
+  text-align: center;
+  text-wrap: balance;
+  pointer-events: none;
+  color: #fff6de;
+  background: radial-gradient(closest-side, #14304edb 55%, #14304e00);
+  text-shadow: 0 2px 4px #0d2036;
+  opacity: 0;
+  transition: opacity 0.45s;
+}
+#tale.on {
+  opacity: 1;
+}
+#tale b {
+  display: block;
+  font-size: 14px;
+  letter-spacing: 0.02em;
+  color: #ffd879;
+}
+#tale span {
+  font-size: 20px;
+  font-weight: 650;
+  line-height: 1.36;
+}
+body:not(.exploring) #tale {
+  display: none;
+}
+@media (max-width: 760px) {
+  #tale {
+    top: 27%;
+    max-width: 84vw;
+  }
+  #tale span {
+    font-size: 16px;
+  }
+}
 #hints {
   bottom: 25px;
   gap: 18px;
@@ -1089,6 +1134,10 @@ body:not(.exploring) #skyhint {
   #touch-actions .face-KeyQ {
     right: 114px;
     bottom: 93px;
+  }
+  #touch-actions .face-KeyF {
+    right: 176px;
+    bottom: 36px;
   }
   #picker {
     bottom: auto;

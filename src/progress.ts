@@ -48,6 +48,9 @@ type RecordData = {
   invert: boolean;
   detail: boolean;
   guide: boolean;
+  // How far the story has gone, and a bit for every closed rift.
+  chapter: number;
+  rifts: number;
 };
 const allItems = [...pickups, ...secrets];
 const allLessons = schools.flatMap((s) => lessons[s]);
@@ -61,6 +64,8 @@ function clean<T extends string>(value: unknown, valid: (key: T) => boolean): T[
   if (!Array.isArray(value)) return [];
   return [...new Set<T>(value.filter((v) => typeof v === "string" && valid(v as T)))];
 }
+const whole = (value: unknown, max: number) =>
+  typeof value === "number" && Number.isInteger(value) && value > 0 && value <= max ? value : 0;
 export class Progress {
   data: RecordData;
   readonly counts = Object.fromEntries(regions.map((r) => [r, counter()])) as Record<Region, Stats>;
@@ -105,6 +110,8 @@ export class Progress {
       guide: save.guide !== false,
       sensitivity: typeof save.sensitivity === "number" ? Math.max(0.5, Math.min(2, save.sensitivity)) : 1,
       invert: save.invert === true,
+      chapter: whole(save.chapter, 9),
+      rifts: whole(save.rifts, 255),
     };
     for (const task of taskKeys) {
       const n = save.marks?.[task];
@@ -274,6 +281,17 @@ export class Progress {
     this.save();
     return true;
   }
+  // Heart shards: one from every rift Solen closes.
+  get shards() {
+    let n = 0;
+    for (let bits = this.data.rifts; bits; bits &= bits - 1) n++;
+    return n;
+  }
+  heal(rift: number) {
+    this.data.rifts |= 1 << rift;
+    this.data.chapter = Math.max(1, this.data.chapter);
+    this.save();
+  }
   meet(id: string) {
     if (this.data.met.includes(id) || !villagers.some((v) => v.id === id)) return;
     this.data.met.push(id);
@@ -294,6 +312,8 @@ export class Progress {
       ribbons: this.data.ribbons,
       marks: this.data.marks,
       flights: this.data.flights,
+      chapter: this.data.chapter,
+      rifts: this.data.rifts,
       found,
       purchases,
       badges,
@@ -366,6 +386,8 @@ export class Progress {
           if (other.data.marks[key]) this.data.marks[key] = (this.data.marks[key] || 0) | other.data.marks[key]!;
         this.data.stars |= other.data.stars;
         this.data.seals |= other.data.seals;
+        this.data.rifts |= other.data.rifts;
+        this.data.chapter = Math.max(this.data.chapter, other.data.chapter);
         this.data.met = [...new Set([...this.data.met, ...other.data.met])];
         this.data.visits = [...new Set([...this.data.visits, ...other.data.visits])];
         this.data.badges = [...new Set([...this.data.badges, ...other.data.badges])];

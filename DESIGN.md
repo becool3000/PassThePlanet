@@ -37,6 +37,15 @@ Solen replaced Drip in Turn 4. The file `src/drip.ts`, `createDrip` and the save
 - Render between fixed steps except during a warp or authored ride. `src/chase.ts` measures clearance from Solen’s chest and raises the camera when a bank would obscure the player. Keep sight lines open through foreground props with `clearView` in `src/models.ts`.
 - The six-minute day drives lighting and clam behaviour. Waiting for the moon advances the light only. Guardian, dig and race clocks run independently.
 
+## The story and the blade
+
+`src/story.ts` owns the chapters, captions, tremors and rift fights. Each entry in `sites` is a rift with a place, a radius, waves of guards and closing lines. `chapter` and `rifts` in the save record how far the story has gone and which rifts are closed. The story is off when the page runs a scripted pilot or a changed speed. The rest of the planet stays open throughout, and captions never take the controls.
+
+- `src/blight.ts` holds up to eight wounds in one shared uniform. The ground, grass and every `clearView` material fade inside them. Ash keeps a mauve cast.
+- `src/rift.ts` draws the cracks, the heart and the column of light. One set moves to the nearest open rift.
+- `src/blade.ts` times the strokes and draws the trail. `bladeAngle` in `src/motion.ts` drives both the trail and the hero’s hands. `src/sword.ts` loads the held model.
+- `src/gloops.ts` keeps eight hidden guards for the rifts. They have a size and a number of blows, and spend a moment reeling after each one.
+
 ## Routes and rides
 
 A mentor’s free lesson unlocks that form. The four original D-pad choices are direct. The four diagonals on the paused wheel give Forest, Fire, Ice and Star. Base keeps contextual movement. The selected form and the temporary material are separate. Tethers track a world-space anchor and a hand target. Releasing carries the current tangent velocity.

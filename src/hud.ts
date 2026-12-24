@@ -18,6 +18,7 @@ const codes: Record<string, string> = {
   KeyC: "B",
   KeyE: "Y",
   KeyQ: "LB",
+  KeyF: "RB",
   KeyM: "Start",
   Shift: "RT",
 };
@@ -42,7 +43,7 @@ export function createHud(progress: Progress) {
     <div id="region"><svg id="bearing" aria-hidden="true" viewBox="0 0 260 32" fill="none" stroke="#fffbe0" stroke-width="2"><path d="M4 26Q130 2 256 26M39 13l2 10M84 10l1 10M176 10l-1 10M221 13l-2 10"/><g id="needle"><path fill="#ffb500" d="M130 1l10 13-10 15-10-15z"/><path fill="#ffda60" stroke="none" d="M130 4v20l-7-10z"/></g></svg><span></span></div>
     <button class="book" data-panel="journal" aria-label="Open planet journal">${icon("journal")}<span>Journal</span><b></b></button>
     <div id="picker" aria-label="Choose form">${cross.map((f, i) => `<button aria-label="${f} form" data-key="Arrow${arrows[i]}" class="pick ${f}">${icon(f)}<span>${icon("lock")}</span></button>`).join("")}<button type="button" class="wheel-key" aria-label="Open form wheel" title="Choose a form"></button><small></small></div>
-    <div id="touch-actions">${face("KeyX", "roll", "Roll")}${face("KeyC", "down", "Drop")}${face("KeyQ", "star", "Pulse")}</div>
+    <div id="touch-actions">${face("KeyX", "roll", "Roll")}${face("KeyC", "down", "Drop")}${face("KeyQ", "star", "Pulse")}${face("KeyF", "blade", "Blade")}</div>
     <div id="lookTip" hidden></div><div id="hints"></div>
     <button class="interact" data-key="KeyE"></button>
     <div id="notice" aria-live="polite" hidden><span></span><small></small></div>
@@ -249,7 +250,8 @@ export function createHud(progress: Progress) {
               ? k.starlight && "Starlight"
               : (k.echo || k.sense) && "Pulse";
     const run = m.onKite ? "Boost" : wet ? "Swim fast" : f === "water" && k.skim ? "Run / skim" : "Run";
-    const key = first + action + third + fourth + pad + run + progress.data.guide;
+    const armed = !m.onKite && !m.swimming;
+    const key = first + action + third + fourth + pad + run + armed + progress.data.guide;
     if (lastHint === key) return;
     lastHint = key;
     const text = [first, action, third, fourth || ""];
@@ -265,6 +267,8 @@ export function createHud(progress: Progress) {
       if (i > 0) touch.children[i - 1].querySelector("span")!.textContent = text[i];
     }
     touch.children[2].classList.toggle("absent", !fourth);
+    touch.children[3].classList.toggle("absent", !armed);
+    if (armed) html += `<span>${keycap("KeyF", pad)} Blade</span>`;
     hints.classList.toggle("special", !!fourth || wet || m.onKite || f !== "base");
     hints.innerHTML = html;
     hints.hidden = !progress.data.guide;

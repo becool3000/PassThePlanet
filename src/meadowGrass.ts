@@ -4,6 +4,7 @@
 import * as T from "three";
 import { climateAt, height, place, R } from "./world";
 import { randomStream } from "./models";
+import { blightUniforms, drainedGLSL, witherGLSL } from "./blight";
 
 function grassTuftGeometry() {
   // Three crossed tapered curved blades per tuft so grass reads full from any orbit.
@@ -59,17 +60,22 @@ export function createMeadowGrass(scene: T.Scene) {
     vertexColors: true,
     side: T.DoubleSide,
   });
-  tuftMat.customProgramCacheKey = () => "ghibli-meadow-grass-v1";
+  tuftMat.customProgramCacheKey = () => "ghibli-meadow-grass-v2";
   tuftMat.onBeforeCompile = (shader) => {
     shader.uniforms.uWind = wind;
     shader.uniforms.daylight = daylight;
+    blightUniforms(shader);
     shader.vertexShader =
-      "uniform float uWind; varying float bladeT;\n" +
+      "uniform float uWind; varying float bladeT,faded;\n" +
+      drainedGLSL +
       shader.vertexShader.replace(
         "#include <begin_vertex>",
         `#include <begin_vertex>
         bladeT = clamp(position.y / 0.56, 0.0, 1.0);
         vec3 anchor = instanceMatrix[3].xyz;
+        // Grass wilts over the Hollow and stands up again when it heals.
+        faded = drained(anchor);
+        transformed.y *= 1.0 - 0.55 * faded;
         float gust = sin(uWind * 1.9 + dot(anchor, vec3(0.27, 0.11, 0.31)))
                    + 0.45 * sin(uWind * 3.1 + dot(anchor, vec3(-0.19, 0.05, 0.43)));
         float bend = bladeT * bladeT * 0.165;
@@ -77,7 +83,8 @@ export function createMeadowGrass(scene: T.Scene) {
         transformed.z += bend * 0.52 * cos(uWind * 1.55 + anchor.x * 0.25);`,
       );
     shader.fragmentShader =
-      "varying float bladeT; uniform float daylight;\n" +
+      "varying float bladeT,faded; uniform float daylight;\n" +
+      witherGLSL +
       shader.fragmentShader.replace(
         "#include <opaque_fragment>",
         `
@@ -86,6 +93,7 @@ export function createMeadowGrass(scene: T.Scene) {
         vec3 rootTint = vec3(0.11, 0.30, 0.26) * glow;
         vec3 tipWarm = vec3(0.16, 0.13, 0.015) * bladeT * glow;
         outgoingLight = mix(outgoingLight * 0.72 + rootTint * 0.36, outgoingLight * 1.18 + tipWarm, bladeT);
+        outgoingLight = wither(outgoingLight, faded);
         #include <opaque_fragment>`,
       );
   };
@@ -149,6 +157,23 @@ export function createMeadowGrass(scene: T.Scene) {
 
   const flowerGeo = new T.DodecahedronGeometry(1, 0);
   const flowerMat = new T.MeshLambertMaterial({ color: 0xffffff });
+  flowerMat.onBeforeCompile = (shader) => {
+    blightUniforms(shader);
+    shader.vertexShader =
+      "varying float faded;\n" +
+      drainedGLSL +
+      shader.vertexShader.replace(
+        "#include <begin_vertex>",
+        "#include <begin_vertex>\nfaded=drained(instanceMatrix[3].xyz);\ntransformed*=1.-.6*faded;",
+      );
+    shader.fragmentShader =
+      "varying float faded;\n" +
+      witherGLSL +
+      shader.fragmentShader.replace(
+        "#include <opaque_fragment>",
+        "outgoingLight=wither(outgoingLight,faded);\n#include <opaque_fragment>",
+      );
+  };
   const flowers = new T.InstancedMesh(flowerGeo, flowerMat, flowerMats.length);
   for (let i = 0; i < flowerMats.length; i++) {
     flowers.setMatrixAt(i, flowerMats[i]);

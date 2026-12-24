@@ -78,7 +78,7 @@ Back on the headland, look for a huge footprint on the western ridge. Plant a fl
 ### Try a few moves
 
 - Tap Jump for a hop or hold it for a high leap. Press again just as Solen lands to turn the squash into a bigger bounce. Roll into a jump for distance.
-- Stomp a black gloop or roll through it. After a hit, find a floating heart or visit a mentor. Running out of hearts costs no treasure.
+- Swing the blade at a black gloop, stomp it or roll through it. After a hit, find a floating heart or visit a mentor. Running out of hearts costs no treasure.
 - Keep **Base** for automatic changes as you move. Choose **Air** to drift, **Water** to skim after learning Water Walking or **Rock** to dig after learning Burrow.
 - In **Forest**, hold Action near a golden bud. In **Fire**, dash through a brazier. In **Ice**, hold Action to skate. In **Star**, catch a little sun and release to launch yourself. Use Pulse for the second lesson in each of these forms.
 - Once you know Ocean’s Blessing, hold Sink in deep water and release to hover. Hold Jump to rise. Try following a fish with gold stripes.
@@ -91,7 +91,8 @@ Back on the headland, look for a huge footprint on the western ridge. Plant a fl
 | Crouch, slam or sink | C | B |
 | Roll, dive, dash or burrow | X | X |
 | Talk or use | E | Y |
-| Run or swim faster | Shift | RB or RT |
+| Run or swim faster | Shift | RT |
+| Swing the blade, press again to combo | F, or left click while the mouse is locked | RB |
 | Pulse · depends on form | Q | LB |
 | Form wheel | Hold Tab, aim and release | Hold LT, tilt a stick and release |
 | Base, Water, Air, Rock, Forest, Fire, Ice, Star | 1–8 | Choose on the wheel |

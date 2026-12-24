@@ -1,4 +1,5 @@
 import * as T from "three";
+import { blightUniforms, drainedGLSL, witherGLSL } from "./blight";
 import { clearView, randomStream } from "./models";
 import { horizon, silhouettes } from "./horizon";
 import { forestLayers } from "./orchard";
@@ -538,6 +539,7 @@ export function landscape(scene: T.Scene) {
   groundMaterial.onBeforeCompile = (shader) => {
     shader.uniforms.coastTime = clock;
     shader.uniforms.daylight = daylight;
+    blightUniforms(shader);
     shader.vertexShader =
       "varying vec3 coast;\n" +
       shader.vertexShader.replace(
@@ -546,6 +548,8 @@ export function landscape(scene: T.Scene) {
       );
     shader.fragmentShader =
       "varying vec3 coast; uniform float coastTime,daylight;\n" +
+      drainedGLSL +
+      witherGLSL +
       shader.fragmentShader.replace(
         "#include <opaque_fragment>",
         `
@@ -592,6 +596,7 @@ export function landscape(scene: T.Scene) {
       float ray=pow(max(1.-abs(wav)*.62,0.),5.);
       outgoingLight+=vec3(.18,.62,.58)*(.46*ray+.10)*(1.-smoothstep(10.,34.,depth));
     }
+    outgoingLight=wither(outgoingLight,drained(coast));
     #include <opaque_fragment>`,
       );
   };

@@ -174,6 +174,8 @@ const adventure = createAdventure(
   waitForMoon,
   guardians,
   formations,
+  // Scripted pilots fly their routes over a quiet planet.
+  !["bot", "molebot", "speed"].some((k) => params.has(k)),
 );
 planet.obstacles.join(adventure.obstacles);
 const barriers = { meadow: planet.obstacles, ...villageWalls() };
@@ -378,6 +380,13 @@ function frame(dt: number, establishing = false) {
   ) {
     const boom = followDistance(camera.aspect, motion.reduced ? 0 : lead.length()) + 2.2 * skyView;
     chase.follow(camera, focus, drawUp, drawForward, orbit, boom, y, motion.area === "meadow", !continuous, dt);
+    // The ground shakes the lens, never the player.
+    const quake = motion.reduced ? 0 : adventure.quake;
+    if (quake > 0.002) {
+      camera.rotateX(Math.sin(time * 43) * 0.0075 * quake);
+      camera.rotateY(Math.sin(time * 37 + 1.3) * 0.006 * quake);
+      camera.rotateZ(Math.sin(time * 31 + 2.1) * 0.009 * quake);
+    }
   }
   if (sky && fx)
     fx.update(

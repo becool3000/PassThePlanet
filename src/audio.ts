@@ -298,6 +298,7 @@ export function unlockAudio() {
     voiceGain.gain.value = CONFIG.comm.volume;
     voiceGain.connect(master);
     build();
+    void loadClips(ctx);
   } catch {
     ctx = null;
   }
@@ -320,7 +321,45 @@ export function playGem(tier:number,chain=0) {
   play(flashes[tier]);
 }
 
+// Recorded one-shots from public/sfx. A name with several takes never plays
+// the same one twice in a row. The number is its loudness in the mix.
+const clips: Record<string, [string[], number]> = {
+  bladeSwing: [["sfx/swing_01.mp3", "sfx/swing_02.mp3", "sfx/swing_03.mp3"], 0.3],
+  bladeSpin: [["sfx/spin.mp3"], 0.42],
+  bladeHit: [["sfx/hit_01.mp3", "sfx/hit_02.mp3", "sfx/hit_03.mp3"], 0.5],
+  quake: [["sfx/quake.mp3"], 0.85],
+  riftOpen: [["sfx/rift-open.mp3"], 0.8],
+  riftHeal: [["sfx/rift-heal.mp3"], 0.6],
+};
+const lastTake: Record<string, number> = {};
+async function loadClips(ac: AudioContext) {
+  for (const [files] of Object.values(clips))
+    for (const file of files) {
+      try {
+        bufs[file] = await ac.decodeAudioData(await (await fetch(file)).arrayBuffer());
+      } catch {
+        // A missing clip stays silent.
+      }
+    }
+}
+function playClip(name: string) {
+  const [files, level] = clips[name];
+  let i = Math.floor(Math.random() * files.length);
+  if (files.length > 1 && i === lastTake[name]) i = (i + 1) % files.length;
+  lastTake[name] = i;
+  const b = bufs[files[i]];
+  if (!ctx || !b || !master || ctx.state !== "running") return;
+  const s = ctx.createBufferSource(),
+    g = ctx.createGain();
+  s.buffer = b;
+  s.playbackRate.value = 0.96 + Math.random() * 0.08;
+  g.gain.value = level;
+  s.connect(g).connect(master);
+  s.start();
+}
+
 export function play(name: string) {
+  if (clips[name]) return playClip(name);
   const b = bufs[name];
   if (!ctx || !b || !master || ctx.state !== "running") return;
   const s = ctx.createBufferSource();
