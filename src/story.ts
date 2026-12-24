@@ -151,6 +151,7 @@ export function createStory(
     open = 0,
     time = 0,
     taught = false,
+    weary = false,
     // Counts down to the next ring, and how many are left in this set.
     ringAt = 0,
     ringsLeft = 0,
@@ -320,6 +321,7 @@ export function createStory(
   function close() {
     phase = "heal";
     wait = 0;
+    weary = false;
     foes.dismiss();
     surge.clear();
     quake = 0.7;
@@ -361,6 +363,7 @@ export function createStory(
     );
   }
   function finish(i: number) {
+    m.recover(0.5);
     crossing.moved();
     arrive(sites[i].pos);
     play("treasure");
@@ -533,7 +536,11 @@ export function createStory(
       }
     } else if (phase === "bound") hitThorns(centre, stroke);
     else if (phase === "bare") hitHeart(centre, stroke);
-    else if (wait > 2.3) {
+    else if (!weary && wait > 0.7) {
+      // It took everything she had.
+      weary = true;
+      m.topple(60, true);
+    } else if (wait > 2.6 && (m.knee >= 1 || wait > 4.6)) {
       restore(current);
       return false;
     }

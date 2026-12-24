@@ -99,6 +99,8 @@ export class Motion {
   knee = 0;
   // True for the one step in which she goes down.
   felled = false;
+  // She has gone down by herself, upright, with her hands in her lap.
+  spent = false;
   private stay = 0;
   private unfooted = 0;
   ventHeight = 0;
@@ -208,9 +210,15 @@ export class Motion {
   }
 
   // The ground is pulled from under her. In the air it waits for her to land.
-  topple(seconds: number) {
+  topple(seconds: number, spent = false) {
+    this.spent = spent;
     this.unfooted = 1.6;
     this.stay = seconds;
+  }
+  // Lets her up again after this long.
+  recover(seconds: number) {
+    this.unfooted = 0;
+    this.stay = Math.min(this.stay, seconds);
   }
   // Call once a step, before the controls are read.
   totter(dt: number) {
@@ -220,7 +228,7 @@ export class Motion {
       this.unfooted -= dt;
       if (!this.grounded || this.swimming || this.floating || this.onKite) return;
       this.unfooted = 0;
-      this.felled = true;
+      this.felled = !this.spent;
       this.horizontal.multiplyScalar(0.3);
       this.roll = this.dive = this.boost = this.burrow = this.buffer = this.slash = 0;
       this.knee = Math.max(this.knee, 0.01);
@@ -228,7 +236,7 @@ export class Motion {
     if (this.knee <= 0) return;
     this.idle = 0;
     this.stay -= dt;
-    this.knee = T.MathUtils.clamp(this.knee + (this.stay > 0 ? dt / 0.26 : -dt / 1.15), 0, 1);
+    this.knee = T.MathUtils.clamp(this.knee + (this.stay > 0 ? dt / (this.spent ? 0.85 : 0.26) : -dt / 1.15), 0, 1);
   }
   // Her hands are on the ground, so nothing else can be asked of her.
   get kneeling() {

@@ -536,7 +536,8 @@ export function createCataclysm(
     alt = out * smoothstep(c, 0, 0.12);
     space = smoothstep(alt, 170, orbit * 0.7);
     skyUp.copy(up).lerp(over, smoothstep(alt, 6, 60)).normalize();
-    fromPos.copy(camera.position);
+    // The view of her rides on the land as well.
+    fromPos.copy(camera.position).addScaledVector(up, loft);
     fromTurn.copy(camera.quaternion);
     aimLens(camera);
     const away = smootherstep(c, 0, 0.2);
@@ -602,6 +603,10 @@ export function createCataclysm(
     actor.position.addScaledVector(up, 0.17 * lie);
     actor.rotateX(-lie * (Math.PI / 2 - 0.05 - slope));
   }
+  // She stays on her land as it drifts and as it sinks. Call after shoot().
+  function carry(actor: T.Object3D, up: T.Vector3) {
+    if (active && mending >= 0 && leaving < 0) actor.position.addScaledVector(up, faults.lands.value[mending].w - faults.poise.value);
+  }
   // Light the side of the planet that the lens can see.
   function daylight(sun: T.Vector3, origin: T.Vector3) {
     const k = smoothstep(alt, 20, 140);
@@ -623,6 +628,7 @@ export function createCataclysm(
     mend,
     shoot,
     pose,
+    carry,
     press,
     daylight,
     skyUp,

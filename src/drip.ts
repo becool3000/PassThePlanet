@@ -1385,7 +1385,7 @@ export function createDrip(actor: T.Group) {
       hold.setFromRotationMatrix(holdBasis.makeBasis(cross, edge3, flat));
       held.quaternion.slerp(hold, 1 - Math.exp(-dt * (slashing ? 80 : 14)));
     }
-    if (knelt > 0) kneel(knelt, t, reduced);
+    if (knelt > 0) kneel(knelt, t, reduced, m.spent);
     settle();
     pace.set(0, 0, 0);
     if (walking) pace.copy(m.horizontal).addScaledVector(above, vy);
@@ -1409,11 +1409,13 @@ export function createDrip(actor: T.Group) {
 
   // Thrown down on hands and knees. On the way up one foot comes under her
   // first, then the hands leave the ground and the rest follows.
-  function kneel(k: number, t: number, reduced: number) {
+  // Spent, she only sinks onto her knees and bows her head.
+  function kneel(k: number, t: number, reduced: number, spent: boolean) {
     const low = T.MathUtils.smoothstep(k, 0, 0.75),
       bow = T.MathUtils.smoothstep(k, 0.25, 1),
-      tremble = k * reduced;
-    pivot.rotation.x = mix(pivot.rotation.x, -1.24, bow) - 0.25 * low * (1 - bow);
+      tremble = spent ? 0 : k * reduced,
+      breath = spent ? 0.025 * Math.sin(t * 2.4) * k * reduced : 0;
+    pivot.rotation.x = mix(pivot.rotation.x, spent ? -0.16 + breath : -1.24, bow) - 0.25 * low * (1 - bow);
     pivot.rotation.z = pivot.rotation.z * (1 - k) + 0.018 * Math.sin(t * 38) * tremble;
     pivot.position.x = mix(pivot.position.x, 0, k);
     pivot.position.y = mix(pivot.position.y, 0.42, low) + 0.008 * Math.sin(t * 45) * tremble;
@@ -1422,7 +1424,7 @@ export function createDrip(actor: T.Group) {
     stance.copy(pivot.matrix).invert();
     hold.copy(pivot.quaternion).invert();
     // She keeps her eyes on what is ahead of her.
-    headGroup.rotation.x = mix(headGroup.rotation.x, 0.62, bow);
+    headGroup.rotation.x = mix(headGroup.rotation.x, spent ? -0.42 - breath : 0.62, bow);
     for (let i = 0; i < limbs.length; i++) {
       const { s, hand, shoe } = limbs[i],
         back = s > 0 ? T.MathUtils.smoothstep(k, 0.5, 1) : T.MathUtils.smoothstep(k, 0, 0.6);
@@ -1433,7 +1435,9 @@ export function createDrip(actor: T.Group) {
       shoe.position.lerp(arc, low);
       bend.setFromEuler(bendTo.set(-1.3 * back, -s * 0.1, 0));
       shoe.quaternion.slerp(bend.premultiply(hold), low);
-      arc.set(s * 0.21, 0.09, -0.46).applyMatrix4(stance);
+      if (spent) arc.set(s * 0.1, 0.56, -0.2);
+      else arc.set(s * 0.21, 0.09, -0.46);
+      arc.applyMatrix4(stance);
       arc.y += 0.82;
       hand.position.lerp(arc, bow);
       limbs[i].wave *= 1 - k;

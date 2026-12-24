@@ -449,6 +449,7 @@ function frame(dt: number, establishing = false) {
   let above = 0;
   if (cataclysm.active) {
     cataclysm.shoot(camera, dt, time, drawUp, drawForward, y);
+    cataclysm.carry(actor, drawUp);
     above = cataclysm.height;
     // Trade depth close to the lens for a view of the whole planet.
     camera.near = cataclysm.active ? T.MathUtils.clamp(above * 0.02, 0.05, 8) : 0.05;
