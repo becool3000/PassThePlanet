@@ -29,6 +29,8 @@ Every unit direction gets one climate. `climateAt` chooses the closest district 
 - A tilted lens softens the top and bottom of the finished picture and keeps a band around Solen sharp (`src/ink.ts`). `softest` sets its strength. The opening film, Light graphics and all interface text stay sharp.
 - Lawns are deep green washes with single blades drawn over them by `blades` in `src/world.ts`. Sand, snow, clay and paths stay plain.
 - Round trees are built from the `crown` part in `src/models.ts`, a mass of leaves that breaks both its outline and the edge of its shade.
+- Everything baked in the `paint` style wears loose washes, a broken edge to its shade and no shine. `rock` and `stone` are worn boulders that keep the twelve faces the scenery was built on. Evergreens in `src/orchard.ts` have pointed boughs in tiers.
+- Clay and cinders are dragged with a dry brush and crack. The cracks of the caldera glow.
 - Give villagers and creatures `outlined` from `src/models.ts`, so their ink dissolves with them in front of the lens. `inked` alone is for Solen, who never dissolves.
 
 ## Flat colour, ink and gouache

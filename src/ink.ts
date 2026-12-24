@@ -8,7 +8,7 @@ import * as T from "three";
 import { INK, screenLine } from "./cel";
 
 // The strongest blur, at the very top and bottom. 0 turns the lens off.
-const softest = 3;
+const softest = 4.2;
 
 export function createInk(renderer: T.WebGLRenderer) {
   const size = new T.Vector2();
@@ -96,7 +96,7 @@ export function createInk(renderer: T.WebGLRenderer) {
       void main(){
         vec2 size=vec2(textureSize(picture,0)),at=gl_FragCoord.xy/size;
         // How far one step of the blur reaches, in pixels of a 720 line frame.
-        float reach=tilt*${softest.toFixed(2)}*smoothstep(.15,.58,abs(at.y-focus))*size.y/720.;
+        float reach=tilt*${softest.toFixed(2)}*smoothstep(.13,.52,abs(at.y-focus))*size.y/720.;
         if(reach<.3){gl_FragColor=vec4(texelFetch(picture,ivec2(gl_FragCoord.xy),0).rgb,1.);return;}
         vec3 sum=vec3(0.);
         float all=0.;

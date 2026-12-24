@@ -9,7 +9,7 @@ See [development and asset credits](CREDITS.md).
 - **Solen** replaces Drip as the hero. The backstory, moves, mentors, gems and saves carry over. `src/drip.ts` and the save key `planet.drip.v1` keep their names.
 - **The look** is new. Solen is a drawn figure with real arms and legs, eight painted faces, flat colour and an ink line. The same flat light and ink line cover the whole planet, from gloops and animals to houses and gems. Ground and trees are laid in with loose dabs. [DESIGN.md](DESIGN.md) explains how to add to it.
 - **The grass** is painted: poppies, buttercups and daisies on Sunrise Headland, and each climate’s own growth over the rest of the planet (`src/wildGrass.ts`). Light graphics hides it.
-- **Trees and lawns** have leafy crowns and drawn blades in deeper greens.
+- **Trees, rocks and lawns** have leafy crowns, tiered evergreens, worn boulders and drawn blades in deeper greens. Buildings and villagers are flat gouache with no shine.
 - **A gentle tilt-shift lens** makes the planet look like a miniature. Light graphics leaves it out.
 - **The sky** has torn gouache clouds, white by day, amber at dusk and gold over navy at night.
 - **Solen’s eyes** are one of frost and one of ember. The last sparks of the opening film light them.

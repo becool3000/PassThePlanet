@@ -41,7 +41,8 @@ export const screenLine = { value: 1 };
 // tone from -1 to 1. They melt into one wash before they are too small to see.
 export const dabGLSL = `
 float dabs(vec2 q){
-  vec2 c=floor(q);
+  vec2 w=fwidth(q),c=floor(q);
+  if(max(w.x,w.y)>.7)return 0.;
   float tone=0.,top=-1.;
   for(int i=-1;i<=1;i++)for(int j=-1;j<=1;j++){
     vec2 at=c+vec2(float(i),float(j));
@@ -53,7 +54,6 @@ float dabs(vec2 q){
     float over=fract(h.x*7.+h.z*3.);
     if(dot(d,d)<.44&&over>top){top=over;tone=h.y*2.-1.;}
   }
-  vec2 w=fwidth(q);
   return tone*(1.-smoothstep(.16,.7,max(w.x,w.y)));
 }
 `;

@@ -645,6 +645,24 @@ export function landscape(scene: T.Scene) {
       float deepGrass=smoothstep(-.35,.5,broad+.5*brush);
       outgoingLight*=mix(vec3(1.),vec3(.50,.76,.80),lawn*dark1*(.55+.4*deepGrass));
       outgoingLight*=mix(vec3(1.),vec3(1.42,1.26,.98),lawn*light1*(.4+.45*(1.-deepGrass))*(.35+.65*lit));
+      // Bare ground is dragged with a dry brush. Clay and cinders crack, and
+      // the cracks of the caldera still hold a little fire.
+      float snow=smoothstep(.45,.7,min(diffuseColor.r,diffuseColor.b));
+      float clay=smoothstep(.05,.14,diffuseColor.r-diffuseColor.g)*(1.-snow)*(1.-lawn);
+      float bare=clay+.35*(1.-lawn)*(1.-clay);
+      float drag1=blades(sheet.yx*vec2(.62,1.5)+9.),drag2=blades(sheet*vec2(1.3,.7)+47.);
+      outgoingLight*=mix(vec3(1.),vec3(.70,.66,.80),bare*drag1*.7);
+      outgoingLight*=mix(vec3(1.),vec3(1.24,1.10,1.02),bare*drag2*.45);
+      if(clay>.01){
+        vec2 bent=sheet*.33+.16*broad+vec2(sin(sheet.y*.31),cos(sheet.x*.27))*.6;
+        float seam1=abs(sin(bent.x*2.1+1.7*sin(bent.y*1.3))),seam2=abs(sin(bent.y*2.3+1.5*cos(bent.x*1.7)));
+        float thin=.03+fwidth(bent.x)*1.2;
+        float crack=max(1.-smoothstep(thin*.5,thin,seam1),1.-smoothstep(thin*.5,thin,seam2))*(1.-smoothstep(.05,.2,fwidth(bent.x)));
+        crack*=clay*smoothstep(-.9,-.2,broad+.5*sin(u*.21+v*.17));
+        float cinder=1.-smoothstep(.06,.16,diffuseColor.g);
+        cinder*=smoothstep(.02,.05,diffuseColor.b);
+        outgoingLight=mix(outgoingLight,mix(outgoingLight*vec3(.52,.44,.56),vec3(.80,.13,.02)*(.8+.2*sin(coastTime*1.1+u*.6)),cinder*.8),crack);
+      }
       // Tiny hand-painted meadow wildflower flecks on sunny grassy hills.
       float blossom=smoothstep(.945,.992,sin(u*7.1+cos(w*9.3))*cos(w*6.7+sin(v*8.2)));
       float flowerKind=fract(sin(floor(u*2.2)*12.9+floor(w*2.2)*78.2)*437.5);
