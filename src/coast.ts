@@ -3,7 +3,7 @@
 import * as T from "three";
 import { sandCrabs } from "./crabs";
 import { point, gates, pickups } from "./atlas";
-import { Paint, anchored, randomStream, clearView } from "./models";
+import { Paint, anchored, clearView, hard, randomStream } from "./models";
 import { direction, R, sprayShelf } from "./world";
 
 const gold = 0xffc653,
@@ -126,7 +126,7 @@ function yard() {
     const [x, z, s] = grove[i];
     tree(p.at(point("meadow", x, z), rand() * 6, s), rand, i % 4 === 1);
   }
-  g.add(p.bake());
+  g.add(hard(g, p.bake()));
   // Sunny flower banks frame the empty patch on which Drip starts.
   const banks = [
     [-4.4, 0.4],
@@ -176,7 +176,7 @@ function yard() {
     if (Math.hypot(x, z) < 2.67) continue;
     grass(p.at(point("meadow", x, z), rand() * 5, 0.45 + rand() * 0.79), rand);
   }
-  g.add(p.bake("soft"));
+  g.add(hard(g, p.bake("soft")));
   // Worn stone paths point to each mentor. Individual stones keep the
   // silhouette of the hill and are spaced to leave a clean main trail.
   for (const [x, z, c] of [
@@ -290,7 +290,7 @@ function shelf() {
     0.334,
     0.081,
   );
-  g.add(p.bake());
+  g.add(hard(g, p.bake()));
   return g;
 }
 function seaArch() {
@@ -331,7 +331,7 @@ function seaArch() {
       p.add("leaf", i % 2 ? salmon : 0xff9772, x, h, -0.24, 0.162, 0.4 + 0.147 * i, 0.18, 0, 0, -0.13 * i * s);
     }
   }
-  g.add(p.bake());
+  g.add(hard(g, p.bake()));
   return g;
 }
 function workshop() {
@@ -353,7 +353,7 @@ function workshop() {
     .add("leaf", gold, 0.025, 1.73, -1.308, 0.178, 0.59, 0.103, 0, 0, -0.51)
     .add("bead", 0xffc365, 0.921, 1.558, -1.31, 0.317, 0.287, 0.294)
     .add("spire", 0xff9760, 0.922, 1.94, -1.31, 0.275, 0.548, 0.217);
-  g.add(p.bake());
+  g.add(hard(g, p.bake()));
   return g;
 }
 
@@ -402,7 +402,7 @@ function waterfall() {
       0.424,
       0.381,
     );
-  g.add(p.bake());
+  g.add(hard(g, p.bake()));
   const fade = clearView(
     new T.MeshBasicMaterial({ transparent: true, opacity: 0.54, depthWrite: false, vertexColors: true }),
   );
@@ -599,7 +599,7 @@ export function coast(scene: T.Scene) {
   const original = gull();
   const flock = Array.from({ length: 5 }, () => original.clone());
   const origin = point("meadow", 0, 0);
-  shore.add(verge(), tideGardens(), yard(), shelf(), falls.g, workshop(), ...standards, ...flock);
+  shore.add(hard(shore, verge()), tideGardens(), yard(), shelf(), falls.g, workshop(), ...standards, ...flock);
   const crabs = sandCrabs(shore);
   scene.add(shore, arch);
   // @frame-begin

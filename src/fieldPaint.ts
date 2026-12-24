@@ -1,5 +1,5 @@
 import * as T from "three";
-import { Paint } from "./models";
+import { hard, Paint } from "./models";
 import { at, type Site } from "./excursions";
 import { connections, roadEnds } from "./roads";
 import { fields, Obstacles, type Field } from "./world";
@@ -101,15 +101,20 @@ export class Art {
   // Three can reject the whole cluster when its bounds leave the view.
   section() {
     for (const obj of [this.solid.bake("satin"), this.distant.bake("soft")]) {
-      if (obj.geometry.getAttribute("position").count) this.group.add(obj);
+      if (obj.geometry.getAttribute("position").count) this.group.add(this.hard(obj));
     }
+  }
+  // Scenery that never moves stops whoever walks into it. See `src/solids.ts`.
+  private hard(mesh: T.Mesh) {
+    return mesh.userData.firm.length ? hard(this.group, mesh) : mesh;
   }
   bake() {
     this.section();
     // Small lights share one unlit batch across all sections.
-    for (const obj of [this.light.bake("glow"), this.paint.bake("paint")]) {
-      if (obj.geometry.getAttribute("position").count) this.group.add(obj);
-    }
+    const light = this.light.bake("glow"),
+      paint = this.paint.bake("paint");
+    if (light.geometry.getAttribute("position").count) this.group.add(light);
+    if (paint.geometry.getAttribute("position").count) this.group.add(this.hard(paint));
     this.near.add(...this.group.children.slice());
     this.group.add(this.near, this.landmarks);
     const view = this.shapes.bake("soft");

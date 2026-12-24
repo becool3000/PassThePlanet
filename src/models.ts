@@ -459,7 +459,17 @@ const outline: Record<string, string> = {
   plume: "sprig",
   cap: "dome",
 };
+// Mark a fixed model in a fixed group as something to walk into and stand on.
+// `src/solids.ts` measures it. Leave out anything that moves or is a light.
+export function hard<M extends T.Mesh>(group: T.Object3D, mesh: M) {
+  (group.userData.hard ??= []).push(mesh);
+  return mesh;
+}
+// Parts that give way: a body passes through them.
+const soft = new Set(["leaf", "plume", "sprig", "bud", "bloom", "ring", "band", "arc"]);
 export class Paint {
+  // The ranges of the index that hold hard parts, for `src/solids.ts`.
+  private firm: number[] = [];
   constructor(
     private readonly compact = false,
     private readonly skyline?: Paint,
@@ -518,12 +528,20 @@ export class Paint {
     const pos = src.getAttribute("position"),
       n = src.getAttribute("normal");
     // Keep each source mesh's shared corners and normal seams when merging.
-    const start = this.positions.length / 3;
+    const start = this.positions.length / 3,
+      first = this.indices.length;
     if (src.index) {
       const index = src.index.array;
       for (let i = 0; i < index.length; i++) this.indices.push(start + index[i]);
     } else {
       for (let i = 0; i < pos.count; i++) this.indices.push(start + i);
+    }
+    // Cords and wires are too thin to lean on, and small beads are foam and petals.
+    const second = w + h + d - Math.max(w, h, d) - Math.min(w, h, d);
+    if (!soft.has(shape) && second * this.base.getMaxScaleOnAxis() > (shape === "bead" ? 0.9 : 0.11)) {
+      const end = this.firm.length - 1;
+      if (this.firm[end] === first) this.firm[end] = this.indices.length;
+      else this.firm.push(first, this.indices.length);
     }
     const red = Math.round(c.r * 65535),
       green = Math.round(c.g * 65535),
@@ -575,6 +593,8 @@ export class Paint {
     );
     mesh.castShadow = style === "paint" || style === "enamel" || style === "satin";
     mesh.receiveShadow = mesh.castShadow;
+    mesh.userData.firm = this.firm;
+    this.firm = [];
     this.positions = [];
     this.indices = [];
     this.normals = [];

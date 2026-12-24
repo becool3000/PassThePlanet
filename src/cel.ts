@@ -33,8 +33,8 @@ const celGLSL = `
 `;
 if (!T.ShaderChunk.lights_fragment_end.includes("celSun")) T.ShaderChunk.lights_fragment_end += celGLSL;
 
-// Caelumbra carries a line of their own. While the ink pass runs, this is 0 and
-// tells it to leave them alone. See src/ink.ts.
+// Caelumbra carries a line of her own. While the ink pass runs, this is 0 and
+// tells it to leave her alone. See src/ink.ts.
 export const screenLine = { value: 1 };
 
 // Loose dabs of a flat brush. Each covers the ones below it and carries a

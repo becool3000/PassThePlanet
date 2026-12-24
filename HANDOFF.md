@@ -23,8 +23,10 @@ See [development and asset credits](CREDITS.md).
 - **Black gloops** only live at the rifts and in the core. None wander the planet any more.
 - **The core.** With eight shards and the last land’s tasks done, the first rift becomes the way down. Under the planet Caelumbra meets an echo of herself, then a giant, and then an empty place that no blade can touch. The ending puts the whole planet in flower.
 - **Lost and found.** Each far rift gives back something a mentor lost. Take it home. Every second return adds a heart, up to six. The Journal’s World page lists open rifts, shards and anything Caelumbra is carrying.
+- **Walking and running** are new. Her feet plant, her hips and arms answer them, and her dress and hair stream behind (`src/gait.ts`, `src/flow.ts`).
 - **On the water** Caelumbra swims a front crawl and treads water at rest.
 - **Start from the beginning** on the title screen clears the journey on that device after asking first. Settings stay.
+- **Solid scenery.** Walls, rocks, crates, pipes, pillars and tree trunks across the planet now stop Caelumbra and hold her up. They are measured from their own models (`src/solids.ts`).
 - **The title screen** is live. Caelumbra stands on a knoll at the edge of the headland with the wind in her dress and hair, looks about and looks back at the player (`src/vista.ts`).
 - **Music** plays on the title, through the opening film and in every land, with pieces for night, the caves, the cloud city, drained ground, rift battles, a land coming home and a bridge opening (`src/score.ts`). The Journal has its own Music setting beside Sound.
 - **The Wayfinder Blade** has a three-stroke combo on F, left click while the mouse is locked, RB or the Blade touch button. RB no longer runs. RT still does.

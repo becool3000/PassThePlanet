@@ -2,7 +2,7 @@
 // the crescent of gems. Leave the middle free for arrivals and the offering.
 import * as T from "three";
 import { beacons } from "./atlas";
-import { Paint, anchored } from "./models";
+import { Paint, anchored, hard } from "./models";
 import type { Progress } from "./progress";
 
 const ivory = 0xffedc2,
@@ -195,7 +195,7 @@ function island(anchor: T.Vector3, i: number) {
     .add("leaf", 0xffffed, 0, 0, 0, 1.19, 0.37, 0.28)
     .add("leaf", 0xfff9c4, 0, 0, 0, 0.37, 0.31, 1.19)
     .bake("glow");
-  g.add(p.bake(), beam, star);
+  g.add(hard(g, p.bake()), beam, star);
   return { g, star, beam, motion, id: "beacon" + i };
 }
 export function shores(scene: T.Scene, progress: Progress) {

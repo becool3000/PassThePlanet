@@ -48,6 +48,10 @@ page.on("console", (ev) => {
   else if (ev.type() === "log") console.log(ev.text());
 });
 await page.addInitScript(() => {
+  // The long trips cross every border, so begin with the planet already mended.
+  // The road from land to land is walked by the story.
+  const key = "planet.drip.v1";
+  if (!localStorage.getItem(key)) localStorage.setItem(key, JSON.stringify({ chapter: 3, rifts: 255, gifts: 255 }));
   // Deliver browser-standard pad snapshots, including simultaneous presses.
   const gamepad = {
     connected: true,

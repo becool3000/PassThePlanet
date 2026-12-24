@@ -62,8 +62,8 @@ export function wildGrass(scene: T.Scene, shape: T.BufferGeometry, paint: (sprin
     look = new T.Vector3(),
     up = new T.Vector3(),
     seat = new T.Matrix4(),
-    near = new Int32Array(160),
-    nearWall = new Int32Array(160);
+    near = new Int32Array(640),
+    nearWall = new Int32Array(640);
   let settled = false,
     seed = 1;
 

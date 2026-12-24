@@ -13,6 +13,7 @@ import { climateAt, landscape, height, R, shelfFloor } from "./world";
 import { createMeadowGrass } from "./meadowGrass";
 import { CONFIG } from "./config";
 import { createSky, type Player } from "./sky";
+import { solids } from "./solids";
 import { createSkyFx } from "./skyfx";
 import { audioState, hushTheme, musicPcm, seaLevel, prepareChimes, outsideSound, windLevel } from "./audio";
 import { MOLE } from "./moleconfig";
@@ -188,6 +189,7 @@ const adventure = createAdventure(
 );
 const { core, cataclysm, crossing } = adventure;
 planet.obstacles.join(adventure.obstacles);
+planet.obstacles.join(solids(scene, planet.obstacles));
 meadowGrass.avoid([planet.obstacles]);
 const barriers = { meadow: planet.obstacles, core: core.walls, ...villageWalls() };
 const clock = new T.Clock();

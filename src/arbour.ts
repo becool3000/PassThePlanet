@@ -1,7 +1,7 @@
 // Cross-sections use the parallel-transport frame of the bough. A continuous
 // grain runs along each strip, including through forks and root arches.
 import * as T from "three";
-import { clearView } from "./models";
+import { clearView, hard } from "./models";
 import { type Art, tau } from "./fieldPaint";
 
 type Knot = [number, number, number, number]; // x, z, height, radius
@@ -66,6 +66,6 @@ export class Arbour {
     const mesh = new T.Mesh(g, clearView(new T.MeshLambertMaterial({ vertexColors: true, side: T.DoubleSide })));
     mesh.name = "The living trunk";
     mesh.castShadow = mesh.receiveShadow = true;
-    this.a.landmarks.add(mesh);
+    this.a.landmarks.add(hard(this.a.group, mesh));
   }
 }

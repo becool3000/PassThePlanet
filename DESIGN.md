@@ -44,6 +44,7 @@ Figures and scenery are painted in two ways. Caelumbra, the people, animals, glo
 - Always draw through `ink.render`. Light graphics keeps the line but drops its smoothing. `dabGLSL` lays the brush dabs for ground and leaves. Shade leans to mauve or teal, never grey.
 - Caelumbra has one iris of frost and one of ember, drawn on `src/solen-face.webp`. The opening film lights them with `drip.kindle`, from 0 (both brown) to 1. Leave it at 1 everywhere else.
 - Caelumbra’s eight forms are dyes. Add or change one in `wardrobe` in `src/drip.ts`. Materials named `tunic`, `scarf` and `trim` in the model take the dye.
+- Caelumbra walks and runs from the feet up. `src/gait.ts` plants each foot, and the knees, hips, chest and arms follow. `src/flow.ts` moves the dress and hair with the wind and her speed, and keeps the cloth behind her hands and off her legs. `drip.gaze(yaw, pitch, weight)` turns her head on top of any pose.
 - Caelumbra has real joints. The animation moves the hands and feet, then `settle()` bends the elbows and knees to reach them and pulls back anything too far away. Lengths are in `shoulder` and `hip`. Crown, crests, band and lantern sit in `headwear`, wing pins in `backwear`.
 
 ## Caelumbra and the camera
@@ -57,6 +58,15 @@ Caelumbra replaced Drip in Turn 4. The file `src/drip.ts`, `createDrip` and the 
 - At sea, `Motion.seaFloor` chooses between the seabed, a floating depth of 0.87 metres and the surface for Water Walking. Sink takes priority over Run. A spout retains its upward momentum as it clears the surface. Release Jump before launching the next one.
 - Render between fixed steps except during a warp or authored ride. `src/chase.ts` measures clearance from Caelumbra’s chest and raises the camera when a bank would obscure the player. Keep sight lines open through foreground props with `clearView` in `src/models.ts`.
 - The six-minute day drives lighting and clam behaviour. Waiting for the moon advances the light only. Guardian, dig and race clocks run independently.
+
+## What is solid
+
+`Obstacles.add` in `src/world.ts` places a round post by hand. Use it for trunks and towers that need an exact shape. Everything else that stands on the ground and never moves is measured by `src/solids.ts` as the world loads. It cuts the model into half-metre columns, turns each into a post with its true top, and fills in the insides of houses so nobody drops through a roof.
+
+- Anything baked by `Art` in `src/fieldPaint.ts` is included. For a model built elsewhere, call `hard(group, mesh)` from `src/models.ts`. Leave out anything that moves.
+- Leaves, plumes, sprigs, buds, blooms, small beads, rings, bands, cords and lights are soft. So is anything lower than half a metre.
+- Room is kept round every gem, secret, mentor, villager and activity. Add new activities to `clear`.
+- The wall under a perch stops short of its lip, because `src/fieldwork.ts` catches feet on a perch by its own rules.
 
 ## The title
 

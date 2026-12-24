@@ -683,6 +683,15 @@ export class Obstacles {
     if (other.wide) this.wide = true;
     for (const post of other.posts) this.posts.push(post);
   }
+  // Whether a place is already inside a post.
+  covers(up: T.Vector3, altitude: number) {
+    const list = this.wide ? this.posts : this.nearby.near(up);
+    return list.some((t) => {
+      if (altitude < t.bottom || altitude > t.top) return false;
+      const share = (altitude - t.bottom) / (t.top - t.bottom);
+      return up.distanceTo(t.axis) * R < t.width + share * (t.tip - t.width) + 0.15;
+    });
+  }
   // @frame-begin
   // An outcrop can sit in otherwise deep water. Decide whether Down means
   // a dive or a slam from the visible surface before horizontal movement.

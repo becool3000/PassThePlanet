@@ -21,7 +21,8 @@ export interface Air {
 
 // `place` gives each corner its string and its link, both as fractions.
 // `closed` joins the strings in a ring, as a skirt. An open row, as hair, ends
-// at its first and last string. `guard` keeps one bead out of the body.
+// at its first and last string. `guard` keeps one bead out of the body, and
+// `mend` does the same for each corner of what is drawn.
 export function hang(
   geo: T.BufferGeometry,
   strings: number,
@@ -29,6 +30,7 @@ export function hang(
   place: Float32Array,
   closed: boolean,
   guard: (bead: Float32Array, at: number, string: number, link: number) => void,
+  mend?: (to: Float32Array, at: number) => void,
 ) {
   const pos = geo.getAttribute("position") as T.BufferAttribute,
     corners = pos.count,
@@ -166,7 +168,7 @@ export function hang(
     draw();
   }
   function draw() {
-    const to = pos.array,
+    const to = pos.array as Float32Array,
       n = normal.array;
     for (let i = 0; i < corners; i++) {
       const s = Math.round(place[i * 2]),
@@ -191,6 +193,7 @@ export function hang(
       to[i * 3] = still[i * 3] + x;
       to[i * 3 + 1] = still[i * 3 + 1] + y;
       to[i * 3 + 2] = still[i * 3 + 2] + z;
+      if (mend) mend(to, i * 3);
     }
     n.fill(0);
     for (let f = 0; f < faces.length; f += 3) {

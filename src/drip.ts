@@ -6,11 +6,13 @@ import { keepSolid, Paint } from "./models";
 import { crests } from "./crests";
 import { expression } from "./expression";
 import { hang, type Air } from "./flow";
+import { createGait } from "./gait";
 import { gear, type BeatPose } from "./gear";
 import type { FlightPose } from "./glider";
 import { bladeAngle, type Motion } from "./motion";
 import { heldSword } from "./sword";
 import source from "./solen.glb?url&inline";
+import { height, R, surfaceNormal } from "./world";
 
 const PI = Math.PI,
   clamp = T.MathUtils.clamp,
@@ -49,7 +51,11 @@ const shoulder = { x: 0.145, y: 1.3, upper: 0.25, lower: 0.24 },
   hip = { x: 0.08, y: 0.9, upper: 0.4, lower: 0.42 },
   ankle = 0.09,
   waist = 1.06,
-  crownOfHead = 1.61;
+  crownOfHead = 1.61,
+  // The spine bends between the hips and the ribs, and the head sits on it.
+  spine = 1.08,
+  nape = 1.42,
+  palmLong = 0.112;
 
 // Breaststroke, as eight even beats round a loop: out from the middle, up the
 // body and back, for one hand from the shoulder and one foot from the sole.
@@ -194,6 +200,12 @@ export function createDrip(actor: T.Group) {
     face = expression(),
     cloth = cel(dyes),
     skin = cel(undefined, face);
+  // What she wears beneath is cut from the dress, a shade deeper, like a lining.
+  const lining = new T.Color(0x2f4a72);
+  for (const { attributes } of [shapes.torso, shapes.thigh])
+    for (let i = 0; i < attributes.dye.count; i++)
+      if (Math.abs(attributes.color.getX(i) - lining.r) + Math.abs(attributes.color.getZ(i) - lining.b) < 0.004)
+        attributes.dye.setX(i, 1.45);
   function part(name: string, parent: T.Object3D = model, mat: T.Material = cloth) {
     const mesh = inked(new T.Mesh(shapes[name], mat));
     mesh.castShadow = mesh.receiveShadow = true;
@@ -203,7 +215,12 @@ export function createDrip(actor: T.Group) {
 
   const wisps = windRibbons(model);
   wisps.scale.set(0.74, 1, 0.74);
-  part("torso").position.y = waist;
+  const torso = part("torso");
+  torso.position.y = waist;
+  // Whatever she wears on her back goes with the ribs.
+  const ribs = new T.Group();
+  ribs.matrixAutoUpdate = false;
+  model.add(ribs);
 
   const headGroup = new T.Group();
   headGroup.position.set(0, crownOfHead, 0);
@@ -222,7 +239,7 @@ export function createDrip(actor: T.Group) {
   const backwear = new T.Group();
   backwear.scale.setScalar(0.48);
   backwear.position.set(0, 0.7, 0.03);
-  model.add(backwear);
+  ribs.add(backwear);
   // A crest is tucked into the hat band like a flower.
   const sprig = new T.Group();
   sprig.scale.setScalar(0.5);
@@ -234,7 +251,8 @@ export function createDrip(actor: T.Group) {
   const { blade, hilt, gemMat } = buildRelicBlade();
   const held = heldSword();
   held.visible = false;
-  model.add(blade, held);
+  ribs.add(blade);
+  model.add(held);
 
   let last: Form = "base",
     change = 10;
@@ -261,12 +279,16 @@ export function createDrip(actor: T.Group) {
       shin = part("shin");
     const bladeSkate = runner.clone();
     shoe.add(bladeSkate);
-    return { s, shoe, hand, palm, upperArm, foreArm, thigh, shin, wave: 0, blade: bladeSkate };
+    return { s, shoe, hand, palm, upperArm, foreArm, thigh, shin, wave: 0, trail: 0, blade: bladeSkate };
   });
 
   // The skirt hangs from the waist in a ring of sixteen strings.
   const strings = 16,
     bones = new Float32Array(18),
+    // How far each thigh is raised from hanging, and how far its knee is out.
+    lap = { on: 0, turn: new Float32Array(2), out: new Float32Array(2), shin: new Float32Array(2), free: 1 },
+    // Elbow, wrist and fingertips of both arms, for the cloth to stay behind.
+    sleeves = new Float32Array(18),
     around = new Float32Array(strings * 2);
   for (let i = 0; i < strings; i++) {
     around[i * 2] = Math.cos((i * 2 * PI) / strings);
@@ -319,6 +341,16 @@ export function createDrip(actor: T.Group) {
     if (out > 0) outer.push(corner[i], corner[i + 1], corner[i + 2]);
   }
   shapes.skirt.setIndex(outer);
+  const outward = new Float32Array(sewn.count * 2),
+    free = new Float32Array(sewn.count);
+  for (let i = 0; i < sewn.count; i++) {
+    const far = Math.hypot(sewn.getX(i), sewn.getZ(i));
+    outward[i * 2] = sewn.getX(i) / far;
+    outward[i * 2 + 1] = sewn.getZ(i) / far;
+    free[i] = clamp(-9 * sewn.getY(i), 0, 1);
+  }
+  // The guards below ask how fast she runs, from the first drawing on.
+  const gait = createGait();
   const cape = hang(
     shapes.skirt,
     strings,
@@ -326,6 +358,7 @@ export function createDrip(actor: T.Group) {
     strand(shapes.skirt, 5, 0, 0.61, (x, z) => ((Math.atan2(z, x) / (2 * PI) + 1) % 1) * strings),
     true,
     clearLegs,
+    smoothOver,
   );
   // The hair is one mass, on nine strings from cheek to cheek round the back.
   // It lies still at the crown and over the brow, and moves toward its ends.
@@ -335,6 +368,37 @@ export function createDrip(actor: T.Group) {
     combed[i + 1] *= 1 - T.MathUtils.smoothstep(Math.abs(combed[i] - 4) * 0.55, 2.2, 2.65);
   const mane = hang(shapes.hair, 9, 3, combed, false, clearHead);
 
+  // The torso follows the hips at the waist and the ribs above it.
+  const trunk = shapes.torso.getAttribute("position") as T.BufferAttribute,
+    grain = shapes.torso.getAttribute("normal") as T.BufferAttribute,
+    edging = shapes.torso.getAttribute("inkNormal") as T.BufferAttribute,
+    trunk0 = Float32Array.from(trunk.array),
+    grain0 = Float32Array.from(grain.array),
+    edging0 = Float32Array.from(edging.array),
+    upright = new Float32Array(trunk.count);
+  for (let i = 0; i < trunk.count; i++) upright[i] = T.MathUtils.smoothstep(trunk0[i * 3 + 1] + waist, 1.05, 1.3);
+  for (const list of [trunk, grain, edging]) list.setUsage(T.DynamicDrawUsage);
+
+  // Where the hips and ribs have moved to from standing straight.
+  const hips = new T.Matrix4(),
+    chest = new T.Matrix4(),
+    hipsBack = new T.Matrix4(),
+    stance = new T.Matrix4(),
+    lift = new T.Vector3(),
+    bend = new T.Quaternion(),
+    bendTo = new T.Euler(0, 0, 0, "YXZ"),
+    sockets = new Float32Array(6),
+    stand = new Float32Array(8),
+    elbow = new T.Vector3(),
+    arc = new T.Vector3(),
+    ground = new T.Vector3(),
+    slant = new T.Vector3(),
+    glance = { yaw: 0, pitch: 0, weight: 0 };
+  // Share of the walking arms in the pose.
+  let armSwing = 0,
+    turning = 0,
+    landed = 1,
+    settled = 0;
   const kit = gear(model, headwear, backwear, pivot, limbs[0].hand, limbs[1].hand);
   keepSolid(model);
   const direction = new T.Vector3();
@@ -343,19 +407,15 @@ export function createDrip(actor: T.Group) {
   let yaw = Math.PI - 0.24,
     lastLook = 0,
     tip = 0,
-    tipSpeed = 0,
-    stride = 0;
+    tipSpeed = 0;
   let tilt = 0,
     tiltSpeed = 0,
-    bank = 0,
-    stop = 0,
-    prevSpeed = 0;
+    bank = 0;
   let rollTime = 0,
     dizzy = 0,
     doze = 0,
     mound = 0;
-  let strideWeight = 0,
-    float = 0,
+  let float = 0,
     skim = 0,
     reach = 0,
     flutter = 0;
@@ -380,12 +440,12 @@ export function createDrip(actor: T.Group) {
     stillHands = [new T.Vector3(), new T.Vector3()],
     stillFeet = [new T.Vector3(), new T.Vector3()],
     stillToes = [0, 0];
-  // Out of their depth, Caelumbra treads water, and swims a front crawl to travel.
+  // Out of her depth, Caelumbra treads water, and swims a front crawl to travel.
   let afloat = 0,
     crawl = 0,
     stroke = 0;
   const paddle = new T.Vector3();
-  // Under water they swim along `climb`, the angle of travel above level.
+  // Under water she swims along `climb`, the angle of travel above level.
   let deep = 0,
     cruise = 0,
     jet = 0,
@@ -413,6 +473,7 @@ export function createDrip(actor: T.Group) {
     was = [new T.Quaternion(), new T.Quaternion()],
     place = new T.Vector3(1e6, 0, 0),
     level = new T.Quaternion(),
+    plain = new T.Quaternion(),
     brim = 0.2;
   let height0 = 0,
     gliding = false,
@@ -445,23 +506,217 @@ export function createDrip(actor: T.Group) {
   // Join the shoulders and hips to wherever the hands and feet have gone.
   function settle() {
     for (let i = 0; i < limbs.length; i++) {
-      const { s, hand, shoe, palm, upperArm, foreArm, thigh, shin, wave } = limbs[i];
-      root.set(s * shoulder.x, shoulder.y, 0);
+      const { s, hand, shoe, palm, upperArm, foreArm, thigh, shin, wave, trail } = limbs[i];
+      root.set(s * shoulder.x, shoulder.y, 0).applyMatrix4(chest);
       pole.set(s * 0.45, -0.5, 0.8);
+      if (armSwing > 0.001) {
+        elbowOf(i);
+        pole.normalize().lerp(elbow.sub(root).addScaledVector(arc.subVectors(hand.position, root), -0.5).normalize(), armSwing);
+      }
       limb(upperArm, foreArm, hand.position, shoulder.upper, shoulder.lower, 1);
       hand.quaternion.copy(foreArm.quaternion);
       hand.rotateZ(wave);
+      hand.rotateX(trail);
+      joint.applyMatrix4(hipsBack).toArray(sleeves, i * 9);
+      arc.copy(hand.position).applyMatrix4(hipsBack).toArray(sleeves, i * 9 + 3);
+      arc.set(0, -palmLong, 0).applyQuaternion(hand.quaternion).add(hand.position).applyMatrix4(hipsBack);
+      arc.toArray(sleeves, i * 9 + 6);
       palm.scale.y = s > 0 ? 1 - 0.36 * drawn : 1;
-      root.set(s * hip.x, hip.y, 0);
+      root.set(s * hip.x, hip.y, 0).applyMatrix4(hips);
       // The knees turn out in a frog kick.
       pole.set(s * (0.12 + 1.5 * deep * cruise * (1 - jet)), 0.25, -1);
       limb(thigh, shin, shoe.position, hip.upper, hip.lower, -1);
       // The joint is the knee here. The skirt keeps clear of both bones.
-      root.toArray(bones, i * 9);
-      joint.toArray(bones, i * 9 + 3);
-      shoe.position.toArray(bones, i * 9 + 6);
+      root.applyMatrix4(hipsBack).toArray(bones, i * 9);
+      joint.applyMatrix4(hipsBack).toArray(bones, i * 9 + 3);
+      joint.copy(shoe.position).applyMatrix4(hipsBack).toArray(bones, i * 9 + 6);
     }
     held.position.copy(limbs[1].hand.position);
+    let high = 0,
+      low = PI;
+    for (let i = 0; i < 2; i++) {
+      const dx = bones[i * 9 + 3] - bones[i * 9],
+        dy = bones[i * 9 + 4] - bones[i * 9 + 1],
+        dz = bones[i * 9 + 5] - bones[i * 9 + 2];
+      lap.turn[i] = clamp(Math.atan2(-dz, -dy), 0, 2.6);
+      lap.out[i] = dx;
+      low = Math.min(low, lap.turn[i]);
+      high = Math.max(high, lap.turn[i]);
+      lap.shin[i] = Math.atan2(bones[i * 9 + 5] - bones[i * 9 + 8], bones[i * 9 + 4] - bones[i * 9 + 7]);
+    }
+    // Only when both knees come up, as she sits, squats or tucks.
+    lap.free = T.MathUtils.smoothstep(high, 0.2, 0.6);
+    lap.on = T.MathUtils.smoothstep(low, 0.35, 0.95) * (1 - gait.body.go) * (1 - deep) * (1 - afloat);
+  }
+
+  // The walking arm hangs from its shoulder by two angles.
+  function elbowOf(i: number) {
+    const { swing: a, spread } = gait.arms[i],
+      c = Math.cos(spread);
+    elbow.set(limbs[i].s * (shoulder.x + shoulder.upper * Math.sin(spread)), 0, 0);
+    elbow.y = shoulder.y - shoulder.upper * c * Math.cos(a);
+    elbow.z = -shoulder.upper * c * Math.sin(a);
+    elbow.applyMatrix4(chest);
+  }
+  function wristOf(i: number, to: T.Vector3) {
+    const { swing: a, elbow: b, spread, tuck: inward } = gait.arms[i],
+      c = Math.cos(spread),
+      d = Math.cos(inward);
+    return to
+      .set(
+        limbs[i].s * (shoulder.x + shoulder.upper * Math.sin(spread) + shoulder.lower * Math.sin(inward)),
+        shoulder.y - shoulder.upper * c * Math.cos(a) - shoulder.lower * d * Math.cos(a + b),
+        -shoulder.upper * c * Math.sin(a) - shoulder.lower * d * Math.sin(a + b),
+      )
+      .applyMatrix4(chest);
+  }
+  // Hang the hips, ribs and head on the spine. `firm` is how much of the
+  // stance is hers to keep, less in the air and none afloat.
+  function carry(firm: number) {
+    const g = gait.body,
+      look = glance.weight;
+    lift.set(g.shift * firm, 0, 0);
+    skirt.quaternion.setFromEuler(bendTo.set(0, g.hipTurn * firm, g.hipRoll * firm));
+    about(hips, skirt.quaternion, hip.y).setPosition(
+      arc.setFromMatrixPosition(hips).add(lift),
+    );
+    hipsBack.copy(hips).invert();
+    skirt.position.set(0, waist, 0).applyMatrix4(hips);
+    bend.setFromEuler(
+      bendTo.set(
+        g.chestPitch * firm + 0.1 * glance.pitch * look,
+        g.chestTurn * firm + turning + 0.1 * glance.yaw * look,
+        (g.chestRoll + 0.35 * bank * g.go) * firm,
+      ),
+    );
+    about(chest, bend, spine);
+    lift.set(0, spine, 0).applyMatrix4(hips);
+    lift.y -= spine;
+    chest.setPosition(arc.setFromMatrixPosition(chest).add(lift));
+    ribs.matrix.copy(chest);
+    const a = hips.elements,
+      b = chest.elements,
+      p = trunk.array,
+      n = grain.array,
+      e = edging.array;
+    for (let i = 0; i < upright.length; i++) {
+      const k = upright[i],
+        at = i * 3,
+        x = trunk0[at],
+        y = trunk0[at + 1] + waist,
+        z = trunk0[at + 2];
+      for (let c = 0; c < 3; c++) {
+        const mx = a[c] + (b[c] - a[c]) * k,
+          my = a[4 + c] + (b[4 + c] - a[4 + c]) * k,
+          mz = a[8 + c] + (b[8 + c] - a[8 + c]) * k;
+        p[at + c] = mx * x + my * y + mz * z + a[12 + c] + (b[12 + c] - a[12 + c]) * k - (c === 1 ? waist : 0);
+        n[at + c] = mx * grain0[at] + my * grain0[at + 1] + mz * grain0[at + 2];
+        e[at + c] = mx * edging0[at] + my * edging0[at + 1] + mz * edging0[at + 2];
+      }
+    }
+    trunk.needsUpdate = grain.needsUpdate = edging.needsUpdate = true;
+  }
+  // A turn about a point on her midline.
+  function about(m: T.Matrix4, q: T.Quaternion, y: number) {
+    m.makeRotationFromQuaternion(q);
+    return m.setPosition(-m.elements[4] * y, y - m.elements[5] * y, -m.elements[6] * y);
+  }
+  // The rise of the ground ahead and to the right, eased as she crosses it.
+  function survey(m: Motion, dt: number) {
+    const from = actor.position,
+      b = gait.body;
+    let ahead = 0,
+      across = 0;
+    if (m.grounded && m.area === "meadow" && from.lengthSq() > 1e4) {
+      ground.copy(from).normalize();
+      if (m.floor > 1 || Math.abs(height(ground) - (from.length() - R)) < 0.3) {
+        surfaceNormal(ground, m.floor, slant).applyQuaternion(level.copy(actor.quaternion).multiply(turn.quaternion).invert());
+        if (slant.y > 0.5) {
+          ahead = clamp(slant.z / slant.y, -0.7, 0.7);
+          across = clamp(-slant.x / slant.y, -0.7, 0.7);
+        }
+      }
+    }
+    const k = 1 - Math.exp(-14 * dt);
+    b.slope += (ahead - b.slope) * k;
+    b.camber += (across - b.camber) * k;
+  }
+
+  // Cloth never covers a hand. Beside a forearm or a hand it stays on the
+  // side of the body, and further round it may swell past, before or behind.
+  function behindArms(to: Float32Array, at: number, wide: number, deep: number) {
+    for (let i = 0; i < 18; i += i % 9 ? 6 : 3) {
+      const ax = sleeves[i],
+        ay = sleeves[i + 1] - waist,
+        az = sleeves[i + 2],
+        bx = sleeves[i + 3] - ax,
+        by = sleeves[i + 4] - waist - ay,
+        bz = sleeves[i + 5] - az;
+      if (Math.min(ay, ay + by) > 0.1) continue;
+      const k = clamp(
+          ((to[at] - ax) * bx + (to[at + 1] - ay) * by + (to[at + 2] - az) * bz) / (bx * bx + by * by + bz * bz + 1e-6),
+          0,
+          1,
+        ),
+        cx = ax + bx * k,
+        cz = az + bz * k,
+        far = Math.sqrt(cx * cx + cz * cz) + 1e-6,
+        nx = cx / far,
+        nz = cz / far,
+        out = to[at] * nx + to[at + 2] * nz,
+        aside = Math.abs(to[at + 2] * nx - to[at] * nz),
+        past = Math.abs(to[at + 1] - ay - by * k),
+        most =
+          Math.max(0.17, far - deep) + 1.3 * Math.max(0, aside - wide) + 3 * Math.max(0, past - 0.05);
+      if (out > most && out > 0) {
+        to[at] += nx * (most - out);
+        to[at + 2] += nz * (most - out);
+      }
+    }
+  }
+  // Seated, the skirt goes along with her thighs: over the lap, under the legs
+  // and close about the knees, so that nothing beneath it shows.
+  function overLap(bead: Float32Array, at: number, ox: number, oz: number) {
+    const rest = cape.rest,
+      side = clamp(0.5 + 1.4 * ox, 0, 1),
+      back = rest[at + 2] > 0,
+      // In front the cloth is drawn on over her knees, and falls down her shins.
+      lead = mix(lap.turn[0], lap.turn[1], side),
+      front = T.MathUtils.smoothstep(-oz, 0.05, 0.6) * T.MathUtils.smoothstep(lead, 0.45, 0.95),
+      down = (hip.y - waist - rest[at + 1]) * (1 + 0.68 * front),
+      along = clamp(down, 0, hip.upper + 0.03 + 0.05 * front),
+      over = Math.max(0, down - along),
+      far = Math.min(1, along / hip.upper),
+      // Behind, the cloth goes round the seat before it follows the legs.
+      turn = lead * (back ? T.MathUtils.smoothstep(down, -0.05, 0.22) : 1),
+      fall = back ? turn : mix(turn, mix(lap.shin[0], lap.shin[1], side), clamp(over / 0.07, 0, 1)),
+      off = clamp(rest[at + 2], mix(-0.14, -0.105 - 0.05 * front, far), mix(0.17, 0.085, far)),
+      k = mix(0.7, 0.92, front) * lap.on * T.MathUtils.smoothstep(down, -0.08, 0.06);
+    bead[at] += (rest[at] * mix(1, mix(0.62, 0.77, front), far) + mix(lap.out[0], lap.out[1], side) * far - bead[at]) * k;
+    bead[at + 1] +=
+      (hip.y - waist - along * Math.cos(turn) - over * Math.cos(fall) - off * Math.sin(fall) - bead[at + 1]) * k;
+    bead[at + 2] += (off * Math.cos(fall) - along * Math.sin(turn) - over * Math.sin(fall) - bead[at + 2]) * k;
+  }
+  function roundSeat(to: Float32Array, at: number, clear: number) {
+    const x = to[at] / (0.136 + clear),
+      y = (to[at + 1] + 0.17) / (0.1 + clear),
+      z = to[at + 2] / (0.115 + clear),
+      q = Math.sqrt(x * x + y * y + z * z);
+    if (q >= 1 || q < 0.05 || to[at + 1] > -0.03) return;
+    const k = (1 / q - 1) * lap.on;
+    to[at] += to[at] * k;
+    to[at + 1] += (to[at + 1] + 0.17) * k;
+    to[at + 2] += to[at + 2] * k;
+  }
+  // The drawn cloth between two strings keeps to the same rules.
+  function smoothOver(to: Float32Array, at: number) {
+    const i = (at / 3) * 2;
+    // The seam at the waist is sewn on and stays put.
+    // A bent knee is broader than the bones that meet in it.
+    const knee = 0.036 * lap.on * clamp(-2 * outward[i + 1], 0, 1);
+    outsideLegs(to, at, outward[i], outward[i + 1], 0.102 + knee, 0.072 + knee, 4 * free[at / 3], 0.07);
+    if (lap.on > 0) roundSeat(to, at, 0.025 * free[at / 3]);
+    behindArms(to, at, 0.05, 0.072);
   }
 
   // Beads of the skirt stay outside the thighs and shins. Each string faces one
@@ -469,18 +724,48 @@ export function createDrip(actor: T.Group) {
   // the skirt lies over a raised thigh. The hem only rides up with the knees.
   function clearLegs(bead: Float32Array, at: number, string: number, link: number) {
     const ox = around[string * 2],
-      oz = around[string * 2 + 1],
-      knees = Math.max(bones[4], bones[13]) - hip.y + hip.upper;
-    bead[at + 1] = Math.min(
-      bead[at + 1],
-      cape.rest[at + 1] + 0.055 * link * (1 - air.close) + Math.max(0, knees - 0.05),
-    );
+      oz = around[string * 2 + 1];
+    // Only the cloth over a raised thigh rides up with it. On the run the air
+    // holds the front down against her.
+    const loose = 0.055 - 0.037 * gait.body.go * Math.min(1, 1.6 * Math.max(0, -oz));
+    let rise = 0;
+    for (let i = 0; i < 18; i += 9)
+      rise = Math.max(
+        rise,
+        (bones[i + 4] - hip.y + hip.upper - 0.05) *
+          clamp(0.3 + 2.4 * ((bones[i + 3] - bones[i]) * ox + (bones[i + 5] - bones[i + 2]) * oz), 0, 1),
+      );
+    bead[at + 1] = Math.min(bead[at + 1], cape.rest[at + 1] + loose * link * (1 - air.close) + rise);
+    // However hard the air lifts it, the hem stays below the tops of her legs.
+    const up = bead[at + 1] - cape.rest[at + 1] * 0.86;
+    if (up > 0) bead[at + 1] -= up * 0.8 * (1 - lap.free) * (1 - gait.body.go);
+    if (lap.on > 0) {
+      overLap(bead, at, ox, oz);
+      roundSeat(bead, at, 0.045);
+    }
+    behindArms(bead, at, 0.085, 0.085);
     // The top two rows also lie outside the hips.
     const hips = Math.sqrt((bead[at] / 0.165) ** 2 + (bead[at + 2] / 0.145) ** 2);
     if (link < 3 && hips < 1 && hips > 0.05) {
       bead[at] /= hips;
       bead[at + 2] /= hips;
     }
+    outsideLegs(bead, at, ox, oz, 0.122, 0.085 + 0.03 * lap.on * clamp(-2 * oz, 0, 1), 2.5, 9);
+  }
+  // Beside a bone, cloth on this side of the skirt is moved out past the skin.
+  // Cloth further than `deep` inside belongs to the far side, and is left.
+  function outsideLegs(
+    to: Float32Array,
+    at: number,
+    ox: number,
+    oz: number,
+    thick: number,
+    thin: number,
+    firm: number,
+    deep: number,
+  ) {
+    // On the run cloth near the waist is left to fall. Seated, it lies over the lap.
+    const loose = 1 - gait.body.go * clamp(1 + 9 * to[at + 1], 0, 1);
     for (let i = 0; i < 18; i += i % 9 ? 6 : 3) {
       const ax = bones[i],
         ay = bones[i + 1] - waist,
@@ -489,11 +774,11 @@ export function createDrip(actor: T.Group) {
         by = bones[i + 4] - waist - ay,
         bz = bones[i + 5] - az,
         long = Math.sqrt(bx * bx + by * by + bz * bz) + 1e-6,
-        k = clamp(((bead[at] - ax) * bx + (bead[at + 1] - ay) * by + (bead[at + 2] - az) * bz) / (long * long), 0, 1),
-        x = bead[at] - ax - bx * k,
-        y = bead[at + 1] - ay - by * k,
-        z = bead[at + 2] - az - bz * k,
-        r = i % 9 ? 0.085 : 0.122,
+        k = clamp(((to[at] - ax) * bx + (to[at + 1] - ay) * by + (to[at + 2] - az) * bz) / (long * long), 0, 1),
+        x = to[at] - ax - bx * k,
+        y = to[at + 1] - ay - by * k,
+        z = to[at + 2] - az - bz * k,
+        r = i % 9 ? thin : thick,
         // The turn that takes a hanging bone to this one, applied to "out".
         c = -by / long,
         wx = -bz / long,
@@ -506,11 +791,13 @@ export function createDrip(actor: T.Group) {
         aside = x * x + y * y + z * z - out * out;
       if (aside >= r * r) continue;
       // Ease in from the side of the bone, so nothing snaps as a leg goes by.
-      const need = Math.min(0.3, Math.sqrt(r * r - aside) - out) * Math.min(1, 2.5 * (1 - aside / (r * r)));
+      const near = clamp((out + r + deep) * 25, 0, 1) * loose,
+        soft = Math.min(1, firm * (1 - aside / (r * r))),
+        need = Math.min(0.3, Math.sqrt(r * r - aside) - out) * soft * near;
       if (need > 0) {
-        bead[at] += nx * need;
-        bead[at + 1] += ny * need;
-        bead[at + 2] += nz * need;
+        to[at] += nx * need;
+        to[at + 1] += ny * need;
+        to[at + 2] += nz * need;
       }
     }
   }
@@ -536,7 +823,11 @@ export function createDrip(actor: T.Group) {
   // is in. The planet's down and its wind are turned into the body's frame.
   function flow(t: number, dt: number, wet: number, calm: number) {
     above.set(0, 1, 0).applyQuaternion(actor.quaternion);
-    pace.addScaledVector(above, clamp((pivot.position.y - height0) / Math.max(dt, 0.004), -3, 3));
+    // The bounce of a stride is only a flutter to the cloth.
+    pace.addScaledVector(
+      above,
+      clamp((pivot.position.y - height0) / Math.max(dt, 0.004), -3, 3) * (1 - 0.8 * gait.body.go),
+    );
     height0 = pivot.position.y;
     const jumped = place.distanceToSquared(actor.position) > (3 + 60 * dt) ** 2;
     place.copy(actor.position);
@@ -561,9 +852,10 @@ export function createDrip(actor: T.Group) {
     air.time = t;
     air.flutter = (0.2 + 0.2 * Math.min(1, lag.length() / 8)) * calm * (1 - wet);
     body.multiplyQuaternions(actor.quaternion, turn.quaternion).multiply(pivot.quaternion);
+    level.copy(body);
     for (let i = 0; i < 2; i++) {
       const hair = i === 1;
-      if (hair) body.multiply(headGroup.quaternion);
+      body.multiplyQuaternions(level, hair ? headGroup.quaternion : skirt.quaternion);
       // Bring last frame's hang into this frame. A turn is only partly felt,
       // and a cut or a jump not at all.
       air.turn.copy(body).invert();
@@ -578,7 +870,7 @@ export function createDrip(actor: T.Group) {
       air.close = hair ? -0.4 * wet : 0.85 * deep * cruise + 0.6 * crawl;
       const w = Math.abs(air.turn.w);
       if (jumped || w < 0.86) air.turn.identity();
-      else air.turn.slerp(level, 1 - 0.75 * calm);
+      else air.turn.slerp(plain, 1 - 0.75 * calm);
       air.drag = hair ? mix(3.4, 5, wet) : mix(3.1, 4.5, wet);
       air.shape = hair ? mix(60, 16, wet) : mix(25, 14, wet);
       if (jumped) (hair ? mane : cape).reset();
@@ -667,17 +959,21 @@ export function createDrip(actor: T.Group) {
       : m.slashKind === 2
         ? 1.2 - cut
         : -0.3 * cut * T.MathUtils.smoothstep(m.slash, 0, 0.1) * (1 - T.MathUtils.smoothstep(m.slash, 0.62, 1));
-    turn.rotation.y += twist;
     pose.yaw = yaw;
-    stride += dt * speed * (water ? 1.4 : 1.93);
-    const running = grounded && !roll && !m.floating && !m.skimming && !m.skating;
-    strideWeight = approach(
-      strideWeight,
-      running ? Math.min(1, speed / 3) * (1 - mound) : 0,
-      running ? 22 : 31,
-      dt,
-    );
-    const walkCycle = strideWeight * (1 - 0.92 * Math.max(0, land)) * (1 - windup);
+    // The legs follow the way she travels, whichever way the blade has turned her.
+    let aside = 0;
+    if (speed > 0.35) {
+      aside = Math.atan2(-m.horizontal.dot(right), m.horizontal.dot(forward)) - yaw;
+      aside = Math.atan2(Math.sin(aside), Math.cos(aside));
+    }
+    const strides = grounded && !under && !m.floating && !m.skimming && !m.skating && !m.onKite;
+    gait.step(t, dt, strides && !roll ? speed : 0, aside, strides, m.skid > 0, reduced);
+    const paces = gait.body.go;
+    // On the run a cut turns the ribs, and the legs keep their line.
+    turning = slashing && m.slashKind !== 2 ? twist * 0.75 * paces : 0;
+    const whirl = twist - turning;
+    turn.rotation.y += whirl;
+    survey(m, dt);
     float = approach(float, airborne ? 1 : 0, airborne ? 24 : 54, dt);
     skim = approach(skim, m.skimming || m.skating ? 1 : 0, 22, dt);
     wings = approach(wings, flying ? 1 : 0, 21, dt);
@@ -704,14 +1000,8 @@ export function createDrip(actor: T.Group) {
       dt,
     );
     handLag = approach(handLag, land, 28, dt);
-    const wave = Math.sin(stride),
-      phase = Math.cos(stride * 2);
-    const breath = Math.sin(t * 3.1) * 0.02 * idle;
-    if (grounded && speed < prevSpeed && !roll && !m.skid)
-      stop = Math.min(0.37, stop + (prevSpeed - speed) * 0.044);
-    stop *= Math.exp(-dt * 11.8);
-    prevSpeed = speed;
-    const hurry = m.skid > 0 ? -0.36 : run * 0.22 + stop;
+    const breath = Math.sin(t * 1.9) * 0.02 * idle;
+    const hurry = m.skid > 0 ? -0.3 : strides ? gait.body.lean : run * 0.22;
     const desiredBank =
       clamp(-lastLook * (0.38 + 0.179 * carve), -0.33, 0.33) * run +
       0.12 * greet +
@@ -735,8 +1025,7 @@ export function createDrip(actor: T.Group) {
       tilt += tiltSpeed * slice;
     }
     const tipGoal = clamp(
-      tilt * 0.75 +
-        0.104 * phase * walkCycle -
+      tilt * 0.75 -
         0.51 * land +
         0.24 * takeoff +
         0.16 * shake +
@@ -765,7 +1054,6 @@ export function createDrip(actor: T.Group) {
 
     const stretch = airborne ? Math.min(0.293, Math.abs(vy) * 0.028) - 0.043 : 0;
     axial = approach(axial, stretch, 44, dt);
-    const bounce = walkCycle * phase * (0.047 + run * 0.055);
     const morph = change < 0.34 ? Math.sin(change * 22) * Math.exp(-change * 7) * 0.38 : 0;
     const spring =
       axial * (1 - windup) +
@@ -779,20 +1067,19 @@ export function createDrip(actor: T.Group) {
       1 +
       (form === "rock" ? 0.64 : 1) *
         reduced *
-        (breath - morph + bounce + spring - land * 0.816 - m.crouch * 0.25 + 0.045 * Math.sin(t * 22) * dizzy) -
+        (breath - morph + spring - land * 0.816 - m.crouch * 0.25 + 0.045 * Math.sin(t * 22) * dizzy) -
       doze * 0.28 -
       mound * 0.19;
     const bodyHeight = mix(clamp(hy, 0.27, 1.49), 0.9, tuck);
     const h = mix(bodyHeight, 0.81 - 0.058 * diveWeight, lunge * reduced);
     const w = mix(mix(1 / Math.sqrt(bodyHeight), 1.035, tuck), 0.87, lunge * reduced);
     const depth = mix(w, 1.52, lunge * reduced);
-    // A person keeps their volume. Most of each squash goes into bent knees,
+    // A person keeps the same volume. Most of each squash goes into bent knees,
     // and only a little of it reaches the shape of the body.
     const tall = 1 + (h - 1) * 0.24,
       wide = 1 + (w - 1) * 0.2,
       planted = (1 - float) * (1 - tuck) * (1 - lunge),
-      sink = (clamp(1 - h, 0, 0.73) * 0.52 + doze * 0.32) * planted,
-      bob = walkCycle * (0.018 + (0.02 + 0.028 * run) * phase);
+      sink = (clamp(1 - h, 0, 0.73) * 0.52 + doze * 0.32) * planted;
     pivot.scale.set(wide, tall, wide);
     const targetHover =
       wet
@@ -809,14 +1096,14 @@ export function createDrip(actor: T.Group) {
       0.82 * tall -
       sink +
       0.053 * tuck +
-      bob +
+      gait.body.bob * planted * (1 - mound) +
       hover * reduced -
       windup * 0.159 * reduced -
       mound * 1.08 +
       0.041 * Math.sin(t * 28) * mound;
     pivot.position.x = -0.22 * balance + 0.074 * edge * reduced;
     pivot.rotation.order = "ZXY";
-    pivot.rotation.z = (bank + walkCycle * 0.096 * wave) * reduced;
+    pivot.rotation.z = bank * reduced;
     const pitch =
       mix(mix(tilt * (1 - tuck) * (1 - Math.max(0, land)), 0.52, surgeWeight), 1.16, diveWeight) *
       reduced *
@@ -836,11 +1123,11 @@ export function createDrip(actor: T.Group) {
     // Each shoulder lifts clear as its arm comes over.
     pivot.rotation.y = crawl * roll3;
     pivot.rotation.z *= 1 - 0.7 * crawl;
-    // The face looks where they are going and turns out to breathe.
+    // The face looks where she is going and turns out to breathe.
     const breathe = Math.max(0, Math.sin(stroke * 0.5 + 0.4)) ** 6 * reduced;
     headGroup.rotation.x += crawl * (0.92 - 0.3 * breathe);
     headGroup.rotation.y = crawl * (0.75 * breathe - roll3 * 0.8);
-    // Under water every form swims alike. At rest they hang upright. Moving,
+    // Under water every form swims alike. At rest she hangs upright. Moving,
     // the body lies along its path: down in a dive, level, or up to the light.
     deep = approach(deep, under ? 1 : 0, under ? 8 : 13, dt);
     if (under) {
@@ -876,48 +1163,88 @@ export function createDrip(actor: T.Group) {
       pivot.rotation.z = -m.bank * 0.31;
       pivot.rotation.x = -reduced * (0.053 + 0.059 * run);
     }
+    // How much of the pose stands on its feet.
+    const firm = m.onKite || riding ? 0 : planted * (1 - skim) * (1 - mound) * (1 - Math.max(afloat, deep)),
+      free = firm * paces;
+    // She keeps her eyes level and ahead while the body leans and turns.
+    headGroup.rotation.x += pitch * 0.85 * free;
+    headGroup.rotation.z -= bank * 0.8 * free;
     // The head turns on the neck below it, not about its own middle.
     headGroup.position.set(0, crownOfHead, 0.17 * Math.sin(headGroup.rotation.x));
+    if (glance.weight > 0) {
+      // Ribs take a tenth of a look and the neck a fifth. The head has the rest.
+      bend.setFromEuler(bendTo.set(glance.pitch * glance.weight, glance.yaw * glance.weight, 0));
+      headGroup.quaternion.premultiply(bend);
+      arc.set(0, crownOfHead - nape, 0);
+      bend.setFromEuler(bendTo.set(0.3 * glance.pitch * glance.weight, 0.3 * glance.yaw * glance.weight, 0));
+      headGroup.position.add(arc.applyQuaternion(bend));
+      headGroup.position.y -= crownOfHead - nape;
+    }
+    carry(firm);
+    arc.set(0, nape, 0).applyMatrix4(chest);
+    arc.y -= nape;
+    headGroup.position.add(arc);
     face.animate(t, m, run, dizzy, greet, doze);
     const joy = clamp(m.delight * 2.7, 0, 1);
     const skid = clamp(m.skid * 12, 0, 1);
     const toes = float * (1 - strike) * (1 - windup);
-    const press = Math.max(0, land);
+    const press = Math.max(0, land),
+      afoot = hover * reduced;
+    // The ground under her is where the feet are planned. Everything that
+    // tips the body is undone for them, so a planted foot stays where it is.
+    pivot.updateMatrix();
+    for (let i = 0; i < limbs.length; i++) {
+      const s = limbs[i].s,
+        up = s > 0 ? balance * 0.49 : 0;
+      arc.set(s * hip.x, hip.y, 0).applyMatrix4(hips);
+      arc.y -= 0.82;
+      arc.applyMatrix4(pivot.matrix);
+      sockets[i * 3] = arc.x;
+      sockets[i * 3 + 1] = arc.y - afoot;
+      sockets[i * 3 + 2] = -arc.z;
+      stand[i * 4] = s * (0.088 + 0.08 * press + 0.03 * doze);
+      stand[i * 4 + 1] = ankle + up;
+      stand[i * 4 + 2] = 0.36 * doze + 0.2 * balance + (s > 0 ? 0.02 : -0.02);
+      stand[i * 4 + 3] = -0.3 * doze;
+    }
+    gait.place(sockets, stand, dt);
+    if (skid > 0)
+      for (let i = 0; i < 2; i++) {
+        const f = gait.feet[i];
+        f.ahead = mix(f.ahead, i ? 0.4 : -0.1, skid);
+        f.y = mix(f.y, ankle, skid);
+        f.pitch = mix(f.pitch, i ? -0.25 : 0.2, skid);
+      }
+    const drop = gait.sink(sockets) * firm;
+    settled = approach(settled, drop, drop > settled ? 120 : 34, dt);
+    pivot.position.y -= settled;
+    pivot.updateMatrix();
+    stance.copy(pivot.matrix).invert();
+    armSwing = free * (1 - swing);
+    // The legs reach for the ground over a few frames of a landing.
+    landed = firm > landed ? approach(landed, firm, 32, dt) : firm;
     for (let i = 0; i < limbs.length; i++) {
       const { s, shoe, hand, blade: bladeSkate } = limbs[i];
       bladeSkate.visible = form === "ice" && m.skating && walking;
       const skate = Math.max(0, -s * pushOff);
-      const step = wave * s * walkCycle;
-      const lift = s > 0 ? balance * 0.49 : 0;
-      const brace = skid * (s > 0 ? 0.34 : -0.13);
       const hello = s > 0 ? greet : 0;
       const kick = toes * (0.092 + 0.086 * s + 0.034 * Math.sin(t * 13) * s);
-      const swingUp = Math.max(0, s * Math.cos(stride)) * walkCycle * (1 - skid);
       const footHeight =
         ankle +
-        (sink - bob) / tall +
-        swingUp * (0.1 + 0.2 * run) +
+        sink / tall +
         kick +
-        lift +
         0.14 * skate +
         (bladeSkate.visible ? 0.048 : 0) +
         0.075 * grip;
-      // Cancel the body's lean, so the feet stay under the hips on the ground.
       const footDepth =
-        -step * (0.22 + 0.19 * run) * (1 - skid) -
-        0.7 * Math.sin(pitch) * planted +
-        swingUp * 0.12 * run -
-        toes * 0.12 -
-        0.36 * doze -
-        0.2 * balance -
-        brace +
+        -toes * 0.12 +
         skim * s * (0.25 * (1 - carve) + 0.32 * edge) +
         0.36 * grip +
         0.2 * flare;
       shoe.position.set(
         s *
           mix(
-            mix(0.088 + 0.08 * press + 0.03 * doze + 0.07 * skid + 0.16 * skate, 0.13, tuck),
+            mix(0.088 + 0.08 * press + 0.16 * skate, 0.13, tuck),
             0.065,
             diveWeight,
           ),
@@ -926,11 +1253,7 @@ export function createDrip(actor: T.Group) {
       );
       shoe.rotation.set(
         mix(
-          (step > 0 ? 0.42 : 0.95) * step * (1 - skid) * (0.6 + 0.4 * run) +
-            pitch * planted -
-            toes * 0.52 +
-            doze * 0.3 +
-            0.3 * skid,
+          -toes * 0.52,
           -0.35,
           tuck,
         ) -
@@ -938,16 +1261,25 @@ export function createDrip(actor: T.Group) {
         -s * (0.12 + 0.2 * press + 0.3 * skate),
         0,
       );
+      if (landed > 0.001) {
+        const f = gait.feet[i],
+          { slope, camber } = gait.body;
+        arc.set(f.x, f.y + afoot + f.flat * (f.ahead * slope + f.x * camber), -f.ahead).applyMatrix4(stance);
+        arc.y += 0.82;
+        shoe.position.lerp(arc, landed);
+        bend.setFromEuler(
+          bendTo.set(Math.atan(slope) * f.flat - f.pitch, -s * (0.1 + 0.2 * press) * (1 - 0.6 * paces), camber * f.flat),
+        );
+        shoe.quaternion.slerp(bend.premultiply(hold.copy(pivot.quaternion).invert()), landed);
+      }
       const spread =
-        mix(0.3 + 0.03 * run + 0.16 * flutter + 0.24 * reach, 0.58, Math.max(wings * float, skim * 0.7)) +
+        mix(0.32 + 0.03 * run + 0.16 * flutter + 0.24 * reach, 0.58, Math.max(wings * float, skim * 0.7)) +
         (0.1 * press - 0.05 * handLag) * reduced;
       const handX = spread + 0.12 * hello + 0.1 * hello * Math.sin(t * 15) - 0.06 * doze;
       // Elbows fold as the pace rises, and the fists swing past the belt.
       const handY =
-        0.835 +
-        0.15 * run * walkCycle +
-        0.1 * Math.abs(step) * (0.4 + 0.6 * run) +
-        0.008 * Math.sin(3.1 * t) +
+        0.855 +
+        0.006 * Math.sin(1.9 * t) +
         reach * 0.85 +
         0.42 * wings * float +
         0.24 * skim +
@@ -957,9 +1289,7 @@ export function createDrip(actor: T.Group) {
         0.02 * doze +
         (0.16 * handLag - 0.1 * windup) * reduced;
       const handZ =
-        -0.05 -
-        0.1 * run * walkCycle +
-        step * (0.2 + 0.14 * run) -
+        -0.08 -
         0.14 * hello -
         0.2 * doze -
         0.12 * press +
@@ -969,6 +1299,9 @@ export function createDrip(actor: T.Group) {
         mix(mix(handY, 0.78, tuck), 1.7, diveWeight),
         mix(mix(handZ, -0.32, tuck), -0.27, diveWeight),
       );
+      hand.position.applyMatrix4(chest);
+      if (free > 0.001) hand.position.lerp(wristOf(i, arc), free);
+      limbs[i].trail = gait.arms[i].hand * free;
       const lead = s > 0;
       hand.position.x += s * (0.1 * flare - (lead ? 0.1 : -0.12) * grip);
       hand.position.y +=
@@ -976,9 +1309,9 @@ export function createDrip(actor: T.Group) {
         (lead ? 0.95 * gripUp - 0.48 * reach * grip : -0.08 * grip) +
         (lead ? 0.5 : -0.1) * flare;
       hand.position.z += -0.26 * s * edge + (lead ? -0.6 * gripForward : 0.26 * grip) + 0.1 * flare;
-      limbs[i].wave = s * (0.4 * hello * Math.sin(t * 15) + 0.2 * reach - 0.3 * handLag);
+      limbs[i].wave = s * (0.4 * hello * Math.sin(t * 15) + 0.2 * reach - 0.3 * handLag) * (1 - free);
       if (afloat > 0.002) {
-        // Sculling hands and an easy kick hold them up.
+        // Sculling hands and an easy kick hold her up.
         const w = t * 2.7;
         paddle.set(s * (0.4 + 0.08 * Math.cos(w)), 1.12 + 0.04 * Math.sin(w * 2), -0.2 - 0.12 * Math.sin(w));
         hand.position.lerp(paddle, tread);
@@ -1019,7 +1352,7 @@ export function createDrip(actor: T.Group) {
         hand.position.lerp(paddle, swum * jet);
         paddle.set(s * 0.055, ankle + 0.03, 0.05 + 0.2 * Math.sin(whip - 1.2) * reduced);
         shoe.position.lerp(paddle, swum * jet);
-        // Toes point away behind them, and turn out for the kick.
+        // Toes point away behind her, and turn out for the kick.
         shoe.rotation.x = mix(shoe.rotation.x, -0.95 + 1.1 * flex * cruise, deep);
         shoe.rotation.y = mix(shoe.rotation.y, -s * 0.9 * flex * cruise, deep);
         limbs[i].wave *= 1 - deep;
@@ -1039,7 +1372,7 @@ export function createDrip(actor: T.Group) {
     hilt.visible = !held.visible;
     if (held.visible) {
       const hand = limbs[1].hand,
-        a = cut + twist,
+        a = cut + whirl,
         rise = m.slashKind === 2 ? 0 : -0.3 * Math.sin(cut) * (m.slashKind === 1 ? -1 : 1);
       grasp.set(0.05 + Math.sin(a * 0.72) * 0.48, 1.12 + rise * 0.4, -Math.cos(a * 0.72) * 0.5);
       hand.position.lerp(grasp, swing);
@@ -1074,6 +1407,7 @@ export function createDrip(actor: T.Group) {
 
   function perform(pedals: FlightPose | null, beat: BeatPose | null, reduced: boolean, riding: boolean) {
     kit.dig(beat, reduced);
+    if (beat || riding || pedals) armSwing = 0;
     const late = gliding;
     gliding = riding || !!pedals;
     if (riding) {
@@ -1099,9 +1433,9 @@ export function createDrip(actor: T.Group) {
     settle();
     if (!reduced) pivot.rotation.z += Math.cos(pedals.crank) * 0.035 * pedals.rpm;
   }
-  // The opening finds Caelumbra on their back in the grass. `lie` runs from 1,
-  // flat with the feet toward the lens, to 0, the exact pose they had before.
-  // The shoes stay planted, so they sit up, gather and stand over their feet.
+  // The opening finds her on her back in the grass. `lie` runs from 1,
+  // flat with the feet toward the lens, to 0, the exact pose she had before.
+  // The shoes stay planted, so she sits up, gathers and stands over her feet.
   function recline(lie: number, awake: boolean, now = clock) {
     if (!resting) {
       resting = true;
@@ -1114,6 +1448,7 @@ export function createDrip(actor: T.Group) {
         stillToes[i] = limbs[i].shoe.rotation.x;
       }
     }
+    armSwing = 0;
     const up = 1 - lie,
       sit = T.MathUtils.smootherstep(up, 0, 0.5),
       rise = T.MathUtils.smootherstep(up, 0.42, 1),
@@ -1150,6 +1485,13 @@ export function createDrip(actor: T.Group) {
     flow(now, clamp(now - clock, 0, 0.05), 0, 1);
     clock = now;
   }
+  // An extra look on top of any pose, in radians. Yaw is positive to her left
+  // and pitch is positive upward. It holds until it is changed.
+  function gaze(yaw: number, pitch: number, weight: number) {
+    glance.yaw = clamp(yaw, -1.31, 1.31);
+    glance.pitch = clamp(pitch, -0.7, 0.7);
+    glance.weight = clamp(weight, 0, 1);
+  }
   function kindle(amount: number) {
     face.kindled.value = amount;
   }
@@ -1165,6 +1507,7 @@ export function createDrip(actor: T.Group) {
     perform,
     recline,
     kindle,
+    gaze,
     eye,
     grip: limbs[1].hand,
     pose,

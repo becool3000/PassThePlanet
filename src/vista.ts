@@ -26,7 +26,6 @@ export function vista(stage: {
   aloft: T.Object3D[];
 }) {
   const { camera, actor, drip, sun } = stage,
-    head: { animate: unknown; gaze?(yaw: number, pitch: number, weight: number): void } = drip,
     m = new Motion(),
     up = knoll.clone(),
     // Out over the drop.
@@ -86,6 +85,7 @@ export function vista(stage: {
     weigh();
     measure();
     camera.fov = fov;
+    drip.gaze(0, 0, 0);
     camera.near = near;
     camera.far = 650;
     camera.updateProjectionMatrix();
@@ -141,7 +141,7 @@ export function vista(stage: {
       ease = reduced ? 1 : 1 - Math.exp(-dt * 2.6);
     yaw += (wander - yaw) * ease;
     pitch += (lifted + 0.02 * Math.sin(time * 0.7) - pitch) * ease;
-    head.gaze?.(yaw + (reduced ? 0 : 0.05 * Math.sin(time * 0.43)), pitch, 1);
+    drip.gaze(yaw + (reduced ? 0 : 0.05 * Math.sin(time * 0.43)), pitch, 1);
     right.crossVectors(forward, up);
     drip.animate(time, dt, m, right, forward, true, 1);
     stage.light(0.8, time, up);
