@@ -72,6 +72,7 @@ let playing: Piece | "" = "",
   turn = 0,
   soloEnds = 0,
   soloShare = 0,
+  spokenEnds = 0,
   share = 1;
 type Player = { name: Piece; source: AudioBufferSourceNode; gain: GainNode; from: number; at: number };
 let current: Player | null = null;
@@ -230,7 +231,7 @@ function choose(leaning: boolean) {
     since = now;
   }
   if (want !== playing && now - since >= (playing ? wait : 0)) void change(want);
-  const level = now < soloEnds ? soloShare : leaning && !within ? 0.7 : 1;
+  const level = Math.min(now < soloEnds ? soloShare : 1, now < spokenEnds ? 0.4 : 1, leaning && !within ? 0.7 : 1);
   if (level !== share) {
     // Out of the way at once for a solo, and back without hurry.
     room.gain.setTargetAtTime(level, now, level < share ? 0.35 : 0.9);
@@ -270,6 +271,10 @@ export const score = {
   // A bridge of light unrolls.
   bridge() {
     void solo("bridge", 0.35, 4.4);
+  },
+  // Somebody is speaking for this long, and the music leans back to listen.
+  listen(seconds: number) {
+    if (ctx) spokenEnds = ctx.currentTime + seconds;
   },
   // The cave and the cloud city are places of their own.
   inside(place: "cave" | "city" | "") {

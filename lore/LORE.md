@@ -80,6 +80,8 @@ She does not know everything. She believed for years that a Guardian had pushed 
 
 ## Turn 4 · The two dragons
 
+It is Queen Nymara who tells this tale, as her people told it to her before their city sank. The voice heard over the dark at the very beginning is hers. She does not say so. She only says that one last breath was left over, and that it opened its eyes. She knows what became of it, for she was standing on the shore.
+
 The oldest tellers say Light and Darkness were two dragons, one breathing ice and one flame, who hated and loved each other because there was nobody else. Their breath made the sun, their embrace made the world, and the one breath left over became Caelumbra.
 
 ## Turn 4 · The Hollow speaks

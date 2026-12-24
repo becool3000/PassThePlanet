@@ -398,6 +398,51 @@ export function play(name: string, loud = 1) {
   s.start();
 }
 
+// Spoken lines, one after another. A new one takes over from the last.
+const sayings = new Map<string, Promise<AudioBuffer | null>>();
+let speaker: GainNode | null = null,
+  spoken = 0;
+export function hush() {
+  spoken++;
+  if (!ctx || !speaker) return;
+  speaker.gain.setTargetAtTime(0, ctx.currentTime, 0.08);
+  speaker = null;
+  score.listen(0);
+}
+export async function speak(files: string[], seconds: number) {
+  if (!ctx || !master || ctx.state !== "running") return;
+  hush();
+  const turn = spoken,
+    ac = ctx,
+    asked = ac.currentTime;
+  for (const file of files)
+    if (!sayings.has(file))
+      sayings.set(
+        file,
+        fetch(file)
+          .then((r) => r.arrayBuffer())
+          .then((bytes) => ac.decodeAudioData(bytes))
+          .catch(() => (sayings.delete(file), null)),
+      );
+  const takes = await Promise.all(files.map((file) => sayings.get(file)!));
+  // Too late to match the words on the page, or somebody else has begun.
+  if (turn !== spoken || ac.currentTime - asked > 2.5) return;
+  const mouth = ac.createGain();
+  mouth.gain.value = 1.6;
+  mouth.connect(master);
+  speaker = mouth;
+  score.listen(seconds);
+  let at = ac.currentTime + 0.05;
+  for (const take of takes) {
+    if (!take) continue;
+    const s = ac.createBufferSource();
+    s.buffer = take;
+    s.connect(mouth);
+    s.start(at);
+    at += take.duration + 0.35;
+  }
+}
+
 // Music for the end of the story: 0 under the ground, 1 when the planet blooms
 // and -1 for none. Each is fetched the first time it is needed.
 const themes: [string, number][] = [

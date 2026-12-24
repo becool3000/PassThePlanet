@@ -25,6 +25,7 @@ import { createRift } from "./rift";
 import { createSurge } from "./surge";
 import { createThorns } from "./thorns";
 import { welcome } from "./forms";
+import { voiced } from "./spoken";
 import { R, height } from "./world";
 
 const waking: Line[] = [
@@ -66,7 +67,7 @@ function voice() {
     const line = queue.shift()!;
     who.textContent = line[0];
     words.textContent = line[1];
-    left = 2.1 + line[1].length * 0.052;
+    left = Math.max(2.1 + line[1].length * 0.052, voiced(line[1]) + 0.2);
     box.classList.add("on");
     const deep = line[0] === hollow;
     box.classList.toggle("hollow", deep);

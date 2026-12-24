@@ -34,6 +34,7 @@ import { species, wildlife, sightings, roostId } from "./wildlife";
 import { titlesByClimate, type Climate } from "./climate";
 import { musicVolume, play, playGem } from "./audio";
 import { shimmerDelay } from "./chime";
+import { silence, voiced } from "./spoken";
 import { beaconValue, flightPrice, type Progress } from "./progress";
 import type { Form } from "./drip";
 import type { Device } from "./controls";
@@ -661,6 +662,7 @@ export function createJournal(progress: Progress, up: T.Vector3, actions: Action
     backup.clear();
     active = false;
     el.hidden = true;
+    if (teacher) silence();
     teacher = null;
     document.body.classList.remove("reading-book");
     actions.resume();
@@ -999,6 +1001,7 @@ export function createJournal(progress: Progress, up: T.Vector3, actions: Action
       teacher = f;
       progress.hearts = progress.maxHearts;
       open(-1, r);
+      voiced(...Array.from(area.querySelectorAll(".speaker p"), (p) => p.textContent!));
     },
     discover(name: string, text: string, reward: string, r: Region, tier = -1, tile = -1) {
       picture = tile;

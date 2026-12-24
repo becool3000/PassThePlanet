@@ -15,7 +15,7 @@
 ## Turn 3
 
 - **Caelumbra** (formerly *Drip*) is the young wanderer born from Jamference, carrying both Light and Darkness and wielding the elemental forms of water, air, rock, forest, fire, ice and star.
-- **Queen Nymara** keeps the Aletian court. The five Royal Pearls carry a memory of her homeland. She named Caelumbra and is the first to teach her. In Turn 4 she directs the mending of the planet and raises every bridge of light.
+- **Queen Nymara** keeps the Aletian court. The five Royal Pearls carry a memory of her homeland. She named Caelumbra and is the first to teach her. In Turn 4 she directs the mending of the planet and raises every bridge of light. Hers is the voice that tells the opening tale.
 - **Zephyr Quill** is a Wingdian cloud shepherd and Caelumbra’s Air mentor.
 - **Mica** listens to stone in Lamp Square and teaches Caelumbra the Rock form.
 - **Black gloops** are small, springy creatures that leap at travellers. Their origin was unknown until the Hollow woke. The largest guard its rifts.
