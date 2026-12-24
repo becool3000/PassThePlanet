@@ -57,6 +57,8 @@ import { createBlade } from "./blade";
 import { createStory } from "./story";
 import { createCore } from "./core";
 import { emptied } from "./blight";
+import { createCrossings } from "./crossings";
+import { landAt, order } from "./faults";
 import type { FlowerBed } from "./meadowGrass";
 import { villages } from "./villages";
 import { reef } from "./reef";
@@ -121,10 +123,14 @@ const returnSites: Record<Element, T.Vector3> = {
   star: districtPoint("star", 0, 30),
 };
 const shelters = [start, safeSea, ...beacons, ...Object.values(returnSites)];
+const shelterLand = shelters.map((s) => landAt(s.clone().normalize()));
 function closestShelter(pos: T.Vector3) {
   let best = start,
     d = Infinity;
-  for (const shelter of shelters) {
+  // Never across a tear.
+  const land = landAt(pos.clone().normalize());
+  for (const [i, shelter] of shelters.entries()) {
+    if (shelterLand[i] !== land) continue;
     const dist = shelter.distanceToSquared(pos);
     if (dist < d) {
       best = shelter;
@@ -150,8 +156,8 @@ export function createAdventure(
   told: boolean,
   bed: FlowerBed,
 ) {
-  // ?rift=5 opens beside the fifth rift with the earlier ones closed and every
-  // form learned. Nothing is saved, so it never touches a real adventure.
+  // ?rift=5 opens beside the fifth rift on the road, with the earlier ones closed
+  // and every form learned. Nothing is saved, so it never touches a real adventure.
   const rehearsal = Math.min(rifts.length, Math.floor(Number(new URLSearchParams(location.search).get("rift")) || 0));
   // ?core stands beside the way down. ?core=1 to ?core=4 open at the echo, the
   // giant, the shards or the last moment, and ?core=5 on the planet in flower.
@@ -159,6 +165,7 @@ export function createAdventure(
     below = query === null ? -1 : Math.min(5, Math.max(0, Math.floor(Number(query) || 0)));
   // ?waking plays the opening of the story on a planet that nobody has touched.
   const anew = new URLSearchParams(location.search).has("waking");
+  const mended = order.slice(0, Math.max(0, rehearsal - 1)).reduce((bits, land) => bits | (1 << land), 0);
   const progress = anew
     ? new Progress(undefined)
     : below >= 0
@@ -172,11 +179,12 @@ export function createAdventure(
       : rehearsal > 0
       ? new Progress(undefined, false, {
           chapter: 1,
-          rifts: (1 << (rehearsal - 1)) - 1,
+          rifts: mended,
           purchases: schools.map((f) => lessons[f][0].id),
         })
       : loadProgress();
   const ride = new SkyRide(p, m);
+  progress.given = mended;
   m.skills = progress.owned;
   const games = villageGames(sky, mole, progress);
   // Players returning from earlier turns may already have a record.
@@ -242,9 +250,11 @@ export function createAdventure(
     neighbor = -1;
   let playing = false,
     byDig = false,
+    windAt = 0,
     asleep = false;
   const playerPos = new T.Vector3();
   const blade = createBlade(scene);
+  const crossing = createCrossings(scene, progress);
   const story = createStory(
     scene,
     progress,
@@ -252,17 +262,23 @@ export function createAdventure(
     hud,
     effects,
     foes,
-    (pos, title) => waypoint(pos, title),
+    (pos, title, region) => waypoint(pos, title, region),
+    (s) => guidePuzzle(s),
     (pos) => {
       if (target === pos) waypoint(null, "");
     },
     told,
     {
       begin: (home, done) => cataclysm.start(home, m.reduced, done),
+      mend: (land, landed, done) => cataclysm.mend(land, m.reduced, landed, done),
+      get active() {
+        return cataclysm.active;
+      },
       get height() {
         return cataclysm.height;
       },
     },
+    crossing,
   );
   const core = createCore(
     scene,
@@ -310,6 +326,7 @@ export function createAdventure(
     if (p.forward.lengthSq() < 1e-5) p.forward.set(1, 0, 0).projectOnPlane(p.up);
     p.forward.normalize();
     m.reset(p, area);
+    crossing.moved();
     field.reset();
     wild.reset();
     if (water) {
@@ -345,6 +362,11 @@ export function createAdventure(
   function waypoint(dest: T.Vector3 | null, title: string, region: Region = "meadow") {
     tracked = following = null;
     // Nothing can be found in a drained land. Point to the rift that took it.
+    if (dest && !progress.open(landAt(temp.copy(dest).normalize()))) {
+      hud.toast(title + " is adrift", "The bridge of light comes first.", 4.5, 4);
+      story.lead();
+      return;
+    }
     if (dest && emptied(dest) && !rifts.some((r) => r.pos === dest)) {
       const rift = story.keeper(dest),
         person = Object.values(mentors).includes(dest);
@@ -361,6 +383,12 @@ export function createAdventure(
     target = dest;
     targetArea = dest === mentors.air ? "sky" : dest === mentors.rock ? "cave" : areaOf(region);
     wayName = title;
+  }
+  // A place that Solen can't be carried to yet.
+  function afar(pos: T.Vector3) {
+    if (!emptied(pos)) return false;
+    hud.toast("That land is still dark", "Close its rift, and the way will know you again.", 4, 4);
+    return true;
   }
   function nextStep(s: Secret) {
     if (s.needs === "challenge") return field.next(s, night);
@@ -451,6 +479,7 @@ export function createAdventure(
       else hud.toast(titlesByClimate[key], "Give this spot a little time to recover.", 2.5, 2);
     },
     puzzle: guidePuzzle,
+    lead: () => story.lead(),
     settings,
     games,
     stones,
@@ -460,6 +489,10 @@ export function createAdventure(
       if (!progress.found.has(id)) return;
       const stop = pickups.find((g) => g.id === id);
       if (!stop) return;
+      if (!progress.open(1)) {
+        hud.toast("The wind is lost", "No one can ride it until the way to the Kite Highlands is open.", 4.5, 4);
+        return;
+      }
       waypoint(null, "");
       travel(stop.pos, "meadow");
       ride.board(key, index);
@@ -472,7 +505,7 @@ export function createAdventure(
       play("whoosh");
     },
     returnTrip(f) {
-      if (!progress.learned(f) || progress.lifetime < beaconValue) return;
+      if (!progress.learned(f) || progress.lifetime < beaconValue || afar(returnSites[f])) return;
       waypoint(null, "");
       travel(returnSites[f], "meadow");
       const look = f === "air" || f === "rock" ? arrivals[f] : mentors[f];
@@ -480,7 +513,7 @@ export function createAdventure(
       play("change");
     },
     sail(i) {
-      if (!progress.beaconOpen(i)) return;
+      if (!progress.beaconOpen(i) || afar(beacons[i])) return;
       travel(beacons[i], "meadow");
       const face = new T.Quaternion().setFromUnitVectors(new T.Vector3(0, 1, 0), p.up);
       p.forward.set(0, 0, -1).applyQuaternion(face);
@@ -1092,6 +1125,11 @@ export function createAdventure(
     if (journal.active || (interact && use())) return true;
     const stroke = blade.step(dt, m, p, controls.taps.has("KeyF"), centre, aim);
     if (stroke) foes.strike(stroke, region);
+    if (crossing.halted() && time > windAt) {
+      windAt = time + 7;
+      play("whoosh");
+      hud.toast("The wind turns you back", "Only a bridge of light will hold.", 3.2, 3);
+    }
     let chilled = story.step(dt, region, centre, stroke, controls.device, p);
     // The core can carry Solen to another place, so it goes last.
     if (core.step(dt, region, centre, stroke, p)) chilled = true;
@@ -1120,6 +1158,7 @@ export function createAdventure(
     foes.frame(time, r, playerPos);
     blade.frame(m, p.up, origin, r !== "hidden");
     story.frame(dt, r === "meadow", playerPos);
+    crossing.frame(dt, time, r === "meadow");
     core.frame(dt, r, p.up, playerPos);
     jewels.frame(time, r, playerPos, eye, dt, night);
     locals.frame(dt, time, r, playerPos);
@@ -1196,6 +1235,7 @@ export function createAdventure(
     foes.warmup(on);
     blade.warmup(on);
     story.warmup(on);
+    crossing.warmup(on);
     core.warmup(on);
     cataclysm.warmup(on);
     jewels.warmup(on);
@@ -1205,7 +1245,7 @@ export function createAdventure(
     city.warmup(on);
     garden.warmup(on);
   }
-  if (rehearsal > 0) beside(rifts[rehearsal - 1].pos, 19);
+  if (rehearsal > 0) beside(rifts[order[rehearsal - 1]].pos, 19);
   if (below === 5) travel(start, "meadow");
   else if (below > 0) core.rehearse(below);
   else if (below === 0) beside(core.gate, -11);
@@ -1218,6 +1258,13 @@ export function createAdventure(
       return field.floor(rocks.floor(p, level));
     },
     obstacles: outdoors.obstacles,
+    crossing,
+    // Set back on the edge after a fall between the lands.
+    caught() {
+      travel(crossing.back(temp).clone(), "meadow");
+      play("change");
+      hud.toast("The light carries you back", "It will not let go of you now.", 3, 3);
+    },
     progress,
     settings,
     wheel,

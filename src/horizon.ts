@@ -2,6 +2,7 @@
 // sqrt(distanceToCentre² - radius²). Two points farther apart than the
 // sum of their horizon distances are separated by the planet itself.
 import * as T from "three";
+import { faults, outlook } from "./faults";
 
 export function horizon(altRadius: number, solid: number) {
   return Math.sqrt(Math.max(0, altRadius * altRadius - solid * solid));
@@ -30,6 +31,7 @@ export function silhouettes(layers: T.InstancedMesh[], solid: number, extent: nu
     matrix = new T.Matrix4(),
     sphere = new T.Sphere();
   let deep = false,
+    slack = 0,
     xScale = 0,
     yScale = 0;
   // @frame-begin
@@ -42,6 +44,7 @@ export function silhouettes(layers: T.InstancedMesh[], solid: number, extent: nu
     // movement between refreshes. Recheck on a resize or a zoom out.
     if (
       deep === underwater &&
+      Math.abs(slack - faults.slack) < 1 &&
       last.distanceToSquared(eye) < 16 &&
       Math.abs(lastAngle.dot(camera.quaternion)) > 0.9991 &&
       sx >= xScale * 0.977 &&
@@ -49,12 +52,13 @@ export function silhouettes(layers: T.InstancedMesh[], solid: number, extent: nu
     )
       return;
     deep = underwater;
+    slack = faults.slack;
     last.copy(eye);
     lastAngle.copy(camera.quaternion);
     xScale = sx;
     yScale = sy;
     view.setFromProjectionMatrix(matrix.multiplyMatrices(projection, camera.matrixWorldInverse));
-    const reach = horizon(eye.length() + 4, solid);
+    const reach = horizon(eye.length() + 4, solid) + outlook();
     let n = 0;
     for (let i = 0; i < count; i++) {
       const j = 16 * i + 12;

@@ -3,6 +3,7 @@
 // moves in plain sight, rises between them and pushes them apart.
 // Carved faces and their light share two instanced draws. Tuning in guardianconfig.ts.
 import * as T from "three";
+import { faults, lipAt } from "./faults";
 import { fields, height, R } from "./world";
 import { GUARDIAN as G } from "./guardianconfig";
 import { Paint } from "./models";
@@ -241,7 +242,7 @@ export function createGuardians(
   const clearings = opts.clearings ?? [];
   const maxDot = Math.cos((G.blockRadius + 1.3) / R);
   function allowed(dir: T.Vector3) {
-    if (height(dir) < G.minLand) return false;
+    if (height(dir) < G.minLand || (faults.slack > 0 && lipAt(dir) < 4)) return false;
     for (const bz of blocked) if (arc(dir, bz.dir) < bz.radius + 2) return false;
     for (const site of clearings) if (dir.dot(site) > maxDot) return false;
     return true;

@@ -95,6 +95,8 @@ export function createEffects(scene: T.Scene) {
       polygonOffsetFactor: -2,
     }),
   );
+  // These belong to whoever stands on them, on a bridge as well as on a land.
+  for (const m of [shade, impactRing, aftershock]) m.material.userData.still = true;
   scene.add(shade, sparks, pulse, impactRing, aftershock, bubbles, shock);
   let ringT = 0,
     radius = 0,

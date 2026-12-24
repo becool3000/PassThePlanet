@@ -99,6 +99,7 @@ function layer() {
     side: T.DoubleSide,
   });
   mat.forceSinglePass = true;
+  mat.userData.seat = "anchor.xyz";
   const mesh = new T.Mesh(geo, mat);
   mesh.name = "Wild landmark signals";
   mesh.frustumCulled = false;

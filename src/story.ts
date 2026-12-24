@@ -5,6 +5,10 @@
 import * as T from "three";
 import { play } from "./audio";
 import { blight, everywhere, landReach, measure, survey } from "./blight";
+import { lessons, mentors, secrets, teachers, titles, type Region, type Secret } from "./atlas";
+import { adrift, after, faults, landAt, order, weigh } from "./faults";
+import { errandsFirst, tasksEach, tutors } from "./progress";
+import { taskCard } from "./tasks";
 import type { Stroke } from "./blade";
 import type { Device } from "./controls";
 import type { createEffects } from "./effects";
@@ -14,7 +18,7 @@ import type { Area, Motion } from "./motion";
 import type { Progress } from "./progress";
 import type { Player } from "./sky";
 import { createErrands } from "./errands";
-import { beats, elder, hollow, shardCount, sites, type Foe, type Line } from "./hollow";
+import { beats, belongings, elder, hollow, shardCount, sites, spanned, type Foe, type Line } from "./hollow";
 import { createPillars } from "./pillars";
 import { createRift } from "./rift";
 import { createSurge } from "./surge";
@@ -25,6 +29,7 @@ import { R, height } from "./world";
 const waking: Line[] = [
   [elder, "Solen. Something under the world has woken."],
   [elder, "It is the Hollow. It has drunk the colour from every land, and everyone who lived there."],
+  [elder, "With no heart to hold them, the lands have come apart. Mend them, and they will find each other again."],
   [elder, "You still shine. Take up your blade, and begin where the headland is torn."],
 ];
 // The ground shakes harder each time, and closer together.
@@ -98,18 +103,27 @@ export function createStory(
   hud: ReturnType<typeof createHud>,
   effects: ReturnType<typeof createEffects>,
   foes: ReturnType<typeof createGloops>,
-  guide: (pos: T.Vector3, title: string) => void,
+  guide: (pos: T.Vector3, title: string, region?: Region) => void,
+  // Points the way to one of a land's own secrets.
+  puzzle: (s: Secret) => void,
   arrive: (pos: T.Vector3) => void,
   told: boolean,
   // The flight round the planet, and how high the lens is during it.
-  dark: { begin(home: number, done: () => void): void; readonly height: number },
+  dark: {
+    begin(home: number, done: () => void): void;
+    mend(land: number, landed: () => void, done: () => void): void;
+    readonly active: boolean;
+    readonly height: number;
+  },
+  crossing: { foot(land: number): T.Vector3 | null; moved(): void },
 ) {
   const tale = voice(),
     pillars = createPillars(scene),
     rift = createRift(scene),
     thorns = createThorns(scene),
     surge = createSurge(scene),
-    errands = createErrands(scene, progress, m, hud, effects, tale.say);
+    errands = createErrands(scene, progress, m, hud, effects, tale.say),
+    card = taskCard();
   const violet = blight.rim.value.clone(),
     gold = new T.Color(0x6b4308);
   const spot = new T.Vector3(),
@@ -135,13 +149,23 @@ export function createStory(
     // Counts down to the next ring, and how many are left in this set.
     ringAt = 0,
     ringsLeft = 0,
-    resumed = false;
+    resumed = false,
+    // The land that is building a bridge, and the spans it had last time.
+    building = -2,
+    lit = 0,
+    mark = "",
+    looked = -1;
 
   const closed = (i: number) => (progress.data.rifts & (1 << i)) !== 0;
   const waiting = (i: number) => told && !closed(i) && progress.data.chapter > 0;
 
   // A planet that has already been torn is drained from the first frame.
-  sites.forEach((s, i) => blight.wounds.value[i].set(s.pos.x, s.pos.y, s.pos.z, waiting(i) ? -10 : everywhere));
+  sites.forEach((s, i) => {
+    spot.copy(s.pos).setLength(R);
+    blight.wounds.value[i].set(spot.x, spot.y, spot.z, waiting(i) ? -10 : everywhere);
+    faults.lands.value[i].w = waiting(i) ? adrift : 0;
+  });
+  weigh();
   survey();
   measure();
 
@@ -169,19 +193,84 @@ export function createStory(
     thorns.place(site.pos, side, ahead, site.thorns);
     if (site.surge) surge.place(site.pos, side, ahead);
   }
-  function guideOn(centre: T.Vector3) {
-    let best = -1,
-      d = Infinity;
-    for (let i = 0; i < sites.length; i++) {
-      if (closed(i)) continue;
-      const gap = sites[i].pos.distanceToSquared(centre);
-      if (gap < d) {
-        d = gap;
-        best = i;
-      }
+  const landName = (i: number) => (i === 4 ? "Three Bells" : titles[sites[i].region]);
+  // What a mended land still needs, in the order that is kindest to do it in:
+  // its mentor first, then what it lost, then its secrets.
+  type Step = { words: string; key: string; go(): void };
+  function nextStep(land: number): Step | null {
+    const tutor = tutors[land],
+      lost = land ? belongings[land] : null;
+    if (tutor && !progress.learned(tutor))
+      return {
+        key: "learn" + land,
+        words: "Learn " + lessons[tutor][0].name + " from " + teachers[tutor].name,
+        go: () => guide(mentors[tutor], teachers[tutor].name, teachers[tutor].region),
+      };
+    if (lost && progress.lost(land))
+      return { key: "find" + land, words: "Something was left where the rift closed", go: () => guide(sites[land].pos, "Something left behind") };
+    if (progress.tasks(land) < tasksEach) {
+      const id = errandsFirst[land].find((s) => !progress.found.has(s)),
+        s = secrets.find((v) => v.id === id) ?? secrets.find((v) => !progress.found.has(v.id) && landAt(spot.copy(v.pos).normalize()) === land);
+      if (s) return { key: s.id, words: s.title, go: () => puzzle(s) };
     }
-    if (best >= 0) guide(sites[best].pos, sites[best].title);
-    else if (progress.data.chapter === 2) guide(sites[0].pos, "The way to the core");
+    if (lost && !(progress.data.gifts & (1 << land)))
+      return {
+        key: "give" + land,
+        words: "Take " + lost.name.charAt(0).toLowerCase() + lost.name.slice(1) + " to " + teachers[lost.owner].name,
+        go: () => guide(mentors[lost.owner], teachers[lost.owner].name, teachers[lost.owner].region),
+      };
+    return null;
+  }
+  // The arrow follows the story: a task, then the bridge, then the next rift.
+  function guideOn() {
+    const land = progress.frontier;
+    if (progress.data.chapter === 2) return guide(sites[0].pos, "The way to the core");
+    if (land < 0) {
+      const next = order.find((i) => !closed(i));
+      if (next !== undefined) guide(sites[next].pos, sites[next].title);
+      return;
+    }
+    const step = progress.spanned(land) ? null : nextStep(land);
+    if (step) return step.go();
+    const next = after(land),
+      foot = crossing.foot(land);
+    if (next >= 0) guide(foot ?? sites[next].pos, "The bridge to " + landName(next));
+  }
+  // Notices a task that has just been done, wherever it was done.
+  function count() {
+    const land = progress.frontier;
+    if (progress.revision === looked && land === building) return;
+    looked = progress.revision;
+    if (land < 0) {
+      building = land;
+      card.show("", 0, 0, "");
+      return;
+    }
+    const now = progress.spans(land),
+      total = progress.spansOf(land),
+      next = after(land),
+      step = now < total ? nextStep(land) : null,
+      goal = next < 0 ? "The way to the core" : "The bridge to " + landName(next);
+    card.show(goal, now, total, step ? step.words : next < 0 ? "The heart is ready" : "Cross the bridge of light");
+    if (land === building) {
+      if (now > lit) {
+        play("shardGive");
+        play("ring");
+        quake = Math.max(quake, 0.12);
+        if (now >= total) {
+          play("treasure");
+          tale.say(spanned[land]);
+          progress.settle();
+          hud.toast(next < 0 ? "The planet is whole" : "The bridge is whole", next < 0 ? "Go home to the headland, and down." : "The way to " + landName(next) + " is open.", 5, 4);
+        } else hud.toast("A span of light · " + now + " / " + total, goal, 3.6, 3);
+      }
+      // Move on when the last errand is done, but never off a chosen path.
+      const key = step ? step.key : "cross";
+      if (key !== mark) guideOn();
+    }
+    building = land;
+    lit = now;
+    mark = step ? step.key : "cross";
   }
   function rumble(n: number) {
     quake = Math.max(quake, might[n]);
@@ -228,16 +317,28 @@ export function createStory(
     play("rumble");
     hud.toast("Thorns of the Hollow", "They hold the heart out of reach. Cut them down.", 4.5, 4);
   }
-  function finish(i: number) {
+  // The land has come to rest. Its people are home before the lens is.
+  function rejoin(i: number) {
     progress.heal(i);
+    play("riftHeal");
+  }
+  function restore(i: number) {
+    dark.mend(
+      i,
+      () => rejoin(i),
+      () => finish(i),
+    );
+  }
+  function finish(i: number) {
+    crossing.moved();
     arrive(sites[i].pos);
     play("treasure");
     play("pearl");
     hud.toast("Heart shard " + progress.shards + " / " + shardCount, sites[i].title + " is whole again.", 5, 4);
     tale.say(sites[i].closed);
     if (beats[progress.shards]) tale.say(beats[progress.shards]);
-    guideOn(sites[i].pos);
     focus(-1);
+    guideOn();
   }
 
   // @frame-begin
@@ -319,9 +420,7 @@ export function createStory(
     quake = Math.max(quake, 0.012 * beat * beat);
     if (beat < rumbles.length) return;
     if (home < 0) {
-      home = 0;
-      for (let i = 1; i < sites.length; i++)
-        if (sites[i].pos.distanceToSquared(centre) < sites[home].pos.distanceToSquared(centre)) home = i;
+      home = landAt(spot.copy(centre).normalize());
       waited = 0;
       play("colourDrain");
       blight.soft.value = 16;
@@ -346,14 +445,15 @@ export function createStory(
     }
     if (!resumed) {
       resumed = true;
-      if (progress.data.chapter > 0) guideOn(centre);
+      if (progress.data.chapter > 0) guideOn();
     }
+    count();
     if (progress.data.chapter === 0) prologue(dt, centre);
     if (phase !== "heal") {
       let best = -1,
         d = Infinity;
       for (let i = 0; i < sites.length; i++) {
-        if (!waiting(i)) continue;
+        if (!waiting(i) || !progress.open(i)) continue;
         const gap = sites[i].pos.distanceToSquared(centre);
         if (gap < d) {
           d = gap;
@@ -394,8 +494,8 @@ export function createStory(
       }
     } else if (phase === "bound") hitThorns(centre, stroke);
     else if (phase === "bare") hitHeart(centre, stroke);
-    else if (wait > 2.8) {
-      finish(current);
+    else if (wait > 2.3) {
+      restore(current);
       return false;
     }
     return roll(dt, centre) && foes.wound(p, m, centre, site.pos);
@@ -420,12 +520,20 @@ export function createStory(
         pillars.frame(i, dt, time, shown, !closed(i) && !(phase === "heal" && i === current), phase === "heal" && i === current);
       // On the way to the dark, each light stands up as its land goes out.
       else pillars.frame(i, dt, time, shown, w.w < landReach[i] * 0.7, false, 1 + dark.height * 0.011);
-      if (!told || progress.data.chapter === 0) continue;
+      if (faults.seal.value[i] > 0) {
+        faults.seal.value[i] *= Math.exp(-dt * 0.42);
+        if (faults.seal.value[i] < 0.01) faults.seal.value[i] = 0;
+      }
+      if (!told || progress.data.chapter === 0 || dark.active) continue;
+      faults.lands.value[i].w = closed(i) ? 0 : adrift;
       if (closed(i) || (phase === "heal" && i === current)) {
-        if (w.w < everywhere) w.w = Math.max(0, w.w) + dt * (7 + Math.max(0, w.w) * 0.45);
+        // Until the land comes home its colour waits in a pool round the rift.
+        if (!closed(i)) w.w = Math.min(15, Math.max(0, w.w) + dt * 7);
+        else if (w.w < everywhere) w.w = Math.max(0, w.w) + dt * (7 + Math.max(0, w.w) * 0.45);
       } else w.w = -10;
     }
     measure();
+    weigh();
     // Gold leads the colour home, then the rim goes back to violet.
     if (phase !== "heal") blight.rim.value.lerp(violet, 1 - Math.exp(-dt * 0.35));
     errands.frame(time, shown, centre);
@@ -448,6 +556,7 @@ export function createStory(
     step,
     frame,
     fallen,
+    lead: guideOn,
     tale,
     warmup(on: boolean) {
       pillars.warmup(on);
@@ -458,16 +567,7 @@ export function createStory(
     },
     // The open rift that holds a place, for anyone looking for its people.
     keeper(pos: T.Vector3) {
-      let best = sites[0],
-        d = Infinity;
-      for (const s of sites) {
-        const gap = s.pos.angleTo(pos);
-        if (gap < d) {
-          d = gap;
-          best = s;
-        }
-      }
-      return best;
+      return sites[landAt(spot.copy(pos).normalize())];
     },
     // The heart joins the blade's targets once nothing guards it.
     heart(centre: T.Vector3) {

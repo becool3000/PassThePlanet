@@ -1,4 +1,5 @@
 import * as T from "three";
+import { adrift, borderAt, beyond, breadth, layFaults, order, outlook, sideOf, tornGLSL } from "./faults";
 import { blightUniforms, drainAt, drainedGLSL, witherGLSL, witherTone } from "./blight";
 import { dabGLSL } from "./cel";
 import { clearView, randomStream } from "./models";
@@ -9,6 +10,7 @@ import { MOLE } from "./moleconfig";
 import { soil } from "./ground";
 import { skylight } from "./skylight";
 import { tintTerrain, type Climate } from "./climate";
+import { underside } from "./underside";
 import { buildShell } from "./terrain";
 import { createNoise3D } from "simplex-noise";
 export const R = 282;
@@ -248,7 +250,133 @@ riftGrounds.slice(1).forEach((ground) => {
     if (gap < flat + 40) beside.set(ground, { dir, flat, clear: Math.min(gap - 10, flat + 12) });
   }
 });
+// The picnic isle and the great dandelion stand close to where two lands meet.
+// The borders bend round them, so neither is lost when the ground tears.
+layFaults(
+  riftGrounds.map((g) => g.dir),
+  [
+    { dir: islandSites[0].dir, land: 5, force: 0.14 },
+    { dir: fairgrounds.picnic.dir, land: 5, force: 0.05 },
+    { dir: hideaways.picnic.dir, land: 5, force: 0.05 },
+    { dir: hideaways.meadow.dir, land: 0, force: 0.05 },
+  ],
+);
 export const onRift = (p: T.Vector3) => riftGrounds.some((s) => s.dir.distanceToSquared(p) < (11 / R) ** 2);
+// Where a bridge of light climbs from each mended land to the next one adrift.
+// It starts well inland, so the climb is gentle, and spans the tear at a place
+// with dry, level ground on both sides that is close to the straight way over.
+const runUp = 46,
+  runOut = 9,
+  // How high a bridge may bow to clear the ground, in metres.
+  arches = [1.8, 3, 4.5, 6, 7.5];
+export type Crossing = ReturnType<typeof crossing>;
+// Metres above the resting sea at a point along the walk, with the far land
+// afloat.
+function climb(t: number, low: number, high: number, arch: number) {
+  const s = 0.45 * t + 0.55 * t * t * (3 - 2 * t);
+  return low + (high + adrift - low) * s + arch * Math.sin(Math.PI * t) + 0.05 * (1 - t);
+}
+function crossing(from: number, to: number) {
+  const a = riftGrounds[from].dir,
+    b = riftGrounds[to].dir,
+    middle = a.clone().add(b).normalize(),
+    along = new T.Vector3().crossVectors(a, b).normalize(),
+    way = new T.Vector3(),
+    p = new T.Vector3(),
+    q = new T.Vector3();
+  const place = (seam: T.Vector3, metres: number) => q.copy(seam).addScaledVector(way, metres / R).normalize();
+  let best = Infinity,
+    found = middle.clone(),
+    foot = 0,
+    head = 0,
+    arch = arches[0];
+  for (let k = -260; k <= 260; k += 4) {
+    p.copy(middle).addScaledVector(along, Math.tan(Math.max(-1.45, Math.min(1.45, k / R)))).normalize();
+    way.copy(b).sub(a).projectOnPlane(p).normalize();
+    for (let i = 0; i < 6; i++) p.addScaledVector(way, sideOf(p, from, to) / R).normalize();
+    way.copy(b).sub(a).projectOnPlane(p).normalize();
+    // Another land may hold this stretch.
+    borderAt(p);
+    if (beyond.gap > 3 || ![from, to].includes(beyond.here) || ![from, to].includes(beyond.land)) continue;
+    const half = breadth(p),
+      h0 = height(place(p, -half - runUp)),
+      h1 = height(place(p, half + runOut));
+    let cost = 0.35 * (a.angleTo(p) + b.angleTo(p)) * R + 3 * Math.abs(h1 - h0);
+    for (const m of [-half - runUp, -half - 3, half + 2, half + runOut, half + runOut + 5]) {
+      const h = height(place(p, m));
+      if (h < 1) cost += 60 + 20 * Math.min(6, 1 - h);
+      cost += 2 * Math.abs(h - (m < 0 ? h0 : h1));
+    }
+    // The ground must stay under the bridge the whole way up.
+    const all = 2 * half + runUp + runOut;
+    let bow = arches[0],
+      buried = Infinity;
+    for (const tall of arches) {
+      let rough = 12 * (tall - arches[0]);
+      for (let t = 0.04; t < 1; t += 0.04) {
+        const over = height(place(p, t * all - half - runUp)) + (t * all > runUp + half ? adrift : 0) - climb(t, h0, h1, tall);
+        if (over > -0.15) rough += 40 + 40 * over;
+      }
+      if (rough < buried) {
+        buried = rough;
+        bow = tall;
+      }
+    }
+    cost += buried;
+    for (const lawn of lawns) {
+      const near = Math.min(...[-half - runUp, -half - runUp / 2, half + runOut].map((m) => lawn.dir.distanceTo(place(p, m)) * R));
+      if (near < lawn.flat + 5) cost += 90;
+    }
+    // Dry feet most of the way to it, and on to the next rift.
+    for (const end of [a, b])
+      for (let i = 1; i < 10; i++) if (height(q.copy(p).lerp(end, i / 10).normalize()) < -0.8) cost += 7;
+    if (cost < best) {
+      best = cost;
+      arch = bow;
+      found = p.clone();
+      foot = -half - runUp;
+      head = half + runOut;
+    }
+  }
+  p.copy(found);
+  way.copy(b).sub(a).projectOnPlane(p).normalize();
+  const length = head - foot,
+    start = place(p, foot).clone(),
+    end = place(p, head).clone(),
+    low = height(start),
+    high = height(end);
+  return {
+    from,
+    to,
+    start,
+    end,
+    length,
+    way: way.clone(),
+    // Which side of the walk a place is on.
+    beside: new T.Vector3().crossVectors(way, p).normalize(),
+    middle: p.clone(),
+    foot,
+    // Where the drop begins and ends, from 0 to 1 along the walk.
+    lip: (runUp + 1) / length,
+    shore: (length - runOut - 1) / length,
+    low,
+    high,
+    cost: best,
+    rise: (t: number) => climb(t, low, high, arch),
+    // A place on the walk, in metres to its right.
+    at(t: number, side: number, out: T.Vector3) {
+      return out.copy(this.middle).addScaledVector(this.way, Math.tan((foot + t * length) / R)).addScaledVector(this.beside, side / R).normalize();
+    },
+  };
+}
+export const crossings = order.slice(1).map((to, i) => crossing(order[i], to));
+// No tree or rock stands where a bridge comes down.
+export const onCrossing = (p: T.Vector3) =>
+  crossings.some((c) => {
+    if (c.middle.distanceToSquared(p) > (75 / R) ** 2) return false;
+    const along = Math.atan2(p.dot(c.way), p.dot(c.middle)) * R - c.foot;
+    return along > -5 && along < c.length + 7 && Math.abs(p.dot(c.beside)) * R < 4.6;
+  });
 export function chartDirection(frame: ReturnType<typeof siteFrame>, x: number, z: number) {
   const dist = Math.hypot(x, z);
   if (dist < 0.00001) return frame.dir.clone();
@@ -609,9 +737,14 @@ export function landscape(scene: T.Scene) {
       witherGLSL +
       dabGLSL +
       bladeGLSL +
+      tornGLSL +
       shader.fragmentShader.replace(
         "#include <opaque_fragment>",
         `
+    // Where the planet has come apart there is no ground.
+    float border=1e5;
+    vec4 rent=vec4(1e5,0.,0.,0.);
+    if(gape>.5){rent=rift(coast,border);if(rent.x<0.)discard;}
     float depth=282.-length(coast);
     // Gouache ground. Sun and shade are two flat planes that meet along
     // the edge of loose dabs, and shade leans to teal instead of grey.
@@ -684,6 +817,11 @@ export function landscape(scene: T.Scene) {
       outgoingLight+=vec3(.18,.62,.58)*(.46*ray+.10)*(1.-smoothstep(10.,34.,depth));
     }
     outgoingLight=wither(outgoingLight,drained(coast));
+    if(gape>.5){
+      outgoingLight*=mix(vec3(1.),vec3(.50,.46,.58),rent.y*(1.-smoothstep(.2,2.4,rent.x+dab*.8)));
+      // Light runs along the seams of a land that has just come home.
+      outgoingLight+=vec3(1.5,.92,.30)*rent.w*(exp(-border*.5)*1.6+exp(-border*.06)*.45);
+    }
     #include <opaque_fragment>
     // The ink pass draws the brow of a hill, but no folds in the lawn.
     gl_FragColor.a=.5;`,
@@ -715,9 +853,13 @@ export function landscape(scene: T.Scene) {
       "varying float shelf; varying vec3 coast,waterTone; uniform float coastTime,daylight;\n" +
       drainedGLSL +
       witherGLSL +
+      tornGLSL +
       shader.fragmentShader.replace(
         "#include <opaque_fragment>",
         `
+      float border=1e5;
+      vec4 rent=vec4(1e5,0.,0.,0.);
+      if(gape>.5){rent=rift(coast,border);if(rent.x<0.)discard;}
       float w=sin(dot(coast,vec3(.78,.53,1.52))+coastTime*1.05+sin(coast.x*1.25+coastTime*.8));
       float w2=cos(dot(coast,vec3(.39,.21,2.24))-coastTime*.82+sin(coast.z*.95));
       float glitter=smoothstep(.82,.985,w*w2);
@@ -741,9 +883,12 @@ export function landscape(scene: T.Scene) {
         foam+=.52*(1.-smoothstep(.02,.14,abs(d-line*2.1-.12)))*smoothstep(-.75,.65,w);
         foam+=.58*(1.-smoothstep(.04,.38,d));
       }
+      // The sea whitens as it reaches the edge.
+      foam=max(foam,rent.y*(1.-smoothstep(.3,4.,rent.x+.8*w+.5*w2)));
       outgoingLight=mix(outgoingLight,vec3(.99,.97,.90)*mix(vec3(.38,.44,.56),vec3(1.),daylight),clamp(foam,0.,1.));
       diffuseColor.a=gl_FrontFacing?min(.98,.58+.34*f+glitter*.09+foam*.58):.42;
       outgoingLight=wither(outgoingLight,drained(coast));
+      if(gape>.5)outgoingLight+=vec3(1.5,.92,.30)*rent.w*(exp(-border*.5)*1.6+exp(-border*.06)*.45);
       #include <opaque_fragment>`,
       );
   };
@@ -812,7 +957,7 @@ export function landscape(scene: T.Scene) {
     const scale = 0.65 + random() * 0.8;
     if (height(p) < 1.35 || lawns.some((s) => s.dir.distanceToSquared(p) < ((s.flat + 3) / R) ** 2)) continue;
     if (terrainSites.some((s) => s.extent < 6 && s.dir.distanceToSquared(p) < (3 / R) ** 2)) continue;
-    if (onRift(p)) continue;
+    if (onRift(p) || onCrossing(p)) continue;
     const tree = new T.Object3D();
     place(tree, p, -0.35);
     tree.scale.setScalar(scale);
@@ -976,6 +1121,9 @@ export function landscape(scene: T.Scene) {
     }),
   );
   sky.frustumCulled = false;
+  sky.material.userData.still = cloudMat.userData.still = true;
+  const below = underside(R, height, clock, daylight);
+  world.add(below.group);
   sky.renderOrder = -10;
   world.add(sky);
   const uniforms = sky.material.uniforms;
@@ -1027,7 +1175,8 @@ export function landscape(scene: T.Scene) {
       uniforms.horizon.value.copy(fog.color);
       uniforms.day.value *= 1 - immersion;
     }
-    const reach = horizon(cam.position.length(), solid);
+    below.frame(fog, uniforms.sun.value);
+    const reach = horizon(cam.position.length(), solid) + outlook();
     cam.updateMatrixWorld();
     visibleTrees(cam, immersion === 1);
     visibleClouds(cam, immersion === 1);

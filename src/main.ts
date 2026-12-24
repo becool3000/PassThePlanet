@@ -22,6 +22,7 @@ import { GUARDIAN } from "./guardianconfig";
 import { clearings } from "./atlas";
 import { title } from "./title";
 import { createInk } from "./ink";
+import { faults, setAdrift } from "./faults";
 const scene = new T.Scene(),
   camera = new T.PerspectiveCamera(57, 1, 0.05, 650);
 const arrival = document.getElementById("arrival");
@@ -85,7 +86,9 @@ const actor = new T.Group();
 scene.add(actor);
 const motion = new Motion();
 const drip = createDrip(actor);
-const effects = createEffects(scene);
+const above_ = scene.children.length,
+  effects = createEffects(scene),
+  sparks = scene.children.slice(above_);
 const controls = createControls(renderer.domElement);
 const up = new T.Vector3(0, 1, 0),
   forward = new T.Vector3(0, 0, -1),
@@ -180,7 +183,7 @@ const adventure = createAdventure(
   !["bot", "molebot", "speed"].some((k) => params.has(k)),
   meadowGrass.bed,
 );
-const { core, cataclysm } = adventure;
+const { core, cataclysm, crossing } = adventure;
 planet.obstacles.join(adventure.obstacles);
 meadowGrass.avoid([planet.obstacles]);
 const barriers = { meadow: planet.obstacles, core: core.walls, ...villageWalls() };
@@ -292,7 +295,7 @@ function step(dt: number) {
         .clampLength(0, 1);
       const terrain =
         here === "meadow"
-          ? shelfFloor(up, P.altitude, height(up), adventure.lightBridge)
+          ? crossing.terrain(up, P.altitude, shelfFloor(up, P.altitude, height(up), adventure.lightBridge))
           : here === "core"
             ? core.level
             : 0;
@@ -302,6 +305,7 @@ function step(dt: number) {
       else if (sky) sky.clampWalk(up);
       const roof = barriers[here].contact(up, P.altitude, motion.horizontal);
       if (guardians && !under && here !== "core" && (!sky || sky.mode === "ground")) guardians.collide(up);
+      if (here === "meadow" && !b) crossing.fence(P, motion);
       forward.projectOnPlane(up).normalize();
       const h = here === "meadow" ? height(up) : 0;
       const floor = here === "core" ? core.level : under ? mole.floor(up) : here === "sky" && sky ? sky.floor(up) : motion.seaFloor(h, c);
@@ -309,7 +313,8 @@ function step(dt: number) {
         roof,
         here === "meadow" ? shelfFloor(up, P.altitude, floor, adventure.lightBridge) : floor,
       );
-      motion.finish(dt, P, here === "meadow" && !b ? adventure.landing(level) : level);
+      motion.finish(dt, P, here === "meadow" && !b ? crossing.floor(up, P.altitude, adventure.landing(level)) : level);
+      if (here === "meadow" && !b && crossing.settle(dt, P, motion)) adventure.caught();
     }
     if (motion.justLanded > 6 && !motion.reduced && !motion.floating)
       springSpeed = -Math.min(2.8, (motion.justLanded - 6) * 0.17);
@@ -367,6 +372,12 @@ function frame(dt: number, establishing = false) {
     Math.abs(lastAltitude - P.altitude) < 0.89 &&
     lastForward.dot(forward) > 0.4;
   const blend = continuous ? T.MathUtils.clamp(acc / CONFIG.logicStep, 0, 1) : 1;
+  // On a bridge the ground beneath is changing from one land's to the next.
+  if (!cataclysm.active && walking && region() === "meadow") {
+    const poise = T.MathUtils.lerp(crossing.lastPoise, crossing.poise, blend);
+    camY += faults.poise.value - poise;
+    faults.poise.value = poise;
+  }
   const y = T.MathUtils.lerp(lastAltitude, P.altitude, blend);
   skyView += ((motion.onKite ? 1 : 0) - skyView) * (1 - Math.exp(-dt * 5.8));
   const overlook = motion.reduced ? 0 : adventure.ride.overlook;
@@ -477,6 +488,8 @@ function frame(dt: number, establishing = false) {
   if (mole) mole.frame(time, dt);
   drip.perform(sky?.pedals ?? null, mole?.beat ?? null, motion.reduced, !!sky?.riding);
   adventure.frame(dt, day, camera.position, actor.position, drawForward, establishing);
+  // Nothing below the ground knows that the lands have moved.
+  if (buried) faults.gape.value = 0;
   if (walking) {
     camera.updateMatrixWorld();
     sightTarget.value.copy(actor.position).addScaledVector(drawUp, 0.83).applyMatrix4(camera.matrixWorldInverse);
@@ -574,6 +587,7 @@ function warmUp() {
   if (guardians) guardians.warmup(false);
 }
 prepareChimes();
+setAdrift(scene, [actor, ...sparks]);
 warmUp();
 arrival?.remove();
 const direct = ["play", "waking", "rift", "core", "speed", "bot", "molebot", "gday", "molego", "school", "gate"].some((k) =>

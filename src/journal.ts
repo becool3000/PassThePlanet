@@ -24,6 +24,7 @@ import { bridgeValue, sprayShelf } from "./world";
 import { backups } from "./backup";
 import { memories, type stoneVoices } from "./memories";
 import { belongings, shardCount, sites } from "./hollow";
+import { after, order } from "./faults";
 import type { villageGames } from "./activities";
 import { destinations, findStop, landmarkNames, nearestChapter, puzzles, tally, taskNote, type Destination, type Place } from "./itinerary";
 import { createGlobe } from "./globe";
@@ -46,6 +47,7 @@ interface Actions {
   device: () => Device;
   waypoint: (dest: T.Vector3 | null, title: string, region?: Region) => void;
   puzzle: (secret: Secret) => void;
+  lead: () => void;
   games: ReturnType<typeof villageGames>;
   stones: ReturnType<typeof stoneVoices>;
   hunt: (key: Region | Place) => void;
@@ -196,13 +198,25 @@ export function createJournal(progress: Progress, up: T.Vector3, actions: Action
   function heartOfThePlanet() {
     if (!progress.data.chapter) return "";
     const whole = progress.shards === shardCount;
-    const rows = sites
-      .map((s, i) =>
+    // In the order of the one road round the planet.
+    const rows = order
+      .map((i) =>
         progress.data.rifts & (1 << i)
-          ? `<div class="mended">${icon("check")}${s.title}</div>`
-          : action("rift-" + i, icon("marker") + s.title),
+          ? `<div class="mended">${icon("check")}${sites[i].title}</div>`
+          : progress.open(i)
+            ? action("rift-" + i, icon("marker") + sites[i].title)
+            : `<div class="adrift">${sites[i].title}<small>Adrift</small></div>`,
       )
       .join("");
+    const land = progress.frontier,
+      lit = land < 0 ? 0 : progress.spans(land),
+      total = land < 0 ? 0 : progress.spansOf(land),
+      next = land < 0 ? -1 : after(land),
+      goal = next < 0 ? "the core" : next === 4 ? "Three Bells" : titles[sites[next].region];
+    const bridge =
+      land < 0
+        ? ""
+        : `<p><b>The bridge of light · ${lit} / ${total}</b><br>${lit < total ? `Every task you finish here lights another span of the way to ${goal}.` : `The way to ${goal} is open.`}</p>${action("lead-0", icon("marker") + (lit < total ? "Guide me to the next task" : "Guide me to the bridge"), "primary")}`;
     const carried = belongings
       .map((b, i) =>
         b && progress.carrying(i)
@@ -218,9 +232,12 @@ export function createJournal(progress: Progress, up: T.Vector3, actions: Action
         .join("")}</div>
       <p>${whole ? progress.data.chapter > 2
             ? "The planet is in flower, and nobody below it is alone. The way down is still open."
-            : "The heart is whole and beating. Far below, something is listening. The way down opens where the first rift was." : "The Hollow has torn the planet open. Close each rift to win back a shard of its heart. Each time, a land gets its colour and its people home. The Hollow fears one form in every land, and that form strikes twice as hard."}</p>
+            : progress.data.chapter > 1
+              ? "The heart is whole and beating. Far below, something is listening. The way down opens where the first rift was."
+              : "Every land is home. One last kindness, and the way down will open." : "The Hollow has pulled the planet apart. Close a rift to win back a shard of its heart, and that land sinks home with its colour and its people. Then light a bridge to the next. The Hollow fears one form in every land, and that form strikes twice as hard."}</p>
+      ${bridge}
       <div class="rifts">${rows}</div>
-      ${whole ? action("rift-0", icon("marker") + "Guide me to the way down", "primary") : ""}
+      ${progress.data.chapter > 1 ? action("rift-0", icon("marker") + "Guide me to the way down", "primary") : ""}
       ${carried ? `<h3>Lost and found · ${progress.returned} / ${belongings.length - 1}</h3><p>Every second belonging you return earns another heart.</p><div class="rifts">${carried}</div>` : ""}`;
   }
   let chapter: Destination;
@@ -733,6 +750,11 @@ export function createJournal(progress: Progress, up: T.Vector3, actions: Action
     }
     if (what === "bridge") {
       actions.waypoint(sprayShelf, "Light Bridge");
+      close();
+      return;
+    }
+    if (what === "lead") {
+      actions.lead();
       close();
       return;
     }

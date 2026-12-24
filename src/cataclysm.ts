@@ -1,9 +1,12 @@
-// The night the Hollow wakes. The lens leaves Solen, flies round the planet as
-// each rift opens and swallows its land's colour, climbs until the whole world
-// hangs dark below, and then falls back to where Solen lies face down.
+// The two flights to orbit. On the night the Hollow wakes, the lens leaves Solen
+// and flies round the planet as each rift opens, swallows its land's colour and
+// breaks the land away, climbs until the whole world hangs in pieces below, and
+// then falls back to where Solen lies face down. Each time a rift closes, it
+// climbs again to watch that land sink home and its colour return.
 import * as T from "three";
 import { play } from "./audio";
-import { blight, landReach } from "./blight";
+import { blight, everywhere, landReach } from "./blight";
+import { adrift, faults, order as road } from "./faults";
 import { sites } from "./hollow";
 import { R, height } from "./world";
 
@@ -15,6 +18,15 @@ const rising = 3.1,
   lying = 1.7,
   waking = 2.6,
   drainTime = 2.7,
+  // How far the lands are flung, as seen from orbit.
+  flung = 64,
+  // Up, a while to watch, and down again.
+  ascent = 2.9,
+  vigil = 5.6,
+  descent = 2,
+  // A land starts to sink after a breath, and takes this long to arrive.
+  breath = 0.5,
+  sinking = 2.5,
   motes = 230;
 const hues = [0x7ac852, 0xf4b84a, 0x1da6b8, 0xfff2d6, 0xff8f6b, 0x3e8ed0, 0xffd66b, 0xe58ad0];
 
@@ -122,7 +134,9 @@ export function createCataclysm(
     order: number[] = [],
     // When the flight passes over each rift, in seconds from its start.
     passes = new Float32Array(sites.length + 1),
-    begins = new Float32Array(sites.length);
+    begins = new Float32Array(sites.length),
+    // When each land breaks away.
+    breaks = new Float32Array(sites.length);
   const aim = new T.Vector3(),
     old = new T.Vector3(),
     heading = new T.Vector3(1, 0, 0),
@@ -157,29 +171,23 @@ export function createCataclysm(
     nudged = 0,
     orbit = 900,
     space = 0,
+    mending = -1,
+    touched = -1,
+    swell = 1,
+    landed = () => {},
     finish = () => {};
 
   function plan(home: number) {
+    // Once round the planet, along the road that Solen will have to mend.
+    const first = road.indexOf(home);
     order.length = 0;
-    order.push(home);
-    while (order.length < sites.length) {
-      const last = dirs[order[order.length - 1]];
-      let best = -1,
-        d = Infinity;
-      dirs.forEach((dir, i) => {
-        const gap = order.includes(i) ? Infinity : dir.angleTo(last);
-        if (gap < d) {
-          d = gap;
-          best = i;
-        }
-      });
-      order.push(best);
-    }
+    for (let i = 0; i < road.length; i++) order.push(road[(first + i) % road.length]);
     let t = 0.35;
     order.forEach((r, i) => {
       if (i) t += 0.6 + 0.82 * dirs[r].angleTo(dirs[order[i - 1]]);
       passes[i] = t;
       begins[r] = Math.max(0, t - 1.05);
+      breaks[r] = i ? begins[r] + 0.5 : 0.7;
     });
     begins[home] = -1e4;
     // The last leg climbs back over the first rift.
@@ -196,12 +204,37 @@ export function createCataclysm(
     finish = done;
     clock = beat = alt = lie = crouch = shake = space = nudged = 0;
     down = placed = false;
-    leaving = -1;
+    leaving = mending = -1;
     plan(home);
     dust.pull.value.fill(-1);
     blight.soft.value = 24;
     aim.copy(dirs[home]);
     heading.copy(dirs[order[1]]).addScaledVector(aim, -aim.dot(dirs[order[1]])).normalize();
+    document.body.classList.add("cinema");
+    if (calm) leave();
+  }
+  // Every land at once: the ones still torn at this lift, and the rest at home.
+  function float(metres: number) {
+    for (let i = 0; i < sites.length; i++) {
+      const l = faults.lands.value[i];
+      if (l.w > 0 || mending < 0) l.w = metres;
+    }
+  }
+  // Closes over a land whose rift has just healed. `home` is called as it comes
+  // to rest, and `done` when the lens is back with Solen.
+  function mend(land: number, reduced: boolean, home: () => void, done: () => void) {
+    if (active) return;
+    active = fresh = true;
+    calm = reduced;
+    mending = land;
+    touched = -1;
+    landed = home;
+    finish = done;
+    clock = beat = alt = lie = crouch = shake = space = nudged = 0;
+    down = placed = false;
+    leaving = -1;
+    aim.copy(dirs[land]);
+    dust.pull.value.fill(-1);
     document.body.classList.add("cinema");
     if (calm) leave();
   }
@@ -219,9 +252,12 @@ export function createCataclysm(
     if (!placed) put();
     placed = true;
     empty();
+    float(adrift);
+    faults.poise.value = adrift;
   }
   function end() {
     active = false;
+    mending = -1;
     lie = crouch = space = shake = 0;
     blight.soft.value = 5;
     dust.mesh.visible = false;
@@ -237,6 +273,16 @@ export function createCataclysm(
 
   // @frame-begin
   function drains(t: number, dt: number) {
+    for (let i = 0; i < sites.length; i++) {
+      // The land tears free, hangs back a moment and drifts out.
+      const free = clamp((t - breaks[i]) / 3.4, 0, 1),
+        l = faults.lands.value[i];
+      if (free > 0 && l.w === 0) {
+        play("landBreak");
+        shake = Math.max(shake, 1.25);
+      }
+      l.w = free > 0 ? 0.02 + flung * (0.22 * smoothstep(free, 0, 0.18) + 0.78 * smootherstep(free, 0.1, 1)) : 0;
+    }
     for (let i = 0; i < sites.length; i++) {
       const w = blight.wounds.value[i],
         k = clamp((t - begins[i]) / drainTime, 0, 1);
@@ -305,6 +351,7 @@ export function createCataclysm(
     beat -= dt;
     dust.scale.value = innerHeight * 0.9;
     dust.mesh.visible = !down && leaving < 0;
+    if (mending >= 0) return restore(camera, dt, time, up, forward);
     if (leaving >= 0) {
       leaving += dt;
       if (leaving > 1 && !down) lay();
@@ -356,6 +403,8 @@ export function createCataclysm(
       look.multiplyScalar(smoothstep(k, 0, 0.3));
       alt = Math.max(0, eye.length() - R - altitude);
       space = smoothstep(alt, 170, orbit * 0.8);
+      float(lerp(flung, adrift, k));
+      faults.poise.value = adrift * k;
       upright.copy(heading).lerp(forward, smoothstep(k, 0, 0.6)).normalize();
       skyUp.copy(up);
       aimLens(camera);
@@ -368,6 +417,75 @@ export function createCataclysm(
       }
     }
     jolt(camera, time);
+  }
+  function arrive() {
+    touched = 0;
+    faults.seal.value[mending] = 1;
+    faults.lands.value[mending].w = 0;
+    landed();
+  }
+  // Up to orbit, where the land sinks back into the planet, and down again.
+  function restore(camera: T.PerspectiveCamera, dt: number, time: number, up: T.Vector3, forward: T.Vector3) {
+    const land = faults.lands.value[mending],
+      wound = blight.wounds.value[mending];
+    if (clock <= dt) heading.copy(forward).addScaledVector(aim, -aim.dot(forward)).normalize();
+    if (leaving >= 0) {
+      leaving += dt;
+      if (leaving < 1) return;
+      if (touched < 0) arrive();
+      swell = 1;
+      for (let i = 0; i < sites.length; i++) if (faults.lands.value[i].w > 0) faults.lands.value[i].w = adrift;
+      faults.poise.value = 0;
+      wound.w = everywhere;
+      end();
+      return;
+    }
+    const top = ascent + vigil,
+      c = clock < ascent ? smootherstep(clock, 0, ascent) : clock < top ? 1 : 1 - smootherstep(clock, top, top + descent);
+    // From orbit the gaps are drawn wider, so that they can be read.
+    swell = lerp(1, flung / adrift, c);
+    for (let i = 0; i < sites.length; i++) if (i !== mending && faults.lands.value[i].w > 0) faults.lands.value[i].w = adrift * swell;
+    if (touched < 0) {
+      const k = clamp((clock - ascent - breath) / sinking, 0, 1);
+      land.w = Math.max(0.02, adrift * swell * (1 - Math.pow(k, 2.4)));
+      wound.w = Math.min(wound.w, 16);
+      if (k >= 1) {
+        arrive();
+        play("landHome");
+        shake = 1.5;
+      }
+    } else {
+      touched += dt;
+      // It settles into place with one soft bounce.
+      land.w = Math.max(0, 1.7 * Math.exp(-touched * 4.2) * Math.sin(touched * 9));
+      const k = clamp((touched - 0.25) / 2.4, 0, 1);
+      wound.w = Math.max(wound.w, lerp(16, landReach[mending] + 40, k * k * (3 - 2 * k)));
+      // Its colours stream back out of the light they were drawn into.
+      dust.pull.value[mending] = k < 1 ? 1 - k : -1;
+    }
+    const out = 8 + (orbit * 0.8 - 8) * c * c,
+      back = lerp(0.2, 0.86, c);
+    aim.copy(dirs[mending]);
+    old.crossVectors(aim, heading);
+    const swing = 0.4 * smootherstep(clock, 0, top + descent);
+    look.copy(heading).multiplyScalar(Math.cos(swing)).addScaledVector(old, Math.sin(swing));
+    over.copy(aim).multiplyScalar(Math.cos(back)).addScaledVector(look, -Math.sin(back)).normalize();
+    upright.copy(look).addScaledVector(over, 0.5).normalize();
+    eye.copy(over).multiplyScalar(R + out);
+    look.copy(aim).multiplyScalar(R * lerp(1, 0.4, c));
+    alt = out * smoothstep(c, 0, 0.12);
+    space = smoothstep(alt, 170, orbit * 0.7);
+    skyUp.copy(up).lerp(over, smoothstep(alt, 6, 60)).normalize();
+    faults.poise.value = land.w * (1 - smoothstep(c, 0.02, 0.5));
+    fromPos.copy(camera.position);
+    fromTurn.copy(camera.quaternion);
+    aimLens(camera);
+    const away = smootherstep(c, 0, 0.2);
+    turn.copy(camera.quaternion);
+    camera.position.lerpVectors(fromPos, eye, away);
+    camera.quaternion.slerpQuaternions(fromTurn, turn, away);
+    jolt(camera, time);
+    if (clock > top + descent) end();
   }
   // A place beside Solen's head, from high above it (1) to low in the grass (0).
   function close(up: T.Vector3, forward: T.Vector3, altitude: number, k: number) {
@@ -443,6 +561,7 @@ export function createCataclysm(
   // @frame-end
   return {
     start,
+    mend,
     shoot,
     pose,
     press,

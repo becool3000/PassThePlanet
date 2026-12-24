@@ -17,6 +17,7 @@ import type { Climate } from "./climate";
 import { MOLE } from "./moleconfig";
 import { sightings, species } from "./wildlife";
 import { goals, taskKeys, type Task } from "./excursions";
+import { after, before, landAt, order } from "./faults";
 
 const KEY = "planet.drip.v1";
 // Everything the planet keeps about a journey, on foot, in the sky and below.
@@ -94,6 +95,23 @@ type RecordData = {
 const allItems = [...pickups, ...secrets];
 const allLessons = schools.flatMap((s) => lessons[s]);
 const freeLessons = schools.map((s) => lessons[s][0].id);
+// What each mended land asks for before its bridge will hold. The first task is
+// its mentor's first lesson and the rest are any of its secrets, though these
+// ones can always be done with the forms that Solen has by then.
+export const tasksEach = 3;
+export const tutors: (Element | null)[] = ["water", "air", "rock", "forest", null, "fire", "ice", "star"];
+export const errandsFirst = [
+  ["rings", "skipChest", "falls", "old"],
+  ["kite", "windsock", "star"],
+  ["pressure", "strata", "cache"],
+  ["canopy", "honey", "beacon2"],
+  ["beacon1", "carillon", "parcel1"],
+  ["kiln", "furnace", "beacon0"],
+  ["mail", "icehouse", "mirror"],
+  ["constellation", "beacon3", "meteor"],
+];
+const secretsOf: string[][] = tutors.map(() => []);
+for (const s of secrets) secretsOf[landAt(s.pos.clone().normalize())].push(s.id);
 export const loot = new Map(allItems.map((it) => [it.id, it]));
 function counter() {
   return { found: 0, total: 0, gems: 0, maxGems: 0, secrets: 0, maxSecrets: 0, pearls: 0, relics: 0 };
@@ -112,6 +130,8 @@ export class Progress {
   readonly found = new Set<string>();
   readonly cuts = gems.map(() => ({ found: 0, total: 0 }));
   lifetime = 0;
+  // A bit for each land whose bridge is given, in a test that starts later on.
+  given = 0;
   spent = 0;
   hearts = maxHearts;
 
@@ -337,9 +357,57 @@ export class Progress {
   }
   heal(rift: number) {
     this.data.rifts |= 1 << rift;
-    // The second chapter ends when the heart is whole.
-    this.data.chapter = Math.max(this.data.rifts === 255 ? 2 : 1, this.data.chapter);
+    this.data.chapter = Math.max(1, this.data.chapter);
     this.save();
+    this.settle();
+  }
+  // The second chapter ends when the heart is whole and the last land has done
+  // its part. Returns true when that has just happened.
+  settle() {
+    if (this.data.chapter !== 1 || this.data.rifts !== 255 || !this.spanned(order[order.length - 1])) return false;
+    this.data.chapter = 2;
+    this.save();
+    return true;
+  }
+  mended(land: number) {
+    return (this.data.rifts & (1 << land)) !== 0;
+  }
+  // Tasks done in a land, up to three.
+  tasks(land: number) {
+    const tutor = tutors[land];
+    let found = 0;
+    for (const id of secretsOf[land]) if (this.found.has(id)) found++;
+    if (!tutor) return Math.min(tasksEach, found);
+    return (this.learned(tutor) ? 1 : 0) + Math.min(tasksEach - 1, found);
+  }
+  // Spans of light that a land has raised, and how many its bridge needs. The
+  // headland lost nothing, so three will do.
+  spans(land: number) {
+    if (!this.mended(land)) return 0;
+    if (this.given & (1 << land)) return this.spansOf(land);
+    return this.tasks(land) + (land && this.data.gifts & (1 << land) ? 1 : 0);
+  }
+  spansOf(land: number) {
+    return tasksEach + (land ? 1 : 0);
+  }
+  spanned(land: number) {
+    return this.spans(land) >= this.spansOf(land);
+  }
+  // Whether Solen can go to a land yet.
+  open(land: number) {
+    if (this.data.chapter !== 1 || this.mended(land)) return true;
+    const from = before(land);
+    return from < 0 || (this.mended(from) && this.spanned(from));
+  }
+  // The mended land whose bridge is still to be built or crossed, or -1.
+  get frontier() {
+    if (this.data.chapter !== 1) return -1;
+    for (const land of order) {
+      if (!this.mended(land)) return -1;
+      const next = after(land);
+      if (next < 0 || !this.mended(next)) return land;
+    }
+    return -1;
   }
   // The third chapter ends with the Hollow filled and the planet in flower.
   bloom() {

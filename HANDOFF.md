@@ -15,10 +15,13 @@ See [development and asset credits](CREDITS.md).
 - **Solen’s eyes** are one of frost and one of ember. The last sparks of the opening film light them.
 - **A new opening film.** Two dragons, one of ice and one of flame, breathe a sun into being and wind themselves into the planet. Their last breath falls to the headland and becomes Solen. The narration in `public/voice/genesis_01.mp3` to `genesis_11.mp3` is one file for each line. If you record it again, the film fits itself to the new lengths.
 - **The Hollow wakes.** Play begins as usual, then the ground shakes, harder and closer together each time. The land Solen is standing in loses its colour. The camera climbs and flies round the planet as eight rifts open and swallow the rest, holds in high orbit over the dark world, then falls back to Solen, face down in the ash. They get up and the fight begins.
-- **An empty world.** Every place belongs to its nearest rift. While that rift is open the land has no colour, people, animals, gems or quests. Closing it sends the colour rolling back with everything that lived there.
-- **Eight rifts**, one for the headland and one for each mentor’s country, can be closed in any order. Each earns a shard of the planet’s heart. Thorns hold some hearts out of reach, some hearts circle the rift and some send out waves to jump. The Hollow fears one form in each land, and that form strikes twice as hard there.
+- **The planet comes apart.** As each rift opens, its land breaks away along ragged borders and floats outward, with bare rock beneath it, the sea falling off its edges and the dark where the heart was showing through the gaps.
+- **An empty world.** Every place belongs to the land of one rift. While that rift is open the land has no colour, people, animals, gems or quests.
+- **The planet comes back together.** Closing a rift lifts the camera to orbit. The land sinks home, joins the ones already mended, and its colour and people return. Then the camera drops back to play.
+- **Bridges of light.** Each mended land builds a bridge to the next, one span for every task. The headland needs three tasks. Every other land needs three and its lost belonging returned to its owner. A card on the screen shows the spans and the next task, and the arrow leads to it. Whoever falls off is set back on the edge.
+- **Eight rifts**, one for the headland and one for each mentor’s country, are closed in one order: Sunrise Headland, Copper Bluffs, Cinder Caldera, Three Bells, Mirrorfrost Sound, Starfall Basin, Bramblebell Wood and Kite Highlands. Flight comes last, so nobody can fly to a land that is still closed. Each earns a shard of the planet’s heart. Thorns hold some hearts out of reach, some hearts circle the rift and some send out waves to jump. The Hollow fears one form in each land, and that form strikes twice as hard there.
 - **Black gloops** only live at the rifts and in the core. None wander the planet any more.
-- **The core.** With eight shards the first rift becomes the way down. Under the planet Solen meets an echo of themself, then a giant, and then an empty place that no blade can touch. The ending puts the whole planet in flower.
+- **The core.** With eight shards and the last land’s tasks done, the first rift becomes the way down. Under the planet Solen meets an echo of themself, then a giant, and then an empty place that no blade can touch. The ending puts the whole planet in flower.
 - **Lost and found.** Each far rift gives back something a mentor lost. Take it home. Every second return adds a heart, up to six. The Journal’s World page lists open rifts, shards and anything Solen is carrying.
 - **On the water** Solen swims a front crawl and treads water at rest.
 - **Start from the beginning** on the title screen clears the journey on that device after asking first. Settings stay.
@@ -32,7 +35,7 @@ Start a new game and play. The first tremor comes after about four seconds, the 
 
 `?waking` plays the opening on a fresh planet and saves nothing. `?core` stands beside the way down, and `?core=1` to `?core=5` start at the echo, the giant, the shards, the last moment and the planet in flower. They save nothing either.
 
-Add `?rift=2` to the address, up to `?rift=8`, to start beside any rift with the earlier ones closed and every form learned. Nothing is saved in that mode. The rifts in order are the headland, Kite Highlands, Copper Bluffs, Bramblebell Wood, Three Bells, Cinder Caldera, Mirrorfrost Sound and Starfall Basin.
+Add `?rift=2` to the address, up to `?rift=8`, to start beside any rift with the earlier ones closed and every form learned. Nothing is saved in that mode. The numbers follow the order above, so `?rift=2` starts in Copper Bluffs with the bridge from the headland already built. Try walking over a bridge, jumping off it, and swimming or running at the edge of a land that is still closed.
 
 1. Walk the headland by day, then stay for night. The clouds, foam and grass should darken with the sky.
 2. Try all eight forms. Check the dyed tunic, scarf and hem, the blade gem and the crest in each.

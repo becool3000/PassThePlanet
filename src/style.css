@@ -843,6 +843,11 @@ body.reading-book #mole {
   font-size: 15px;
   color: #2e7a5f;
 }
+.rifts .adrift {
+  padding: 8px 12px;
+  font-size: 15px;
+  color: #6d6480;
+}
 .shards {
   display: flex;
   gap: 9px;

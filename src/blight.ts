@@ -1,9 +1,10 @@
 // When the Hollow wakes, colour drains out of the whole planet and everyone
-// goes with it. Every place belongs to its nearest rift. Closing that rift
+// goes with it. Every place belongs to the land of one rift. Closing that rift
 // sends the colour of its land rolling out again, and its people come home.
 // One set of uniforms is shared, so the ground, sea, sky, plants and houses
 // all fade and heal together.
 import * as T from "three";
+import { claimGLSL, faultUniforms, landAt, shareOf } from "./faults";
 
 const rifts = 8,
   radius = 282;
@@ -24,19 +25,23 @@ export function blightUniforms(shader: { uniforms: Record<string, T.IUniform> })
   shader.uniforms.torn = blight.torn;
   shader.uniforms.woundSoft = blight.soft;
   shader.uniforms.woundRim = blight.rim;
+  faultUniforms(shader);
 }
 export const drainedGLSL = `
+${claimGLSL}
 uniform vec4 wounds[${rifts}];
 uniform float torn,woundSoft;
 float drained(vec3 p){
   if(torn<.5)return 0.;
   float wave=sin(p.x*.31+p.z*.22)*1.6+sin(p.z*.9-p.y*.7)*.7;
-  float nearest=1e5;
-  for(int i=0;i<${rifts};i++)nearest=min(nearest,distance(p,wounds[i].xyz));
+  vec3 u=normalize(p);
+  float s[${rifts}],best=-9.;
+  claims(u,s);
+  for(int i=0;i<${rifts};i++)best=max(best,s[i]);
   float sum=0.,held=0.;
   for(int i=0;i<${rifts};i++){
-    float d=distance(p,wounds[i].xyz);
-    float k=exp((nearest-d)*.3);
+    float d=distance(u*${radius.toFixed(1)},wounds[i].xyz);
+    float k=exp((s[i]-best)*${(radius * 0.3).toFixed(2)});
     sum+=k;
     held+=k*smoothstep(wounds[i].w-woundSoft,wounds[i].w,d+wave);
   }
@@ -57,47 +62,34 @@ vec3 wither(vec3 c,float d){
 export const landReach = new Float32Array(rifts);
 export function survey() {
   const p = new T.Vector3(),
+    probe = new T.Vector3(),
     count = 2400;
   for (let n = 0; n < count; n++) {
     const y = 1 - (2 * n + 1) / count,
       r = Math.sqrt(1 - y * y);
     p.set(Math.cos(n * 2.39996) * r, y, Math.sin(n * 2.39996) * r).multiplyScalar(radius);
-    let best = 0,
-      d = Infinity;
-    for (let i = 0; i < rifts; i++) {
-      const w = blight.wounds.value[i],
-        gap = Math.hypot(p.x - w.x, p.y - w.y, p.z - w.z);
-      if (gap < d) {
-        d = gap;
-        best = i;
-      }
-    }
-    landReach[best] = Math.max(landReach[best], d);
+    const best = landAt(probe.copy(p).normalize()),
+      w = blight.wounds.value[best];
+    landReach[best] = Math.max(landReach[best], Math.hypot(p.x - w.x, p.y - w.y, p.z - w.z));
   }
 }
 
-const at = new T.Vector3(),
-  gaps = new Float32Array(rifts);
+const at = new T.Vector3();
 // @frame-begin
 // The same measure for the game's own rules, from 0 to 1. Height is ignored,
 // so the cloud city and the caves belong to the land they are over or under.
 export function drainAt(pos: T.Vector3) {
   if (blight.torn.value < 0.5) return 0;
   const soft = blight.soft.value;
-  at.copy(pos).normalize().multiplyScalar(radius);
-  let nearest = Infinity;
-  for (let i = 0; i < rifts; i++) {
-    const w = blight.wounds.value[i];
-    gaps[i] = Math.hypot(at.x - w.x, at.y - w.y, at.z - w.z);
-    nearest = Math.min(nearest, gaps[i]);
-  }
+  const best = landAt(at.copy(pos).normalize());
+  at.multiplyScalar(radius);
   let sum = 0,
     held = 0;
   for (let i = 0; i < rifts; i++) {
-    const k = Math.exp((nearest - gaps[i]) * 0.3),
-      w = blight.wounds.value[i].w;
+    const k = shareOf(i, best),
+      w = blight.wounds.value[i];
     sum += k;
-    held += k * T.MathUtils.smoothstep(gaps[i], w - soft, w);
+    held += k * T.MathUtils.smoothstep(Math.hypot(at.x - w.x, at.y - w.y, at.z - w.z), w.w - soft, w.w);
   }
   return held / sum;
 }

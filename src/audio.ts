@@ -330,6 +330,8 @@ const clips: Record<string, [string[], number]> = {
   quake: [["sfx/quake.mp3"], 0.85],
   boom: [["sfx/boom.mp3"], 0.95],
   colourDrain: [["sfx/colour-drain.mp3"], 0.5],
+  landBreak: [["sfx/land-break.mp3"], 0.8],
+  landHome: [["sfx/land-home.mp3"], 0.95],
   riftOpen: [["sfx/rift-open.mp3"], 0.8],
   riftHeal: [["sfx/rift-heal.mp3"], 0.6],
   thornBreak: [["sfx/thorn-break.mp3"], 0.6],

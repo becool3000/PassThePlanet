@@ -54,6 +54,8 @@ export function createBlade(scene: T.Scene) {
     }),
   );
   arc.frustumCulled = false;
+  // Drawn with Solen, not with the land.
+  (arc.material as T.Material).userData.still = true;
   arc.renderOrder = 5;
   arc.visible = false;
   scene.add(arc);

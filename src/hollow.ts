@@ -58,29 +58,32 @@ export const sites: Site[] = [
       [elder, "The colour comes home. Look, the grass remembers how to stand."],
       [elder, "And listen. The people it took are coming back with their land."],
       [elder, "That is a shard of the planet’s heart, Solen. The Hollow broke it into eight."],
-      [elder, "Seven more rifts, and each one leads down. Close them all and the way to the core will open."],
+      [elder, "Seven more rifts, and each one leads down. But the other lands are adrift now, and no one can leap so far."],
+      [elder, "Help the people here. The light they give you will hold. Three kindnesses will reach the Copper Bluffs."],
     ],
   },
   {
     title: "The broken wind",
     pos: ground(1),
     region: "highlands",
-    form: "rock",
+    form: "forest",
     waves: [
       [
-        [1, 1],
-        [1, 1],
-        [1, 1],
-        [1, 1],
+        [1.3, 2],
+        [1.3, 2],
+        [1.3, 2],
+        [1.3, 2],
       ],
       [
-        [1.3, 2],
-        [1.3, 2],
+        [2.4, 7],
         [1, 1],
+        [1, 1],
+        [1.6, 3],
       ],
     ],
-    thorns: 0,
-    drift: { radius: 4.4, speed: 0.62 },
+    thorns: 3,
+    surge: { every: 5.2, count: 2, gap: 0.9 },
+    drift: { radius: 4.4, speed: 0.7 },
     hint: "The wind has taken its heart. Follow it round.",
     closed: [
       ["Zephyr Quill", "There. The wind remembers which way it was going."],
@@ -98,12 +101,12 @@ export const sites: Site[] = [
         [1.3, 2],
       ],
       [
-        [2, 5],
+        [1.7, 4],
         [1.2, 2],
         [1.2, 2],
       ],
     ],
-    thorns: 3,
+    thorns: 2,
     hint: "Nothing holds it now. Strike its heart.",
     closed: [
       ["Mica", "Listen. The stone is singing again. It had gone quiet all the way down."],
@@ -143,7 +146,7 @@ export const sites: Site[] = [
     title: "The drowned chord",
     pos: ground(4),
     region: "wild",
-    form: "ice",
+    form: "rock",
     waves: [
       [
         [1, 1],
@@ -221,7 +224,7 @@ export const sites: Site[] = [
     title: "The unlit sky",
     pos: ground(7),
     region: "star",
-    form: "air",
+    form: "ice",
     waves: [
       [
         [1.3, 2],
@@ -237,7 +240,6 @@ export const sites: Site[] = [
       ],
     ],
     thorns: 3,
-    surge: { every: 5.2, count: 2, gap: 0.9 },
     drift: { radius: 3.6, speed: 0.7 },
     hint: "It has nothing left to hide behind.",
     closed: [
@@ -247,8 +249,7 @@ export const sites: Site[] = [
   },
 ];
 
-// The rifts can be closed in any order, so the larger story follows the number
-// of shards Solen carries.
+// The larger story follows the number of shards Solen carries.
 export const beats: Record<number, Line[]> = {
   2: [[elder, "Two shards. The planet turned over in its sleep just now. Did you feel it?"]],
   3: [[elder, "Three. It knows your step, Solen. It has begun to listen for you."]],
@@ -269,12 +270,28 @@ export const beats: Record<number, Line[]> = {
   8: [
     [elder, "Eight shards. The heart is whole, and it is beating."],
     [hollow, "Come down, little spark."],
-    [elder, "The way to the core is waking. Rest while you can."],
+    [elder, "The way to the core is waking. Do what you can for the Highlands first. It will hold you up."],
   ],
 };
 
 // What each rift swallowed when it opened, and who is missing it. The place in
 // the list matches the rift. Every second return earns another heart.
+// Said when a land's last span of light is laid. The place in the list matches
+// the rift.
+export const spanned: Line[][] = [
+  [[elder, "There. Light, all the way across. Tread softly, and do not look down for too long."]],
+  [
+    ["Zephyr Quill", "Every land is home. Do you feel it? The wind can go all the way round again."],
+    [elder, "The heart is ready, and so are you. The way down is open, where the first rift was."],
+  ],
+  [["Mica", "I knocked on it. It rings true. The caldera is up there, and it has stopped breathing."]],
+  [["Mossbell", "Up you go. The wind lives there. It has been waiting a long time for a visitor."]],
+  [[elder, "The bells have built you a road, one note at a time. There is only snow at the end of it."]],
+  [["Saffra", "Warm underfoot, is it not? It leads to the bells. I miss them in the evenings."]],
+  [["Skell", "I have walked every road on this planet but that one. It goes to where the stars land."]],
+  [["Orra", "I can see the wood from here. It is holding its breath. Go gently."]],
+];
+
 export type Lost = { part: string; name: string; owner: Element; thanks: string };
 export const belongings: (Lost | null)[] = [
   null,

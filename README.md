@@ -24,7 +24,7 @@ The first lesson with each mentor is free. Spend gems on new moves and permanent
 
 ### Where to go first
 
-Every part of the surface belongs to one of twelve biomes. From the headland you can visit them in any order. Open **Journal → World**, pick a place and close the book to follow its arrow. Each place has field notes, a local trick and directions to the puzzles. Choose **Nearest** in the green field note to find a place to try that biome’s move. This works from the start and leaves all the treasures hidden. The roads make good starting points. Leave them to find another landmark and three wildflower homes in each biome.
+Every part of the surface belongs to one of twelve biomes. The lands open one at a time, each by a bridge of light from the last. Once a land is mended you can come back to it whenever you like. Open **Journal → World**, pick a place and close the book to follow its arrow. Each place has field notes, a local trick and directions to the puzzles. Choose **Nearest** in the green field note to find a place to try that biome’s move. This works from the start and leaves all the treasures hidden. The roads make good starting points. Leave them to find another landmark and three wildflower homes in each biome.
 
 | Look for | Try this |
 | --- | --- |
