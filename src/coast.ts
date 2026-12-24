@@ -20,16 +20,16 @@ const half = Math.PI / 2,
 type Random = () => number;
 
 function tree(p: Paint, rand: Random, blush: boolean) {
-  const leaf = blush ? [0xcc4654, 0xf76653, 0xff9b4d, 0xffc965] : [0x147362, 0x20a069, 0x6ac04c, 0xa6d958];
+  const leaf = blush ? [0xb8484f, 0xdb6a50, 0xec8f56, 0xf2b96a] : [0x1c6455, 0x2b8159, 0x57a355, 0x8abb60];
   p.rod(cedar, [0, -0.55, 0], [-0.17, 1.79, 0], 0.27).rod(cedar, [-0.17, 1.7, 0], [0.31, 3.79, 0.17], 0.183);
   for (let i = 0; i < 4; i++) {
     const x = Math.sin(i * half),
       z = Math.cos(i * half);
     p.rod(cedar, [0, 0.37, 0], [x * 0.79, -0.11, z * 0.65], 0.151)
       .rod(0xa65744, [-0.11, 1.52 + i * 0.22, 0], [x * 1.19, 2.81 + i * 0.24, z * 0.86], 0.136)
-      .add("bead", leaf[i > 1 ? 1 : 0], x * 1.22, 2.93 + i * 0.18, z * 1.11, 1.36, 1.02, 1.29, 0.2, i, 0.04)
-      .add("bead", leaf[(i % 2) + 1], x * 1.19, 3.63 + i * 0.18, z * 1.18, 1.42, 1.19, 1.31, 0.26, i, 0.31)
-      .add("bead", leaf[3], x * 1.28, 4.25 + i * 0.18, z * 1.38, 0.65, 0.58, 0.76, 0, i, 0.31);
+      .add("crown", leaf[i > 1 ? 1 : 0], x * 1.22, 2.93 + i * 0.18, z * 1.11, 1.36, 1.02, 1.29, 0.2, i, 0.04)
+      .add("crown", leaf[(i % 2) + 1], x * 1.19, 3.63 + i * 0.18, z * 1.18, 1.42, 1.19, 1.31, 0.26, i, 0.31)
+      .add("crown", leaf[3], x * 1.28, 4.25 + i * 0.18, z * 1.38, 0.65, 0.58, 0.76, 0, i, 0.31);
     for (let j = 0; j < 3; j++) {
       const b = i * half + 0.72 * rand() - 0.36,
         r = 1.65 + rand() * 0.38;
@@ -45,8 +45,8 @@ function tree(p: Paint, rand: Random, blush: boolean) {
       );
     }
   }
-  p.add("pebble", leaf[2], 0, 4.53, 0, 1.82, 1.54, 1.78, 0.19, 0.6).add(
-    "pebble",
+  p.add("crown", leaf[2], 0, 4.53, 0, 1.82, 1.54, 1.78, 0.19, 0.6).add(
+    "crown",
     leaf[3],
     0.47,
     5.47,

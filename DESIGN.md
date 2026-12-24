@@ -23,9 +23,12 @@ Every unit direction gets one climate. `climateAt` chooses the closest district 
 
 - `src/world.ts` paints the ground, sea and foreground clouds by extending the built-in materials. `src/skylight.ts` holds the sky, haze and sunlight palette for each climate. `src/orchard.ts` shades the canopies.
 - Light added inside a shader ignores the sun. Scale it by the `daylight` uniform, which follows `day` from the frame loop, or it will glow at night.
-- `src/meadowGrass.ts` plants up to 6,200 crossed cards within 62 metres of the start: grass, leafy sprigs, coral poppies, buttercups and daisies. They share the painted sheet `src/meadow-cards.webp` and one draw. They have no collision and never affect play. Light graphics hides them and Reduce Motion stops the wind.
+- `src/meadowGrass.ts` plants up to 9,600 crossed cards within 62 metres of the start: grass, leafy sprigs, coral poppies, buttercups and daisies. They share the painted sheet `src/meadow-cards.webp` and one draw. They have no collision and never affect play. Light graphics hides them and Reduce Motion stops the wind.
 - `src/wildGrass.ts` carries the same cards over the rest of the planet. It plants patches of about fourteen metres ahead of Solen and lifts them behind, in one draw, and a patch always grows back the same way. `countries` sets how thickly each climate grows, its height, tint and flowers. Worn paths, people, trunks, walls, the crater and the rift grounds stay clear.
-- Clouds have torn edges and three flat washes: white over blue by day, amber at dusk and lamplit gold over navy at night. The distant ones are in the sky shader and the near ones in `cloudMat`, both in `src/world.ts`. Keep their colours in step.
+- Clouds have torn edges and three flat washes: white over blue by day, amber at dusk and lamplit gold over navy at night. The distant ones are in the sky shader and the near ones in `cloudMat`, both in `src/world.ts`. Keep their colours in step. The sky noise hashes whole numbers: a `sin` hash loses precision here and cuts straight lines through the clouds.
+- Lawns are deep green washes with single blades drawn over them by `blades` in `src/world.ts`. Sand, snow, clay and paths stay plain.
+- Round trees are built from the `crown` part in `src/models.ts`, a mass of leaves that breaks both its outline and the edge of its shade.
+- Give villagers and creatures `outlined` from `src/models.ts`, so their ink dissolves with them in front of the lens. `inked` alone is for Solen, who never dissolves.
 
 ## Flat colour, ink and gouache
 

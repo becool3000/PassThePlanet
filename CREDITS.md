@@ -20,7 +20,7 @@
 
 ### Turn 4 · Solen’s Journey
 
-**[SarahDragon](https://github.com/sarahzoolu)** led Turn 4 and introduced Solen, the new hero, with a matching look for all eight forms. The turn also brings a new opening film, painted lighting, skies, terrain, sea and trees, the meadow grass and wildflowers on Sunrise Headland, updates to the story and interface text, the Wayfinder Blade and its combat, and the story of the Hollow: the day the planet loses its colour, eight rifts to win it back, the mentors’ lost belongings, the battle at the core and the planet in flower.
+**[SarahDragon](https://github.com/sarahzoolu)** led Turn 4 and introduced Solen, the new hero, with a matching look for all eight forms. The turn also brings a new opening film, painted lighting, skies, terrain, sea and trees, the meadow grass and wildflowers, updates to the story and interface text, the Wayfinder Blade and its combat, and the story of the Hollow: the day the planet loses its colour, eight rifts to win it back, the mentors’ lost belongings, the battle at the core and the planet in flower.
 
 ## Special thanks
 

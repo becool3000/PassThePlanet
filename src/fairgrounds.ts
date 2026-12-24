@@ -27,13 +27,13 @@ function orchard(a: Art, tree: number, fruit: number) {
     a.post(x, z, 0.522, h);
     const p = a.distant;
     p.add("barrel", bark, 0, 0.411 * h, 0, 0.627, h, 0.61, 0, 0, -0.084)
-      .add("stone", tree, 0, h - 0.41, 0, 2.769, 1.817, 2.698)
-      .add("pebble", tree, 0, h + 1.155, 0, 2.357, 1.941, 2.418);
+      .add("crown", tree, 0, h - 0.41, 0, 2.769, 1.817, 2.698)
+      .add("crown", tree, 0, h + 1.155, 0, 2.357, 1.941, 2.418);
     for (let k = 0; k < 5; k++) {
       const theta = (k * tau) / 5;
       const xx = 1.948 * Math.sin(theta),
         zz = 1.948 * Math.cos(theta);
-      p.add("stone", k % 3 ? tree : fruit, xx, h + 0.641, zz, 1.411, 1.21, 1.481)
+      p.add("crown", k % 3 ? tree : fruit, xx, h + 0.641, zz, 1.411, 1.21, 1.481)
         .add("orb", fruit, 1.243 * xx, h - 1.187, 1.14 * zz, 0.441, 0.523, 0.425)
         .add("plume", jade, 1.243 * xx + 0.153, h - 0.671, 1.14 * zz, 0.175, 0.354, 0.113, 0, 0, -0.851);
     }

@@ -4,8 +4,7 @@ import { tint } from "./forms";
 import * as T from "three";
 import { areaOf, mentors, schools, teachers, villagers, secrets, type Element } from "./atlas";
 import { emptied } from "./blight";
-import { inked } from "./cel";
-import { Paint, anchored, marker } from "./models";
+import { Paint, anchored, marker, outlined } from "./models";
 import type { Area } from "./motion";
 import type { Progress } from "./progress";
 
@@ -329,7 +328,7 @@ export function teacher(f: Element) {
   if (f !== "water") cape.position.y = 1.28;
   eyes.position.y = eyeY;
   body.scale.setScalar(scale);
-  body.add(inked(p.bake("enamel")), eyes, trim.bake("glow"), inked(cape), inked(tail));
+  body.add(outlined(p.bake("enamel")), eyes, trim.bake("glow"), outlined(cape), outlined(tail));
   const icon = marker(
     "!",
     f === "water" ? "#5deeff" : f === "air" ? "#ffd562" : "#" + tint[f].toString(16).padStart(6, "0"),
@@ -433,7 +432,7 @@ export function local(i: number) {
   tail.position.set(0, -0.25, -0.52);
   const icon = marker("…", "#b1ffff", 0.72);
   icon.position.y = 2.38;
-  body.add(inked(p.bake("enamel")), inked(tail), icon);
+  body.add(outlined(p.bake("enamel")), outlined(tail), icon);
   g.add(body);
   anchored(g, villagers[i].pos);
   return { g, body, tail, inv: g.quaternion.clone().invert() };

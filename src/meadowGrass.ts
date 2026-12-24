@@ -139,7 +139,7 @@ export function createMeadowGrass(scene: T.Scene) {
     const light = 0.9 + rng() * 0.16;
     tints.push(light * (0.96 + rng() * 0.08), light, light * (0.94 + rng() * 0.08));
   }
-  for (let i = 0; i < 12000 && matrices.length < 6200; i++) {
+  for (let i = 0; i < 17000 && matrices.length < 9600; i++) {
     const r = Math.sqrt(rng()) * 62,
       a = rng() * Math.PI * 2,
       x = Math.cos(a) * r,
@@ -153,10 +153,10 @@ export function createMeadowGrass(scene: T.Scene) {
     // Broad drifts leave open lawn between deep grass, and flowers gather
     // in patches of their own colour as they do in a real field.
     const drift = Math.sin(x * 0.17 + 1.3 * Math.sin(z * 0.11)) + Math.sin(z * 0.21 - x * 0.07);
-    if (drift < -0.7 && rng() < 0.72) continue;
-    const s = 0.52 + rng() * 0.36 + Math.max(0, drift) * 0.1,
+    if (drift < -0.7 && rng() < 0.5) continue;
+    const s = 0.4 + rng() * 0.42 + Math.max(0, drift) * 0.12,
       kind = rng();
-    plant(kind < 0.4 ? 0 : kind < 0.74 ? 1 : kind < 0.88 ? 2 : 3, s * 1.15, s * (kind > 0.88 ? 1.25 : 0.95));
+    plant(kind < 0.4 ? 0 : kind < 0.74 ? 1 : kind < 0.88 ? 2 : 3, s * 1.15, s * (kind > 0.88 ? 1.08 : 0.95));
     const bloom = Math.sin(x * 0.31 + 2) * Math.cos(z * 0.27 - 0.6);
     if (rng() < 0.1 + Math.max(0, bloom) * 0.42) {
       const patch = Math.sin(x * 0.12 - z * 0.09),

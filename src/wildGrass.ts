@@ -12,23 +12,23 @@ const countries: Record<Climate, [number, number, number, number, number, number
   meadow: [1, 1, 1, 1, 1, 0.16],
   sea: [0.8, 1, 0.85, 1.08, 1.1, 0.14],
   highlands: [0.9, 1.1, 1.12, 1.02, 0.92, 0.2],
-  copper: [0.45, 0.85, 1.75, 1.02, 0.62, 0.06],
+  copper: [0.45, 0.85, 3, 0.95, 0.5, 0.06],
   forest: [1, 1.2, 0.72, 0.95, 0.9, 0.1],
-  fire: [0.3, 0.8, 1.5, 0.55, 0.75, 0.04],
+  fire: [0.3, 0.8, 4, 0.62, 0.5, 0.04],
   ice: [0.35, 0.7, 1.35, 1.45, 2, 0.05],
   star: [0.7, 1, 0.95, 0.72, 1.9, 0.16],
   picnic: [1, 1, 1.1, 1.08, 0.9, 0.3],
-  bells: [0.9, 1, 1.35, 1.08, 0.75, 0.22],
+  bells: [0.9, 1, 2.1, 1.05, 0.6, 0.22],
   whistle: [1, 1.15, 0.8, 1.12, 1.25, 0.12],
-  morning: [0.75, 1, 1.55, 0.9, 1.25, 0.25],
+  morning: [0.75, 1, 2.2, 0.82, 1.2, 0.25],
 };
 // Six faces of a cube laid over the sphere, each cut into squares of about
 // fourteen metres.
 const across = 32,
-  patches = 96,
-  each = 112,
-  reach = 50,
-  ahead = 58,
+  patches = 78,
+  each = 290,
+  reach = 43,
+  ahead = 50,
   headland = 62;
 
 export function wildGrass(scene: T.Scene, shape: T.BufferGeometry, paint: (spring: Spring) => T.Material) {
@@ -165,13 +165,13 @@ export function wildGrass(scene: T.Scene, shape: T.BufferGeometry, paint: (sprin
         z = up.z * R,
         drift = Math.sin(x * 0.17 + 1.3 * Math.sin(z * 0.11 + y * 0.07)) + Math.sin(z * 0.21 - x * 0.07 + y * 0.13);
       let keep = thick * Math.min(1, (h - 0.6) / 1.6) * (1 - T.MathUtils.smoothstep(h, 12, 19));
-      if (drift < -0.7) keep *= 0.3;
+      if (drift < -0.7) keep *= 0.55;
       if (roll > keep) continue;
-      const s = (0.52 + chance() * 0.36 + Math.max(0, drift) * 0.1) * tall,
+      const s = (0.4 + chance() * 0.4 + Math.max(0, drift) * 0.12) * tall,
         kind = chance();
-      put(from + n++, kind < 0.4 ? 0 : kind < 0.74 ? 1 : kind < 0.88 ? 2 : 3, s * 1.15, s * (kind > 0.88 ? 1.25 : 0.95), r, g, b, h);
+      put(from + n++, kind < 0.4 ? 0 : kind < 0.74 ? 1 : kind < 0.88 ? 2 : 3, s * 1.15, s * (kind > 0.88 ? 1.08 : 0.95), r, g, b, h);
       const swell = Math.max(0, Math.sin(x * 0.31 + y * 0.23 + 2) * Math.cos(z * 0.27 - y * 0.19 - 0.6));
-      if (chance() > bloom * (0.5 + swell * 2.4)) continue;
+      if (chance() > bloom * (0.3 + swell * 1.6)) continue;
       const pick = chance(),
         patch = Math.sin(x * 0.12 - z * 0.09 + y * 0.1),
         f = 0.5 + chance() * 0.3;

@@ -70,13 +70,13 @@ function crown(a: Art, x: number, z: number, y: number, size: number, index: num
   a.here(x, z, y, index * 0.91, size);
   const f = a.distant;
   const shade = [0x128569, 0x156951, 0x329950, 0x50ae37, 0x2f9f79][index % 5];
-  f.add("pebble", pine, 0, -0.57, 0, 4.72, 1.792, 4.28);
+  f.add("crown", pine, 0, -0.57, 0, 4.72, 1.792, 4.28);
   for (let i = 0; i < 7; i++) {
     const t = (tau * i) / 7;
     const xx = 3.336 * Math.sin(t),
       zz = 2.936 * Math.cos(t);
-    f.add("pebble", i % 2 ? shade : 0x5eaf44, xx, Math.sin(t * 3) * 0.446, zz, 2.195, 1.48, 2.138).add(
-      "stone",
+    f.add("crown", i % 2 ? shade : 0x4f9c4c, xx, Math.sin(t * 3) * 0.446, zz, 2.195, 1.48, 2.138).add(
+      "crown",
       i % 2 ? 0x39a960 : leaf,
       xx,
       1.088,
@@ -102,9 +102,9 @@ function crown(a: Art, x: number, z: number, y: number, size: number, index: num
       lantern(f, a.light, xx - 0.183, -2.796, zz, 0.64);
     }
   }
-  f.add("pebble", shade, 0, 1.492, 0, 3.709, 1.958, 3.258).add(
-    "pebble",
-    0x8bcb46,
+  f.add("crown", shade, 0, 1.492, 0, 3.709, 1.958, 3.258).add(
+    "crown",
+    0x7fb852,
     -0.154,
     2.63,
     0.47,

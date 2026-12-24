@@ -2,7 +2,7 @@
 // Source primitives are shared. Only the final position/normal/colour arrays
 // are uploaded to the GPU. Coordinates are local metres, with +Y up.
 import * as T from "three";
-import { cel, inked } from "./cel";
+import { cel, inked, inkLine } from "./cel";
 import { blightUniforms, drainedGLSL, witherGLSL } from "./blight";
 
 // Six flat centres with a soft bevel along the twelve edges. Built once
@@ -40,6 +40,51 @@ function turned(points: number[][], sides = 10) {
   const pos = lathe.getAttribute("position");
   for (let i = 0; i < points.length; i++) pos.setX(i + points.length * sides, pos.getX(i));
   return lathe;
+}
+
+// A round mass of leaves. The points break its outline and catch the light at
+// their own angles, so the edge of the shade is as ragged as the silhouette.
+function leafy() {
+  const core = new T.SphereGeometry(0.93, 12, 8),
+    pos = Array.from(core.attributes.position.array),
+    normal = Array.from(core.attributes.normal.array),
+    index = Array.from(core.index!.array),
+    out = new T.Vector3(),
+    along = new T.Vector3(),
+    side = new T.Vector3(),
+    v = new T.Vector3(),
+    random = randomStream(4127),
+    leaves = 120;
+  for (let i = 0; i < leaves; i++) {
+    const y = 1 - (2 * (i + 0.5)) / leaves,
+      a = i * 2.39996 + random() * 0.5,
+      r = Math.sqrt(1 - y * y);
+    out.set(Math.cos(a) * r, y, Math.sin(a) * r);
+    along
+      .set(random() - 0.5, random() * 0.7 - 0.6, random() - 0.5)
+      .projectOnPlane(out)
+      .normalize();
+    side.crossVectors(out, along);
+    const at = pos.length / 3,
+      w = 0.125 + random() * 0.045;
+    for (const [x, f, up] of [
+      [w, 0, 0.88],
+      [-w, 0, 0.88],
+      [0, -0.13, 0.9],
+      [0, 0.1 + random() * 0.07, 1.0 + random() * 0.045],
+    ]) {
+      v.copy(out).multiplyScalar(up).addScaledVector(side, x).addScaledVector(along, f);
+      pos.push(v.x, v.y, v.z);
+    }
+    v.copy(out).addScaledVector(along, (random() - 0.5) * 1.1).addScaledVector(side, (random() - 0.5) * 0.7).normalize();
+    for (let k = 0; k < 4; k++) normal.push(v.x, v.y, v.z);
+    index.push(at, at + 3, at + 2, at + 2, at + 3, at + 1, at + 1, at + 3, at);
+  }
+  const g = new T.BufferGeometry();
+  g.setAttribute("position", new T.Float32BufferAttribute(pos, 3));
+  g.setAttribute("normal", new T.Float32BufferAttribute(normal, 3));
+  g.setIndex(index);
+  return g;
 }
 
 const cache = new Map<string, T.BufferGeometry>();
@@ -148,6 +193,9 @@ function primitive(name: string) {
           const pos = g.attributes.position;
           g.attributes.normal.setXYZ(i, pos.getX(i), pos.getY(i), pos.getZ(i));
         }
+        break;
+      case "crown":
+        g = leafy();
         break;
       case "orb":
         g = new T.SphereGeometry(1, 12, 8);
@@ -273,6 +321,24 @@ export function clearView<M extends T.Material>(mat: M): M {
   return mat;
 }
 
+// Ink for anyone but Solen. It dissolves with the figure it surrounds, or a
+// villager in front of the lens would leave a solid black shape behind.
+const clearInk = inkLine(),
+  drawInk = clearInk.onBeforeCompile;
+clearView(clearInk);
+const dissolveInk = clearInk.onBeforeCompile;
+clearInk.onBeforeCompile = (shader, renderer) => {
+  dissolveInk.call(clearInk, shader, renderer);
+  drawInk.call(clearInk, shader, renderer);
+  shader.fragmentShader = shader.fragmentShader.replace("gl_FragColor.a=lineKept;", "gl_FragColor.a=screenLine;");
+};
+clearInk.customProgramCacheKey = () => "ink-line-clear";
+export function outlined<M extends T.Mesh>(mesh: M) {
+  inked(mesh);
+  (mesh.children[mesh.children.length - 1] as T.Mesh).material = clearInk;
+  return mesh;
+}
+
 // The small glossy highlight belongs to the glaze. Keep the ink and fur
 // saturated in the shade by taking a tiny fill from the base paint itself.
 export function satin() {
@@ -329,6 +395,7 @@ const distant: Record<string, string> = {
 // The distant district keeps the same positions and paint as the models
 // nearby. Small shapes fall below a few pixels and can be omitted.
 const outline: Record<string, string> = {
+  crown: "pebble",
   roof: "hill",
   rock: "diamond",
   stone: "bloom",

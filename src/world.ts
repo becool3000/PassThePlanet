@@ -560,6 +560,28 @@ export class Obstacles {
   // @frame-end
 }
 
+// Short tapered strokes that lean together, as drawn grass does.
+const bladeGLSL = `
+float blades(vec2 q){
+  vec2 c=floor(q);
+  float ink=0.;
+  for(int i=-1;i<=1;i++)for(int j=-1;j<=1;j++){
+    vec2 at=c+vec2(float(i),float(j));
+    vec3 h=fract(sin(vec3(dot(at,vec2(127.1,311.7)),dot(at,vec2(269.5,183.3)),dot(at,vec2(419.2,371.9))))*43758.5453);
+    vec2 d=q-at-h.xy;
+    float a=(h.z-.5)*1.7,s=sin(a),k=cos(a);
+    d=vec2(k*d.x-s*d.y,s*d.x+k*d.y);
+    float along=d.y/(.45+.5*h.x);
+    if(along<0.||along>1.)continue;
+    d.x+=(h.y-.5)*.7*along*along;
+    float wide=.062*(1.-along);
+    ink=max(ink,1.-smoothstep(wide*.7,wide+.012,abs(d.x)));
+  }
+  vec2 w=fwidth(q);
+  return ink*(1.-smoothstep(.05,.22,max(w.x,w.y)));
+}
+`;
+
 export function landscape(scene: T.Scene) {
   const obstacles = new Obstacles();
   const world = new T.Group();
@@ -586,6 +608,7 @@ export function landscape(scene: T.Scene) {
       drainedGLSL +
       witherGLSL +
       dabGLSL +
+      bladeGLSL +
       shader.fragmentShader.replace(
         "#include <opaque_fragment>",
         `
@@ -614,7 +637,14 @@ export function landscape(scene: T.Scene) {
       outgoingLight*=1.+(.06*pigment+.02*fleck)*smoothstep(.12,2.6,-depth);
       float lawn=smoothstep(.008,.15,diffuseColor.g-diffuseColor.r);
       // Sun-dappled Ghibli meadow washes and rolling soft cloud shadows.
-      outgoingLight=mix(outgoingLight*vec3(.86,.94,1.06),outgoingLight+vec3(.095,.072,.010)*mix(.25,1.,daylight),lawn*lit*smoothstep(.42,.5,sunpatch+.12*dab));
+      outgoingLight=mix(outgoingLight*vec3(.86,.94,1.06),outgoingLight*1.12+vec3(.040,.046,.004)*mix(.25,1.,daylight),lawn*lit*smoothstep(.42,.5,sunpatch+.12*dab));
+      // Keep the lawn a deep painted green, even in full sun.
+      outgoingLight*=mix(vec3(1.),vec3(.66,.88,.72),lawn);
+      // Blades laid over the wash with the tip of the brush, dark then light.
+      float dark1=max(blades(sheet*1.7),blades(sheet*2.9+11.)),light1=blades(sheet*2.5+31.);
+      float deepGrass=smoothstep(-.35,.5,broad+.5*brush);
+      outgoingLight*=mix(vec3(1.),vec3(.50,.76,.80),lawn*dark1*(.55+.4*deepGrass));
+      outgoingLight*=mix(vec3(1.),vec3(1.42,1.26,.98),lawn*light1*(.4+.45*(1.-deepGrass))*(.35+.65*lit));
       // Tiny hand-painted meadow wildflower flecks on sunny grassy hills.
       float blossom=smoothstep(.945,.992,sin(u*7.1+cos(w*9.3))*cos(w*6.7+sin(v*8.2)));
       float flowerKind=fract(sin(floor(u*2.2)*12.9+floor(w*2.2)*78.2)*437.5);
@@ -799,11 +829,11 @@ export function landscape(scene: T.Scene) {
       float tear=dabs(round1)*.65+dabs(round1*2.3+5.)*.35;
       float rim=abs(dot(normalize(vNormal),normalize(vViewPosition)));
       if(rim<.32+.24*tear)discard;
-      float puff=cloudAt.y*.5+celSun*.42+tear*.2;
+      float puff=cloudAt.y*.5+celSun*.42+tear*.2+.16*(1.-daylight);
       float dusk=smoothstep(0.,.35,daylight)*(1.-smoothstep(.55,.95,daylight));
       vec3 under=mix(mix(vec3(.035,.05,.13),vec3(.46,.58,.82),daylight),vec3(.27,.23,.42),dusk*.6);
       vec3 middle=mix(mix(vec3(.10,.12,.18),vec3(.80,.86,.95),daylight),vec3(.74,.49,.46),dusk*.6);
-      vec3 bright=mix(mix(vec3(.40,.28,.12),vec3(1.,.965,.88),daylight),vec3(1.,.68,.33),dusk*.8);
+      vec3 bright=mix(mix(vec3(.52,.35,.12),vec3(1.,.965,.88),daylight),vec3(1.,.68,.33),dusk*.8);
       outgoingLight=mix(mix(under,middle,smoothstep(-.12,-.04,puff)),bright,smoothstep(.30,.38,puff));
       #include <opaque_fragment>
       // Clouds are painted without a line.
@@ -855,10 +885,13 @@ export function landscape(scene: T.Scene) {
       uniform vec3 horizon,zenith,up,sun,biome;
       uniform float day,drain,space;
       float puff(vec3 p){
-        vec3 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);
-        vec4 a=vec4(0.,1.,0.,1.)+i.x,b=vec4(0.,0.,1.,1.)+i.y;
-        vec4 k=a*127.1+b*311.7+i.z*74.7;
-        vec4 lo=fract(sin(k)*43758.5453),hi=fract(sin(k+74.7)*43758.5453),m=mix(lo,hi,f.z);
+        // Whole-number hashing, so neighbouring cells always agree on a corner.
+        vec3 cell=floor(p),f=fract(p);f=f*f*(3.-2.*f);
+        ivec3 i=ivec3(cell);
+        uvec4 k=uvec4(ivec4(0,1,0,1)+i.x)*1597334673u^uvec4(ivec4(0,0,1,1)+i.y)*3812015801u;
+        uvec4 near1=k^uint(i.z)*2798796415u,far1=k^uint(i.z+1)*2798796415u;
+        near1=(near1^(near1>>15u))*2246822519u;far1=(far1^(far1>>15u))*2246822519u;
+        vec4 lo=vec4(near1>>8u)/16777215.,hi=vec4(far1>>8u)/16777215.,m=mix(lo,hi,f.z);
         return mix(mix(m.x,m.y,f.x),mix(m.z,m.w,f.x),f.y);
       }
       void main(){
@@ -866,7 +899,7 @@ export function landscape(scene: T.Scene) {
         float h=dot(ray,up);
         float disc=clamp(dot(ray,sun),0.,1.);
         // Luminous Ghibli sky gradient: warm cream horizon, crisp cerulean zenith.
-        vec3 warmEdge=mix(horizon,vec3(1.,.86,.69),smoothstep(.15,.72,1.-day)*.65);
+        vec3 warmEdge=mix(horizon,vec3(1.,.80,.62),smoothstep(.05,.4,day)*(1.-smoothstep(.55,.95,day))*.65);
         vec3 col=mix(warmEdge,zenith,smoothstep(-.14,.52,h));
         float sunGlow=pow(disc,8.)*.44+pow(disc,64.)*.62+smoothstep(.9962,.9969,disc)*1.35;
         col+=vec3(1.,.84,.52)*day*sunGlow;
@@ -882,11 +915,11 @@ export function landscape(scene: T.Scene) {
           float beyond=puff(l)*.5+puff(l*2.07+3.1)*.25+puff(l*4.3+7.7)*.125;
           float thick=n+.26*(puff(q*.5+9.)-.5)-.53;
           cover=smoothstep(0.,.03,thick)*smoothstep(.012,.13,h);
-          float value=.42+(n-.05-beyond)*2.6-thick*1.1;
+          float value=.42+(n-.05-beyond)*2.6-thick*1.1+.13*(1.-day);
           float dusk=smoothstep(0.,.35,day)*(1.-smoothstep(.55,.95,day));
           vec3 under=mix(mix(vec3(.030,.045,.12),vec3(.42,.55,.80),day),vec3(.25,.22,.42),dusk*.6);
-          vec3 middle=mix(mix(vec3(.10,.12,.17),vec3(.80,.87,.96),day),vec3(.72,.48,.46),dusk*.6);
-          vec3 bright=mix(mix(vec3(.52,.35,.12),vec3(1.,.965,.88),day),vec3(1.,.66,.30),dusk*.8);
+          vec3 middle=mix(mix(vec3(.17,.16,.17),vec3(.80,.87,.96),day),vec3(.72,.48,.46),dusk*.6);
+          vec3 bright=mix(mix(vec3(.66,.45,.15),vec3(1.,.965,.88),day),vec3(1.,.66,.30),dusk*.8);
           vec3 cloud=mix(mix(under,middle,smoothstep(.30,.38,value)),bright,smoothstep(.50,.58,value));
           col=mix(col,mix(warmEdge,cloud,smoothstep(0.,.24,h)),cover*.95);
         }
