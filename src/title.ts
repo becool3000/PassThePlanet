@@ -1,5 +1,5 @@
 import { unlockAudio, playGem } from "./audio";
-import type { Progress } from "./progress";
+import { startOver, type Progress } from "./progress";
 import type { jamference } from "./jamference";
 import "./title.css";
 
@@ -22,6 +22,8 @@ export function title(
   let movie: ReturnType<typeof jamference> | undefined;
   let selected = 0,
     options = false,
+    // Starting over clears the save, so it asks first.
+    asking = false,
     done = false,
     elapsed = 0,
     held = "",
@@ -63,9 +65,14 @@ export function title(
       select(0);
       return;
     }
-    if (id === "options" || id === "back") {
+    if (id === "options" || id === "back" || id === "again") {
       options = id === "options";
-      menu();
+      asking = id === "again";
+      menu(asking ? 1 : 0);
+      return;
+    }
+    if (id === "wipe") {
+      startOver();
       return;
     }
     if (id === "volume") data.volume = ((Math.round(data.volume * 10) + 1) % 11) / 10;
@@ -77,7 +84,7 @@ export function title(
     menu(selected);
   }
   function menu(index = 0) {
-    root.className = (options ? "options " : "") + (data.reduced ? "still" : "");
+    root.className = (options ? "options " : asking ? "asking " : "") + (data.reduced ? "still" : "");
     const items = options
       ? [
           ["volume", "Volume · " + Math.round(data.volume * 100) + "%"],
@@ -85,12 +92,21 @@ export function title(
           ["detail", "Graphics · " + (data.detail ? "Full" : "Light")],
           ["back", "Back"],
         ]
-      : [
-          ...(returning ? [["play", "Continue"]] : []),
-          ["story", returning ? "Replay intro" : "New game"],
-          ["options", "Settings"],
-        ];
-    root.innerHTML = `<div class="painting"><i>✦</i><i>✦</i><i>✦</i></div><nav aria-label="${options ? "Settings" : "Main menu"}">${items.map(([id, label]) => `<button data-do="${id}">${label}</button>`).join("")}</nav>`;
+      : asking
+        ? [
+            ["wipe", "Yes, start again"],
+            ["back", "Keep my journey"],
+          ]
+        : [
+            ...(returning ? [["play", "Continue"]] : []),
+            ["story", returning ? "Replay intro" : "New game"],
+            ...(returning ? [["again", "Start from the beginning"]] : []),
+            ["options", "Settings"],
+          ];
+    const question = asking
+      ? "<p>This clears every gem, power and mended rift on this device. Your settings stay.</p>"
+      : "";
+    root.innerHTML = `<div class="painting"><i>✦</i><i>✦</i><i>✦</i></div><nav aria-label="${options ? "Settings" : asking ? "Start from the beginning" : "Main menu"}">${question}${items.map(([id, label]) => `<button data-do="${id}">${label}</button>`).join("")}</nav>`;
     buttons().forEach(
       (b, i) =>
         (b.onpointerenter = (e) => {
@@ -102,7 +118,7 @@ export function title(
   function command(key: string) {
     if (key === "Escape") {
       if (movie) finish();
-      else if (options) choose("back");
+      else if (options || asking) choose("back");
       return;
     }
     if (key === "Enter" || key === "Space") {

@@ -199,6 +199,7 @@ function craterRim(d:number) {
   return 2.89*T.MathUtils.smoothstep(d,17.67,craterRadius)*
    (1-T.MathUtils.smoothstep(d,craterRadius,30.1));
 }
+const beside = new Map<object, { dir: T.Vector3; flat: number; clear: number }>();
 export function height(p: T.Vector3) {
   let h = terrainHeight(p);
   if (p.y > 0.949) return h;
@@ -209,7 +210,11 @@ export function height(p: T.Vector3) {
       const dist = Math.sqrt(d) * R;
       // Taper both shoulders where neighbouring clearings meet. An early
       // return at a fade boundary would cut a vertical step into the next one.
-      h = T.MathUtils.lerp(area.floor, h, T.MathUtils.smoothstep(dist, area.flat, area.fade));
+      let keep = T.MathUtils.smoothstep(dist, area.flat, area.fade);
+      // The shoulder of a rift stops short of the village green beside it.
+      const near = beside.get(area);
+      if (near) keep = Math.max(keep, 1 - T.MathUtils.smoothstep(p.distanceTo(near.dir) * R, near.flat, near.clear));
+      h = T.MathUtils.lerp(area.floor, h, keep);
       if(area===districts.fire && dist<30.1)h+=craterRim(dist);
     }
   }
@@ -232,7 +237,14 @@ export const riftGrounds = tornGround.map(([frame, x, z], i) => {
   const dir = chartDirection(frame, x, z);
   return site(dir, i ? 10 : 0, i ? 26 : 0, height(dir));
 });
-lawns.push(...riftGrounds.slice(1));
+riftGrounds.slice(1).forEach((ground) => {
+  lawns.push(ground);
+  for (const key of districtKeys) {
+    const { dir, flat } = districts[key],
+      gap = dir.distanceTo(ground.dir) * R;
+    if (gap < flat + 40) beside.set(ground, { dir, flat, clear: Math.min(gap - 10, flat + 12) });
+  }
+});
 export const onRift = (p: T.Vector3) => riftGrounds.some((s) => s.dir.distanceToSquared(p) < (11 / R) ** 2);
 export function chartDirection(frame: ReturnType<typeof siteFrame>, x: number, z: number) {
   const dist = Math.hypot(x, z);

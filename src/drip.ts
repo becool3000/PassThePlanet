@@ -279,6 +279,11 @@ export function createDrip(actor: T.Group) {
     flare = 0;
   let drawn = 0,
     swing = 0;
+  // Out of their depth, Solen treads water, and swims a front crawl to travel.
+  let afloat = 0,
+    crawl = 0,
+    stroke = 0;
+  const paddle = new T.Vector3();
   const edge3 = new T.Vector3(),
     flat = new T.Vector3(),
     cross = new T.Vector3(),
@@ -567,6 +572,26 @@ export function createDrip(actor: T.Group) {
       reduced *
       (1 - strike);
     pivot.rotation.x = -spin - flip - pitch;
+    const wading = walking && m.floating && !m.onKite && !m.tether.hook && !roll;
+    afloat = approach(afloat, wading ? 1 : 0, wading ? 8 : 16, dt);
+    crawl = approach(crawl, wading && !m.armed ? T.MathUtils.smoothstep(speed, 0.7, 3.4) : 0, wading ? 6.5 : 16, dt);
+    stroke += dt * (2.6 + speed * 0.62) * (afloat > 0.01 ? 1 : 0);
+    const tread = afloat * (1 - crawl),
+      roll3 = 0.4 * Math.sin(stroke) * reduced;
+    // The water stands 0.87 m above the soles. Stretched out, the back and the
+    // shoulders ride just above it. Treading, it comes up to the collarbones.
+    pivot.position.y = mix(pivot.position.y, 0.76 + 0.03 * Math.sin(stroke * 2) * reduced, crawl);
+    pivot.position.y += tread * (0.035 * Math.sin(t * 2.1) * reduced - 0.34);
+    pivot.rotation.x = mix(pivot.rotation.x - 0.13 * tread, -1.41, crawl);
+    // Each shoulder lifts clear as its arm comes over.
+    pivot.rotation.y = crawl * roll3;
+    pivot.rotation.z *= 1 - 0.7 * crawl;
+    // The face looks where they are going and turns out to breathe.
+    const breathe = Math.max(0, Math.sin(stroke * 0.5 + 0.4)) ** 6 * reduced;
+    headGroup.rotation.x += crawl * (0.92 - 0.3 * breathe);
+    headGroup.rotation.y = crawl * (0.75 * breathe - roll3 * 0.8);
+    tailL.rotation.x = mix(tailL.rotation.x, 0.12 + 0.1 * Math.sin(t * 4), crawl);
+    tailR.rotation.x = mix(tailR.rotation.x, 0.18 + 0.1 * Math.cos(t * 3.6), crawl);
     if (m.onKite) {
       pivot.position.set(0.089 * m.bank, 0.82 * tall, 0);
       pivot.rotation.z = -m.bank * 0.31;
@@ -675,6 +700,28 @@ export function createDrip(actor: T.Group) {
         (lead ? 0.5 : -0.1) * flare;
       hand.position.z += -0.26 * s * edge + (lead ? -0.6 * gripForward : 0.26 * grip) + 0.1 * flare;
       limbs[i].wave = s * (0.4 * hello * Math.sin(t * 15) + 0.2 * reach - 0.3 * handLag);
+      if (afloat > 0.002) {
+        // Sculling hands and an easy kick hold Solen up.
+        const w = t * 2.7;
+        paddle.set(s * (0.45 + 0.09 * Math.cos(w)), 1.0 + 0.04 * Math.sin(w * 2), -0.2 - 0.12 * Math.sin(w));
+        hand.position.lerp(paddle, tread);
+        paddle.set(s * 0.15, 0.17 + 0.09 * Math.sin(t * 3.5 + s * 1.57), 0.02 + 0.14 * Math.cos(t * 3.5 + s * 1.57));
+        shoe.position.lerp(paddle, tread);
+        // Front crawl. One arm reaches and pulls under while the other comes
+        // back over the water, half a turn apart, with a quick flutter kick.
+        const a = stroke + (s > 0 ? 0 : PI),
+          under = Math.sin(a) > 0;
+        paddle.set(
+          s * (0.2 + (under ? 0.02 : 0.13) * Math.abs(Math.sin(a))),
+          shoulder.y + 0.5 * Math.cos(a),
+          (under ? -0.44 : -0.3) * Math.sin(a) - 0.03,
+        );
+        hand.position.lerp(paddle, crawl);
+        paddle.set(s * 0.085, ankle + 0.02, 0.05 + 0.13 * s * Math.sin(stroke * 3));
+        shoe.position.lerp(paddle, crawl);
+        shoe.rotation.x = mix(shoe.rotation.x, -0.95, Math.max(crawl, tread * 0.55));
+        limbs[i].wave *= 1 - afloat;
+      }
       if (m.onKite) {
         hand.position.set(s * 0.68, 1.0 - 0.36 * s * m.bank + 0.03 * reduced * Math.sin(t * 4.7), 0.18 * s);
         limbs[i].wave = s * 0.212;

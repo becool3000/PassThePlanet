@@ -14,10 +14,44 @@ import {
 } from "./atlas";
 import type { Skills } from "./motion";
 import type { Climate } from "./climate";
+import { MOLE } from "./moleconfig";
 import { sightings, species } from "./wildlife";
 import { goals, taskKeys, type Task } from "./excursions";
 
 const KEY = "planet.drip.v1";
+// Everything the planet keeps about a journey, on foot, in the sky and below.
+const again = "planet.again",
+  journals = [
+    "planet.guardians.v1",
+    "planet.intro",
+    "wingdianTracks",
+    "wingdianBest",
+    "wingdianSchool",
+    "wingdianPlumes",
+    "wingdianShop",
+    MOLE.bestKey,
+    MOLE.village.shopKey,
+    MOLE.coach.practiceKey,
+  ];
+// Reload first and clear after, so nothing on the way out can write an old
+// journey back.
+export function startOver() {
+  sessionStorage.setItem(again, "1");
+  location.reload();
+}
+function beginAgain() {
+  try {
+    if (!sessionStorage.getItem(again)) return;
+    sessionStorage.removeItem(again);
+    const old = JSON.parse(localStorage.getItem(KEY) || "{}") || {},
+      kept = { edition: 2, volume: old.volume, reduced: old.reduced, sensitivity: old.sensitivity, invert: old.invert, detail: old.detail, guide: old.guide };
+    for (const key of journals) localStorage.removeItem(key);
+    localStorage.setItem(KEY, JSON.stringify(kept));
+  } catch {
+    // Without storage there is nothing to clear.
+  }
+}
+beginAgain();
 // Solen starts with three hearts and can earn three more.
 export const maxHearts = 3;
 export const mostHearts = 6;

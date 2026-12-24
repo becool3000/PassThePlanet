@@ -110,14 +110,14 @@ body.opening #skymap {
 #title button:active {
   scale: 0.96;
 }
-#title.options:before {
+#title:is(.options, .asking):before {
   content: "";
   position: absolute;
   inset: 0;
   background: #071d3da8;
   z-index: 1;
 }
-#title.options nav {
+#title:is(.options, .asking) nav {
   top: 50%;
   left: 50%;
   z-index: 2;
@@ -127,6 +127,17 @@ body.opening #skymap {
   padding: 0.7em;
   font-size: 0.78em;
   gap: 0.48em;
+}
+#title.asking nav {
+  width: min(88vw, 17em);
+}
+#title nav p {
+  margin: 0.1em 0.3em 0.35em;
+  font-size: 0.7em;
+  line-height: 1.32;
+  text-align: center;
+  text-wrap: balance;
+  color: #fff6de;
 }
 #title.story {
   background: linear-gradient(#0c0d26 0 5%, transparent 5% 84%, #050e26a6 95%, #0c0d26 95%);

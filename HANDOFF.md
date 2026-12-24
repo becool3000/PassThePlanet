@@ -15,6 +15,8 @@ See [development and asset credits](CREDITS.md).
 - **Black gloops** only live at the rifts and in the core. None wander the planet any more.
 - **The core.** With eight shards the first rift becomes the way down. Under the planet Solen meets an echo of themself, then a giant, and then an empty place that no blade can touch. The ending puts the whole planet in flower.
 - **Lost and found.** Each far rift gives back something a mentor lost. Take it home. Every second return adds a heart, up to six. The Journal’s World page lists open rifts, shards and anything Solen is carrying.
+- **On the water** Solen swims a front crawl and treads water at rest.
+- **Start from the beginning** on the title screen clears the journey on that device after asking first. Settings stay.
 - **The title pictures** are new paintings of the poppy meadow.
 - **The Wayfinder Blade** has a three-stroke combo on F, left click while the mouse is locked, RB or the Blade touch button. RB no longer runs. RT still does.
 - **Story and interface text** now describe Solen as a spark of Jamference. See [the story](lore/LORE.md).
