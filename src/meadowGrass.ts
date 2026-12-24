@@ -5,7 +5,6 @@ import * as T from "three";
 import { climateAt, height, place, R } from "./world";
 import { randomStream } from "./models";
 import { blightUniforms, drainedGLSL, witherGLSL } from "./blight";
-import { celGLSL } from "./cel";
 import sheet from "./meadow-cards.webp?url&inline";
 
 function cards() {
@@ -87,11 +86,11 @@ export function createMeadowGrass(scene: T.Scene) {
         .replace("#include <normal_fragment_begin>", "#include <normal_fragment_begin>\nnormal=normalize(vNormal);")
         .replace(
           "#include <opaque_fragment>",
-          `${celGLSL}
-        // The roots sink into the teal of the lawn, and the tips stay clear.
+          `// The roots sink into the teal of the lawn, and the tips stay clear.
         outgoingLight*=mix(vec3(.66,.84,.90),vec3(1.),smoothstep(0.,.42,rise));
         outgoingLight=wither(outgoingLight,faded);
-        #include <opaque_fragment>`,
+        #include <opaque_fragment>
+        gl_FragColor.a=0.;`,
         );
   };
 

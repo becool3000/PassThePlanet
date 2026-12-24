@@ -2,7 +2,7 @@
 // Source primitives are shared. Only the final position/normal/colour arrays
 // are uploaded to the GPU. Coordinates are local metres, with +Y up.
 import * as T from "three";
-import { cel, celGLSL, inked } from "./cel";
+import { cel, inked } from "./cel";
 import { blightUniforms, drainedGLSL, witherGLSL } from "./blight";
 
 // Six flat centres with a soft bevel along the twelve edges. Built once
@@ -226,8 +226,6 @@ const yAxis = new T.Vector3(0, 1, 0);
 // on the actual shot through Drip, even if the camera aims well ahead.
 export const sightTarget = { value: new T.Vector3() };
 export function clearView<M extends T.Material>(mat: M): M {
-  // Everything built from paint takes the light in two flat planes.
-  const flat = mat instanceof T.MeshLambertMaterial || mat instanceof T.MeshPhongMaterial;
   mat.onBeforeCompile = (shader) => {
     shader.uniforms.dripEye = sightTarget;
     blightUniforms(shader);
@@ -245,11 +243,16 @@ export function clearView<M extends T.Material>(mat: M): M {
       faded=drained((modelMatrix*rooted).xyz);`,
       );
     shader.fragmentShader =
-      "varying vec3 eyeSpace;uniform vec3 dripEye;varying float faded;\n" +
+      "varying vec3 eyeSpace;uniform vec3 dripEye;varying float faded;float lineKept=1.;\n" +
       witherGLSL +
       shader.fragmentShader.replace(
         "#include <opaque_fragment>",
-        (flat ? celGLSL : "") + "\n#include <opaque_fragment>\ngl_FragColor.rgb=wither(gl_FragColor.rgb,faded);",
+        `#include <opaque_fragment>
+        gl_FragColor.rgb=wither(gl_FragColor.rgb,faded);
+        // A dissolving surface is full of holes. Don't ink each of them.
+        #ifdef OPAQUE
+        gl_FragColor.a=lineKept;
+        #endif`,
       ).replace(
         "#include <clipping_planes_fragment>",
         `
@@ -263,6 +266,7 @@ export function clearView<M extends T.Material>(mat: M): M {
         mask=max(mask,1.-smoothstep(.24,.63,lead));
         float p=fract(52.982*fract(dot(gl_FragCoord.xy,vec2(.06711,.00584))));
         if(p>mask)discard;
+        if(mask<.999)lineKept=0.;
       }`,
       );
   };

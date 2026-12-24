@@ -7,7 +7,7 @@ const ease = T.MathUtils.smootherstep;
 // The two tides share an orbit before they collide. All the particles are
 // in world space. The same actor and camera carry through to the headland.
 export function jamference(
-  renderer: T.WebGLRenderer,
+  render: (scene: T.Scene, camera: T.PerspectiveCamera) => void,
   world: T.Scene,
   camera: T.PerspectiveCamera,
   actor: T.Group,
@@ -178,7 +178,7 @@ export function jamference(
       planet.position.y = reduced ? 0 : -2.8 * ease(t, 4.62, 6.49);
       actor.scale.setScalar(ease(t, 4.58, 5.76) * 1.45);
       actor.position.set(0, -1.04 + (reduced ? 0 : 0.18 * Math.sin(3 * t) - ease(t, 7.26, 8) * 5), 0);
-      renderer.render(stars, lens);
+      render(stars, lens);
     } else {
       if (actor.parent !== world) land();
       const f = reduced ? 1 : ease(t, 8, 11.75);
@@ -194,7 +194,7 @@ export function jamference(
         const squash = 1 - 0.35 * Math.exp(-110 * dt * dt) + 0.14 * Math.min(1, y);
         actor.scale.set(1 / Math.sqrt(squash), squash, 1 / Math.sqrt(squash));
       }
-      renderer.render(world, camera);
+      render(world, camera);
     }
   }
   return {

@@ -562,17 +562,10 @@ export function landscape(scene: T.Scene) {
     vec2 sheet=face.y>max(face.x,face.z)?coast.xz:face.x>face.z?coast.yz:coast.xy;
     float broad=dabs(sheet*.42),small=dabs(sheet*1.15+7.);
     float dab=broad*.6+small*.4;
-    #if NUM_DIR_LIGHTS > 0
-    vec3 sunHue=directionalLights[0].color;
-    #else
-    vec3 sunHue=vec3(1.);
-    #endif
-    float sunny=dot(reflectedLight.directDiffuse,vec3(1.))*PI/(dot(diffuseColor.rgb*sunHue,vec3(1.))+1e-4);
-    float lit=smoothstep(.36,.42,sunny+.16*dab);
-    float air=dot(reflectedLight.indirectDiffuse/max(diffuseColor.rgb,vec3(1e-3)),vec3(.3333));
+    float lit=smoothstep(.36,.42,celSun+.16*dab);
     vec3 pigmented=diffuseColor.rgb*(1.+.11*dab);
     outgoingLight=mix(pigmented*vec3(.62,.86,.95)+vec3(0.,.01,.02)*daylight,pigmented*vec3(1.08,1.04,.88),lit)
-      *(air*mix(1.28,1.,lit)+sunHue*RECIPROCAL_PI*.88*lit);
+      *(celGrey*mix(1.28,1.,lit)+sunHue*RECIPROCAL_PI*.88*lit);
     if(depth<-.08){
       vec3 d=coast;
       float u=dot(d,vec3(.87,.51,-.34));
@@ -609,7 +602,9 @@ export function landscape(scene: T.Scene) {
       outgoingLight+=vec3(.18,.62,.58)*(.46*ray+.10)*(1.-smoothstep(10.,34.,depth));
     }
     outgoingLight=wither(outgoingLight,drained(coast));
-    #include <opaque_fragment>`,
+    #include <opaque_fragment>
+    // The ink pass draws the brow of a hill, but no folds in the lawn.
+    gl_FragColor.a=.5;`,
       );
   };
   const seaMat = new T.MeshPhongMaterial({

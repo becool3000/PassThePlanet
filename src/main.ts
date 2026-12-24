@@ -22,12 +22,13 @@ import { GUARDIAN } from "./guardianconfig";
 import { clearings } from "./atlas";
 import { title } from "./title";
 import { jamference } from "./jamference";
+import { createInk } from "./ink";
 const scene = new T.Scene(),
   camera = new T.PerspectiveCamera(57, 1, 0.05, 650);
 const arrival = document.getElementById("arrival");
 function createRenderer() {
   try {
-    return new T.WebGLRenderer({ antialias: true });
+    return new T.WebGLRenderer();
   } catch (error) {
     const reason = arrival?.querySelector("span");
     if (reason)
@@ -43,10 +44,13 @@ renderer.shadowMap.type = T.PCFShadowMap;
 renderer.toneMapping = T.ACESFilmicToneMapping;
 renderer.toneMappingExposure = 1.08;
 renderer.outputColorSpace = T.SRGBColorSpace;
+// The ink pass smooths its own frame, so the page needs no antialiasing.
+const ink = createInk(renderer);
 let detail = true;
 function resize() {
   renderer.setPixelRatio(Math.min(devicePixelRatio, detail ? CONFIG.maxPixelRatio : 0.85));
   renderer.setSize(innerWidth, innerHeight);
+  ink.resize(detail);
   camera.aspect = innerWidth / innerHeight;
   camera.updateProjectionMatrix();
 }
@@ -438,7 +442,7 @@ function frame(dt: number, establishing = false) {
     camera.updateMatrixWorld();
     sightTarget.value.copy(actor.position).addScaledVector(drawUp, 0.83).applyMatrix4(camera.matrixWorldInverse);
   } else sightTarget.value.set(0, 0, 0);
-  renderer.render(scene, camera);
+  ink.render(scene, camera);
 }
 // @frame-end
 function loop() {
@@ -535,7 +539,7 @@ let opening = direct
       (caption) => {
         release();
         frame(0, true);
-        return jamference(renderer, scene, camera, actor, motion.reduced, caption);
+        return jamference(ink.render, scene, camera, actor, motion.reduced, caption);
       },
       controls.leaveTitle,
     );

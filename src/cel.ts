@@ -5,22 +5,37 @@ import { smoothNormals } from "./glb";
 
 export const INK = 0x2b2030;
 
-// Replace the smooth falloff of a Lambert surface with two flat planes. The
-// cast shadow joins the shaded plane, and shade stays a warm mauve colour.
-export const celGLSL = `
+// Solen's light belongs to the whole planet. Every lit material in the game
+// ends its lighting with this step: the smooth falloff becomes two flat
+// planes, cast shadows join the shaded one, gloss goes, and shade stays a warm
+// mauve. Surfaces that paint their own planes can read celSun and celGrey.
+const celGLSL = `
+#if defined(LAMBERT) || defined(PHONG)
   #if NUM_DIR_LIGHTS > 0
   vec3 sunHue=directionalLights[0].color;
   #else
-  vec3 sunHue=vec3(1.4);
+  vec3 sunHue=vec3(1.);
   #endif
+  vec3 celBase=max(diffuseColor.rgb,vec3(1e-3));
+  vec3 celAir=reflectedLight.indirectDiffuse/celBase;
+  float celGrey=dot(celAir,vec3(.3333));
   float celSun=dot(reflectedLight.directDiffuse,vec3(1.))*PI/(dot(diffuseColor.rgb*sunHue,vec3(1.))+1e-4);
+  #if NUM_DIR_LIGHTS > 0
   float celEdge=max(fwidth(celSun),.012);
   float celLit=smoothstep(.27-celEdge,.27+celEdge,celSun);
-  vec3 celAir=reflectedLight.indirectDiffuse/max(diffuseColor.rgb,vec3(1e-3));
-  float celGrey=dot(celAir,vec3(.3333));
-  outgoingLight=diffuseColor.rgb*(mix(celAir,vec3(celGrey),.55)*mix(vec3(.93,.80,.95),vec3(1.),celLit)
-    +sunHue*RECIPROCAL_PI*.86*celLit)+totalEmissiveRadiance;
+  // Lamps still add their own glow over the two planes.
+  vec3 celLamp=max(reflectedLight.directDiffuse/celBase-sunHue*RECIPROCAL_PI,vec3(0.));
+  reflectedLight.directDiffuse=diffuseColor.rgb*(sunHue*RECIPROCAL_PI*.86*celLit+celLamp);
+  reflectedLight.indirectDiffuse=diffuseColor.rgb*mix(celAir,vec3(celGrey),.55)*mix(vec3(.93,.80,.95),vec3(1.),celLit);
+  reflectedLight.directSpecular=vec3(0.);
+  #endif
+#endif
 `;
+if (!T.ShaderChunk.lights_fragment_end.includes("celSun")) T.ShaderChunk.lights_fragment_end += celGLSL;
+
+// Solen carries a line of their own. While the ink pass runs, this is 0 and
+// tells it to leave them alone. See src/ink.ts.
+export const screenLine = { value: 1 };
 
 // Loose dabs of a flat brush. Each covers the ones below it and carries a
 // tone from -1 to 1. They melt into one wash before they are too small to see.
@@ -63,6 +78,7 @@ export function cel(
   mat.customProgramCacheKey = () =>
     "cel" + (dyes ? "-dye" + dyes.value.length : "") + (face ? "-face" : "") + (drape ? "-drape" : "");
   mat.onBeforeCompile = (shader) => {
+    shader.uniforms.screenLine = screenLine;
     if (dyes) shader.uniforms.dyes = dyes;
     if (drape) shader.uniforms.drape = drape;
     if (face) {
@@ -82,6 +98,7 @@ export function cel(
             (face ? "facePos=position;\n" : ""),
         );
     shader.fragmentShader =
+      "uniform float screenLine;\n" +
       (face ? "varying vec3 facePos;uniform sampler2D faceSheet;uniform vec2 faceCell;\n" : "") +
       shader.fragmentShader
         .replace(
@@ -95,7 +112,7 @@ export function cel(
       diffuseColor.rgb=mix(diffuseColor.rgb,drawn.rgb,drawn.a*onFace);`
               : ""),
         )
-        .replace("#include <opaque_fragment>", celGLSL + "\n#include <opaque_fragment>");
+        .replace("#include <opaque_fragment>", "#include <opaque_fragment>\ngl_FragColor.a=screenLine;");
   };
   return mat;
 }
@@ -105,6 +122,10 @@ function line(drape?: Drape) {
   ink.customProgramCacheKey = () => "ink-line" + (drape ? "-drape" : "");
   ink.onBeforeCompile = (shader) => {
     if (drape) shader.uniforms.drape = drape;
+    shader.uniforms.screenLine = screenLine;
+    shader.fragmentShader =
+      "uniform float screenLine;\n" +
+      shader.fragmentShader.replace("#include <opaque_fragment>", "#include <opaque_fragment>\ngl_FragColor.a=screenLine;");
     // Hold the line near two pixels at play distance and let it thin far away.
     shader.vertexShader =
       "attribute vec3 inkNormal;\n" +

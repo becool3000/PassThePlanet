@@ -27,10 +27,12 @@ Every unit direction gets one climate. `climateAt` chooses the closest district 
 
 ## Flat colour, ink and gouache
 
-Figures and scenery are painted in two ways. Solen, the mentors and the villagers are flat colour with one hard-edged shadow and a fine dark line. The land behind them has no line: sun and shade are two planes that meet along loose dabs of paint.
+Figures and scenery are painted in two ways. Solen, the people, animals, gloops, buildings and props are flat colour with one hard-edged shadow and a fine dark line. On the land, sun and shade are two planes that meet along loose dabs of paint, and only the brow of a hill takes a line.
 
-- `cel()` in `src/cel.ts` is the figure material. `inked(mesh)` adds the line, which stays about two pixels wide at play distance. `dabGLSL` lays the brush dabs for ground and leaves. Shade always leans to mauve or teal, never grey.
-- `clearView` in `src/models.ts` gives every painted prop the same two planes. Glowing parts keep their own light.
+- **Light.** `src/cel.ts` adds one step to the end of Three’s Lambert and Phong lighting, so every lit material in the game gets the same two flat planes and no gloss. New materials need nothing extra. A shader can read `celSun`, `celLit` and `celGrey` to paint its own planes, as the ground and trees do.
+- **Ink.** `src/ink.ts` draws the world into a frame that keeps its depth, then inks outlines and sharp folds in a second pass. The HUD is not touched. Lines fade with distance and fog. The alpha a solid surface writes sets its line: 1 is outlines and folds, 0.5 is outlines only (the ground) and 0 is none (the meadow plants, and anything dissolving in front of the camera). Transparent materials that skip the depth buffer get no line.
+- **Solen’s own line.** `inked(mesh)` wraps a figure in a line that also works in portraits. The ink pass leaves Solen alone.
+- Always draw through `ink.render`. Light graphics keeps the line but drops its smoothing. `dabGLSL` lays the brush dabs for ground and leaves. Shade leans to mauve or teal, never grey.
 - Solen’s eight forms are dyes. Add or change one in `wardrobe` in `src/drip.ts`. Materials named `tunic`, `scarf` and `trim` in the model take the dye.
 - Solen has real joints. The animation moves the hands and feet, then `settle()` bends the elbows and knees to reach them and pulls back anything too far away. Lengths are in `shoulder` and `hip`. Crown, crests, band and lantern sit in `headwear`, wing pins in `backwear`.
 

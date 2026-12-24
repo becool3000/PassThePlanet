@@ -7,7 +7,7 @@ See [development and asset credits](CREDITS.md).
 ## What changed in Turn 4
 
 - **Solen** replaces Drip as the hero. The backstory, moves, mentors, gems and saves carry over. `src/drip.ts` and the save key `planet.drip.v1` keep their names.
-- **The look** is new. Solen is a drawn figure with real arms and legs, eight painted faces, flat colour and an ink line. The mentors and villagers share the ink. Ground and trees are laid in with loose dabs. [DESIGN.md](DESIGN.md) explains how to add to it.
+- **The look** is new. Solen is a drawn figure with real arms and legs, eight painted faces, flat colour and an ink line. The same flat light and ink line cover the whole planet, from gloops and animals to houses and gems. Ground and trees are laid in with loose dabs. [DESIGN.md](DESIGN.md) explains how to add to it.
 - **The meadow** on Sunrise Headland is painted grass, poppies, buttercups and daisies. Light graphics hides it.
 - **The Hollow wakes.** A first visit now opens a story. The planet shakes, a rift tears Sunrise Headland and the colour drains out of the ground around it. Closing it earns the first of eight heart shards. The other seven rifts, the core and the last battle are still to come.
 - **The Wayfinder Blade** has a three-stroke combo on F, left click while the mouse is locked, RB or the Blade touch button. RB no longer runs. RT still does.

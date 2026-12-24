@@ -17,6 +17,7 @@ const server = await createServer({
       import * as T from "three";
       import {createDrip} from "./src/drip.ts";
       import {faceReady} from "./src/expression.ts";
+      import {inked} from "./src/cel.ts";
       import {Motion} from "./src/motion.ts";
       import {teacher,local} from "./src/locals.ts";
       import {gloop} from "./src/gloops.ts";
@@ -33,6 +34,13 @@ const server = await createServer({
       sun.position.set(-7.2,9.2,7.2);
       const fill=new T.HemisphereLight(0xfffbff,0xf2cfba,1.72);
       scene.add(sun,fill);
+      // In play the ink pass outlines these. A portrait has no such pass.
+      function outlined(obj){
+        const shapes=[];
+        obj.traverse(o=>{if(o.isMesh&&!o.isInstancedMesh&&!o.material.transparent)shapes.push(o)});
+        for(const o of shapes)inked(o);
+        return obj;
+      }
       function portrait(obj,tile,scale,y,angle){
         const camera=new T.OrthographicCamera(-scale,scale,scale,-scale,.1,64);
         camera.position.set(0,y+2,14);
@@ -66,7 +74,7 @@ const server = await createServer({
       for(const [i,f] of ["forest","fire","ice","star"].entries()){
         portrait(teacher(f).body,16+i,[1.69,1.67,1.53,2.01][i],[1.38,1.24,1.21,1.46][i],.19);
       }
-      portrait(gloop(),7,.71,.515,-.25);
+      portrait(outlined(gloop()),7,.71,.515,-.25);
       window.strip=renderer.domElement.toDataURL("image/webp",.925);
       // A separate sheet keeps the original order for Drip and the mentors.
       rows=3;
@@ -75,6 +83,7 @@ const server = await createServer({
       for(const [i,key] of species.entries()){
         const obj=critter(key);
         flap(obj,key,1.143,.16,true);
+        outlined(obj);
         portrait(obj,i,half[i],key==="star"?-.138:.057,.33);
       }
       window.animals=renderer.domElement.toDataURL("image/webp",.92);

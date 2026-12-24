@@ -91,10 +91,12 @@ export function gloop(region: Region = "meadow") {
       "#include <opaque_fragment>",
       `
       float rim=1.-clamp(dot(normalize(vViewPosition),normal),0.,1.);
-      float spot=pow(max(0.,dot(normal,normalize(vec3(-.48,.67,.57)))),48.);
-      float shine=pow(max(0.,dot(normal,normalize(vec3(-.3,.82,.55)))),176.);
-      outgoingLight+=vec3(.22,.42,.81)*pow(rim,3.)*smoothstep(-.96,.65,normal.y);
-      outgoingLight+=vec3(.66,.77,1.)*(spot*.68+shine);
+      // Drawn like the rest of the cast: a lit plane, a hard blue rim that
+      // keeps the outline clear of dark ground, and one clean highlight.
+      float spot=dot(normal,normalize(vec3(-.48,.67,.57)));
+      outgoingLight+=vec3(.016,.018,.05)*celLit;
+      outgoingLight+=vec3(.13,.25,.52)*smoothstep(.60,.64,rim)*smoothstep(-.5,-.4,normal.y);
+      outgoingLight+=vec3(.62,.72,.95)*smoothstep(.962,.968,spot);
       #include <opaque_fragment>`,
     );
   };
