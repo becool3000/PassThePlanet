@@ -111,11 +111,14 @@ function flight(side: number, at: number, now: number, out: T.Vector3) {
     const s = Math.min(at, meet),
       settle = 1 - smooth(s, 21, 28);
     const far = 24 * (1 - smooth(s, -7, 6.5));
-    const r = 7.5 + settle * (1.6 + 0.9 * Math.sin(0.83 * s + side * 1.3)) + far;
     // One gains on the other until they swim side by side, then falls away.
     const chase = 1.3 * settle * side * Math.sin(0.25 * (s - 11));
     const turn = 0.62 * (s - meet) - (PI / 2) * side + chase;
-    const lift = settle * side * 2.1 * Math.sin(0.93 * (s - meet)),
+    // Their rings are linked, one leaning in where the other leans out, so
+    // wherever both bodies lie along the same stretch they stay well apart.
+    const apart = 2.2 * side * (1 - smooth(s, 25.5, meet));
+    const r = 7.5 - 0.8 * settle - apart * Math.sin(turn) + far,
+      lift = apart * Math.cos(turn),
       w = r * Math.sin(turn);
     out.set(r * Math.cos(turn), -w * tiltY + lift * tiltZ, w * tiltZ + lift * tiltY);
     if (at <= meet) return out;
