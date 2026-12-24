@@ -48,9 +48,10 @@ function light() {
     uniform float time,ghost;varying float lit,edge,along;
     void main(){
       float wave=pow(.5+.5*sin(along*34.-time*2.6),6.);
-      float rim=smoothstep(.62,.96,abs(edge));
-      vec3 c=mix(vec3(1.,.86,.52),vec3(1.5,1.32,.94),rim*.8+wave*.55);
-      float a=mix(ghost*(.10+.34*rim)*(.7+.3*sin(time*2.+along*40.)),.93,lit);
+      float rim=smoothstep(.55,.97,abs(edge));
+      // Amber glass, lit from within, with the light running up it in waves.
+      vec3 c=mix(vec3(1.,.44,.07),vec3(1.6,.98,.32),clamp(rim*.85+wave*.7,0.,1.));
+      float a=mix(ghost*(.10+.34*rim)*(.7+.3*sin(time*2.+along*40.)),.66+.30*rim+.2*wave,lit);
       c=mix(vec3(.72,.60,1.2),c,lit);
       if(a<.01)discard;
       gl_FragColor=vec4(c,a);

@@ -130,7 +130,7 @@ export function gear(model: T.Group, head: T.Group, back: T.Group, pivot: T.Grou
     lamp.visible = m.accessory === "lamp";
     band.visible = m.accessory === "band";
     if (band.visible) {
-      band.position.set(-0.011, 1.5, tip * 0.084);
+      band.position.set(-0.011, 1.6, tip * 0.084);
       band.rotation.x = tip * 0.135;
       ties.rotation.x = m.reduced
         ? 0.32

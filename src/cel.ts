@@ -5,7 +5,7 @@ import { smoothNormals } from "./glb";
 
 export const INK = 0x2b2030;
 
-// Solen's light belongs to the whole planet. Every lit material in the game
+// Caelumbra's light belongs to the whole planet. Every lit material in the game
 // ends its lighting with this step: the smooth falloff becomes two flat
 // planes, cast shadows join the shaded one, gloss goes, and shade stays a warm
 // mauve. Surfaces that paint their own planes can read celSun and celGrey.
@@ -33,7 +33,7 @@ const celGLSL = `
 `;
 if (!T.ShaderChunk.lights_fragment_end.includes("celSun")) T.ShaderChunk.lights_fragment_end += celGLSL;
 
-// Solen carries a line of their own. While the ink pass runs, this is 0 and
+// Caelumbra carries a line of their own. While the ink pass runs, this is 0 and
 // tells it to leave them alone. See src/ink.ts.
 export const screenLine = { value: 1 };
 
@@ -59,28 +59,18 @@ float dabs(vec2 q){
 `;
 
 export type Dyes = { value: T.Color[] };
-// The skirt of the tunic gives way to a rising knee. The four numbers are the
-// push at the hem: front left, front right, back left and back right.
-export type Drape = { value: T.Vector4 };
-const drapeGLSL = `
-  float hang=clamp((.3-position.y)/.3,0.,1.);
-  vec2 legs=vec2(smoothstep(.07,-.09,position.x),smoothstep(-.07,.09,position.x));
-  transformed.z+=hang*(dot(legs,drape.zw)*smoothstep(0.,.09,position.z)-dot(legs,drape.xy)*smoothstep(0.,.09,-position.z));
-`;
 // `dyes` recolours marked cloth in play. `face` draws the expression sheet
 // across the front of the head: xy is the cell, counted from the top left.
 export function cel(
   dyes?: Dyes,
   face?: { sheet: { value: T.Texture | null }; cell: { value: T.Vector2 }; kindled: { value: number } },
-  drape?: Drape,
 ) {
   const mat = new T.MeshLambertMaterial({ vertexColors: true });
   mat.customProgramCacheKey = () =>
-    "cel" + (dyes ? "-dye" + dyes.value.length : "") + (face ? "-face" : "") + (drape ? "-drape" : "");
+    "cel" + (dyes ? "-dye" + dyes.value.length : "") + (face ? "-face" : "");
   mat.onBeforeCompile = (shader) => {
     shader.uniforms.screenLine = screenLine;
     if (dyes) shader.uniforms.dyes = dyes;
-    if (drape) shader.uniforms.drape = drape;
     if (face) {
       shader.uniforms.faceSheet = face.sheet;
       shader.uniforms.faceCell = face.cell;
@@ -89,13 +79,13 @@ export function cel(
     shader.vertexShader =
       (dyes ? `attribute float dye;uniform vec3 dyes[${dyes.value.length}];\n` : "") +
       (face ? "varying vec3 facePos;\n" : "") +
-      (drape ? "uniform vec4 drape;\n" : "") +
       shader.vertexShader
-        .replace("#include <begin_vertex>", "#include <begin_vertex>\n" + (drape ? drapeGLSL : ""))
         .replace(
           "#include <color_vertex>",
           "#include <color_vertex>\n" +
-            (dyes ? "int cloth=int(dye+.5);if(cloth>0)vColor.rgb=dyes[cloth-1];\n" : "") +
+            (dyes
+              ? "int cloth=int(dye+.5);if(cloth>0)vColor.rgb=dyes[cloth-1]*(1.-.55*max(0.,dye-float(cloth)));\n"
+              : "") +
             (face ? "facePos=position;\n" : ""),
         );
     shader.fragmentShader =
@@ -106,7 +96,7 @@ export function cel(
           "#include <color_fragment>",
           "#include <color_fragment>\n" +
             (face
-              ? `vec2 faceUv=vec2(.5-facePos.x/.46,(facePos.y+.25)/.46);
+              ? `vec2 faceUv=vec2(.5-facePos.x/.354,(facePos.y+.1925)/.354);
       vec2 faceAt=vec2((faceUv.x+faceCell.x)*.25,(faceUv.y+1.-faceCell.y)*.5);
       vec4 drawn=texture2D(faceSheet,faceAt);
       if(kindled<1.&&faceCell.x+faceCell.y<.5){
@@ -121,7 +111,7 @@ export function cel(
           drawn.rgb=mix(drawn.rgb,spark,1.-smoothstep(.04,.13,abs(out1-front)));
         }
       }
-      float onFace=step(facePos.z,-.05)*step(.06,faceUv.x)*step(faceUv.x,.94)*step(.03,faceUv.y)*step(faceUv.y,.97);
+      float onFace=step(facePos.z,-.04)*step(.06,faceUv.x)*step(faceUv.x,.94)*step(.03,faceUv.y)*step(faceUv.y,.97);
       diffuseColor.rgb=mix(diffuseColor.rgb,drawn.rgb,drawn.a*onFace);`
               : ""),
         )
@@ -130,11 +120,10 @@ export function cel(
   return mat;
 }
 
-export function inkLine(color = INK, drape?: Drape) {
+export function inkLine(color = INK) {
   const ink = new T.MeshBasicMaterial({ color, side: T.BackSide });
-  ink.customProgramCacheKey = () => "ink-line" + (drape ? "-drape" : "");
+  ink.customProgramCacheKey = () => "ink-line";
   ink.onBeforeCompile = (shader) => {
-    if (drape) shader.uniforms.drape = drape;
     shader.uniforms.screenLine = screenLine;
     shader.fragmentShader =
       "uniform float screenLine;\n" +
@@ -142,9 +131,7 @@ export function inkLine(color = INK, drape?: Drape) {
     // Hold the line near two pixels at play distance and let it thin far away.
     shader.vertexShader =
       "attribute vec3 inkNormal;\n" +
-      (drape ? "uniform vec4 drape;\n" : "") +
       shader.vertexShader
-        .replace("#include <begin_vertex>", "#include <begin_vertex>\n" + (drape ? drapeGLSL : ""))
         .replace(
           "#include <project_vertex>",
           `vec4 mvPosition=modelViewMatrix*vec4(transformed,1.);
@@ -160,9 +147,9 @@ const plain = inkLine();
 
 // Add the ink line to a finished mesh. It shares the mesh's shape and moves
 // with it, and it never casts a shadow of its own.
-export function inked<M extends T.Mesh>(mesh: M, drape?: Drape) {
+export function inked<M extends T.Mesh>(mesh: M) {
   if (!mesh.geometry.getAttribute("inkNormal")) smoothNormals(mesh.geometry);
-  const outline = new T.Mesh(mesh.geometry, drape ? inkLine(INK, drape) : plain);
+  const outline = new T.Mesh(mesh.geometry, plain);
   outline.name = "ink";
   mesh.add(outline);
   return mesh;

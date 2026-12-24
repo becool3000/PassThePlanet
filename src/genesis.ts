@@ -681,7 +681,7 @@ export function genesis({ render, world, camera, actor, drip, light, reduced, ca
 
     actor.visible = x > 70.4;
     const blink = (x > 77.55 && x < 77.7) || (x > 78.45 && x < 78.58) || (x > 82.1 && x < 82.22);
-    drip.recline(1 - clamp((x - 79.9) / 5, 0, 1), x > 75.95 && !blink);
+    drip.recline(1 - clamp((x - 79.9) / 5, 0, 1), x > 75.95 && !blink, x);
     drip.kindle(smooth(x, 76.6, 78.2));
     drip.eye(-1, motes.eyes.value[0]).addScaledVector(above, 0.02);
     drip.eye(1, motes.eyes.value[1]).addScaledVector(above, 0.02);
