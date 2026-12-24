@@ -5,7 +5,7 @@
 // body and holds up a foot. Leaves, flowers, hoops, ropes and lights stay soft.
 import * as T from "three";
 import { beacons, mentors, pickups, secrets, villagers } from "./atlas";
-import { arches, at, bells, braziers, buds, dial, gustGates, mirrors, perches, valves } from "./excursions";
+import { arches, at, bells, braziers, buds, dial, fountain, gustGates, mirrors, perches, seedPatch, valves, ventsOfFire } from "./excursions";
 import { height, Obstacles, R } from "./world";
 
 // A column is this wide, and its height is kept in slices this deep.
@@ -25,7 +25,7 @@ export function solids(scene: T.Object3D, placed: Obstacles) {
     // Room to stand is kept round everything that has to be reached.
     clear = [
       ...[...pickups, ...secrets].map((p) => p.pos),
-      ...[beacons, arches, bells, braziers, buds, dial, gustGates, mirrors, valves].flat(),
+      ...[beacons, arches, bells, braziers, buds, dial, fountain, gustGates, mirrors, seedPatch, valves, ventsOfFire].flat(),
       ...Object.values(mentors),
       ...villagers.map((v) => v.pos),
       // The way in between the roots of the great tree.

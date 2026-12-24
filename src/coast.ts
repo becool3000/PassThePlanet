@@ -106,7 +106,7 @@ function yard() {
     [-7.05, -0.91, 1.05],
     [-11.8, -3.8, 1.19],
     [6.83, -2.5, 0.93],
-    [10, -5.4, 1.4],
+    [10.8, -2.4, 1.4],
     [-17, 7, 1.15],
     [11, 6, 1.21],
     [-10, 15, 1.03],
@@ -290,7 +290,8 @@ function shelf() {
     0.334,
     0.081,
   );
-  g.add(hard(g, p.bake()));
+  // A one-way landing with rules of its own: a spout lifts a diver up through it.
+  g.add(p.bake());
   return g;
 }
 function seaArch() {

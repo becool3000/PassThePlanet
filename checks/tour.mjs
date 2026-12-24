@@ -420,6 +420,7 @@ export function tour(input) {
         [12.5, 1.1],
       ];
       if (!i) move(at("fire", -11, 23));
+      move(at("fire", ...spots[i]), { radius: 1.2, limit: 3000 });
       settle(at("fire", ...spots[i]), "dash start " + i, [], 365, true);
       toward(basket, [2]);
       pause(46);
@@ -448,6 +449,7 @@ export function tour(input) {
     claim("quench");
     function vent(i, target) {
       const t = E.ventsOfFire[i];
+      move(t, { radius: 2, limit: 3000 });
       for (let j = 0; j < 870; j++) {
         if (motion.popped && P.velocity > 18) break;
         if (side(t) > 1.1) toward(t, []);
