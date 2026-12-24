@@ -24,6 +24,8 @@ Every unit direction gets one climate. `climateAt` chooses the closest district 
 - `src/world.ts` paints the ground, sea and foreground clouds by extending the built-in materials. `src/skylight.ts` holds the sky, haze and sunlight palette for each climate. `src/orchard.ts` shades the canopies.
 - Light added inside a shader ignores the sun. Scale it by the `daylight` uniform, which follows `day` from the frame loop, or it will glow at night.
 - `src/meadowGrass.ts` plants up to 6,200 crossed cards within 62 metres of the start: grass, leafy sprigs, coral poppies, buttercups and daisies. They share the painted sheet `src/meadow-cards.webp` and one draw. They have no collision and never affect play. Light graphics hides them and Reduce Motion stops the wind.
+- `src/wildGrass.ts` carries the same cards over the rest of the planet. It plants patches of about fourteen metres ahead of Solen and lifts them behind, in one draw, and a patch always grows back the same way. `countries` sets how thickly each climate grows, its height, tint and flowers. Worn paths, people, trunks, walls, the crater and the rift grounds stay clear.
+- Clouds have torn edges and three flat washes: white over blue by day, amber at dusk and lamplit gold over navy at night. The distant ones are in the sky shader and the near ones in `cloudMat`, both in `src/world.ts`. Keep their colours in step.
 
 ## Flat colour, ink and gouache
 
@@ -33,6 +35,7 @@ Figures and scenery are painted in two ways. Solen, the people, animals, gloops,
 - **Ink.** `src/ink.ts` draws the world into a frame that keeps its depth, then inks outlines and sharp folds in a second pass. The HUD is not touched. Lines fade with distance and fog. The alpha a solid surface writes sets its line: 1 is outlines and folds, 0.5 is outlines only (the ground) and 0 is none (the meadow plants, and anything dissolving in front of the camera). Transparent materials that skip the depth buffer get no line.
 - **Solen’s own line.** `inked(mesh)` wraps a figure in a line that also works in portraits. The ink pass leaves Solen alone.
 - Always draw through `ink.render`. Light graphics keeps the line but drops its smoothing. `dabGLSL` lays the brush dabs for ground and leaves. Shade leans to mauve or teal, never grey.
+- Solen has one iris of frost and one of ember, drawn on `src/solen-face.webp`. The opening film lights them with `drip.kindle`, from 0 (both brown) to 1. Leave it at 1 everywhere else.
 - Solen’s eight forms are dyes. Add or change one in `wardrobe` in `src/drip.ts`. Materials named `tunic`, `scarf` and `trim` in the model take the dye.
 - Solen has real joints. The animation moves the hands and feet, then `settle()` bends the elbows and knees to reach them and pulls back anything too far away. Lengths are in `shoulder` and `hip`. Crown, crests, band and lantern sit in `headwear`, wing pins in `backwear`.
 

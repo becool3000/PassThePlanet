@@ -6,6 +6,7 @@ import { climateAt, height, place, R } from "./world";
 import { randomStream } from "./models";
 import { blightUniforms, drainedGLSL, witherGLSL } from "./blight";
 import sheet from "./meadow-cards.webp?url&inline";
+import { wildGrass } from "./wildGrass";
 
 // Beds outside the headland can wait underground and stand up as a season
 // spreads. The numbers are its centre and how far it has reached.
@@ -168,10 +169,13 @@ export function createMeadowGrass(scene: T.Scene) {
 
   const field = bed(matrices, cells, tints);
   scene.add(field);
+  // Beyond the headland the same grass follows Solen over the whole planet.
+  const wild = wildGrass(scene, shape, cardPaint);
 
   // @frame-begin
-  function update(time: number, visible: boolean, detail: boolean, reduced: boolean) {
-    field.visible = visible && detail;
+  function update(time: number, visible: boolean, detail: boolean, reduced: boolean, pos: T.Vector3) {
+    field.visible = wild.bed.visible = visible && detail;
+    if (wild.bed.visible) wild.follow(pos);
     wind.value = reduced ? 0 : time;
   }
   // @frame-end
@@ -179,8 +183,9 @@ export function createMeadowGrass(scene: T.Scene) {
   return {
     bed,
     update,
+    avoid: wild.avoid,
     warmup(on: boolean) {
-      field.visible = on;
+      field.visible = wild.bed.visible = on;
     },
   };
 }

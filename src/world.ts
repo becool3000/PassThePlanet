@@ -180,6 +180,9 @@ export function climateAt(p: T.Vector3, blend?: Blend): Climate {
   return id;
 }
 const earth=soil(fields,R);
+const unseen = new T.Color();
+// How far a place is worn down to a path, from 0 to 1.
+export const worn = (p: T.Vector3) => earth(unseen, p);
 function districtShade(out: T.Color, p: T.Vector3, h: number) {
   const id = climateAt(p, mix);
   if (p.y > 0.923 && h < 0) return;
@@ -776,22 +779,35 @@ export function landscape(scene: T.Scene) {
   const dummy = new T.Object3D();
   // Painted Ghibli cumulus puffs: warm sunlit cream tops over soft lavender-blue undersides.
   const cloudMat = new T.MeshLambertMaterial({ color: 0xfff8eb });
-  cloudMat.customProgramCacheKey = () => "ghibli-cloud-v1";
+  cloudMat.customProgramCacheKey = () => "torn-cloud";
   cloudMat.onBeforeCompile = (shader) => {
     shader.uniforms.daylight = daylight;
     shader.vertexShader =
-      "varying float cloudTop;\n" +
-      shader.vertexShader.replace("#include <begin_vertex>", "#include <begin_vertex>\ncloudTop=position.y;");
+      "varying vec3 cloudAt;varying float cloudSeed;\n" +
+      shader.vertexShader.replace(
+        "#include <begin_vertex>",
+        "#include <begin_vertex>\ncloudAt=position;cloudSeed=floor(mod(instanceMatrix[3].x*.7+instanceMatrix[3].z*.3,40.));",
+      );
     shader.fragmentShader =
-      "varying float cloudTop; uniform float daylight;\n" +
+      "varying vec3 cloudAt;varying float cloudSeed; uniform float daylight;\n" +
+      dabGLSL +
       shader.fragmentShader.replace(
         "#include <opaque_fragment>",
         `
-      float puff=smoothstep(-.85,.68,cloudTop);
-      vec3 under=vec3(.59,.70,.91);
-      vec3 lit=vec3(1.,.965,.89);
-      outgoingLight=mix(under,lit,puff)*(.68+.42*dot(outgoingLight,vec3(.3,.5,.2)))*mix(vec3(.22,.27,.40),vec3(1.),daylight);
-      #include <opaque_fragment>`,
+      // Gouache cloud: a torn edge and three flat washes, laid on in dabs.
+      vec2 round1=vec2(atan(cloudAt.x,cloudAt.z)*2.4+cloudSeed,cloudAt.y*2.6+cloudSeed*3.);
+      float tear=dabs(round1)*.65+dabs(round1*2.3+5.)*.35;
+      float rim=abs(dot(normalize(vNormal),normalize(vViewPosition)));
+      if(rim<.32+.24*tear)discard;
+      float puff=cloudAt.y*.5+celSun*.42+tear*.2;
+      float dusk=smoothstep(0.,.35,daylight)*(1.-smoothstep(.55,.95,daylight));
+      vec3 under=mix(mix(vec3(.035,.05,.13),vec3(.46,.58,.82),daylight),vec3(.27,.23,.42),dusk*.6);
+      vec3 middle=mix(mix(vec3(.10,.12,.18),vec3(.80,.86,.95),daylight),vec3(.74,.49,.46),dusk*.6);
+      vec3 bright=mix(mix(vec3(.40,.28,.12),vec3(1.,.965,.88),daylight),vec3(1.,.68,.33),dusk*.8);
+      outgoingLight=mix(mix(under,middle,smoothstep(-.12,-.04,puff)),bright,smoothstep(.30,.38,puff));
+      #include <opaque_fragment>
+      // Clouds are painted without a line.
+      gl_FragColor.a=0.;`,
       );
   };
   const clouds = new T.InstancedMesh(new T.SphereGeometry(1, 14, 10), cloudMat, 320);
@@ -838,6 +854,13 @@ export function landscape(scene: T.Scene) {
       varying vec3 dir;
       uniform vec3 horizon,zenith,up,sun,biome;
       uniform float day,drain,space;
+      float puff(vec3 p){
+        vec3 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);
+        vec4 a=vec4(0.,1.,0.,1.)+i.x,b=vec4(0.,0.,1.,1.)+i.y;
+        vec4 k=a*127.1+b*311.7+i.z*74.7;
+        vec4 lo=fract(sin(k)*43758.5453),hi=fract(sin(k+74.7)*43758.5453),m=mix(lo,hi,f.z);
+        return mix(mix(m.x,m.y,f.x),mix(m.z,m.w,f.x),f.y);
+      }
       void main(){
         vec3 ray=normalize(dir);
         float h=dot(ray,up);
@@ -847,25 +870,32 @@ export function landscape(scene: T.Scene) {
         vec3 col=mix(warmEdge,zenith,smoothstep(-.14,.52,h));
         float sunGlow=pow(disc,8.)*.44+pow(disc,64.)*.62+smoothstep(.9962,.9969,disc)*1.35;
         col+=vec3(1.,.84,.52)*day*sunGlow;
-        // Billowing painted Ghibli cumulus cloud banks with warm sunlit tops & lavender undersides.
-        if (h>-.02 && h<.72 && day>.01) {
-          vec3 q=(ray-up*h)/(max(h,.02)+.18);
-          float drift=.022*biome.z;
-          float x=dot(q,vec3(4.1,1.5,2.2))+drift;
-          float z=dot(q,vec3(-1.4,2.8,4.0))-drift*.35;
-          float body=sin(x+.55*cos(z))+cos(z+sin(x*1.55))+.48*sin(x*2.7+z*2.15)+.19*sin(5.4*z+2.9*x);
-          float high=smoothstep(.42,1.22,body)*smoothstep(-.01,.13,h)*(1.-smoothstep(.30,.70,h));
-          float topLight=smoothstep(-.25,.85,body*.52+disc*.75+h*1.1);
-          vec3 cloudShade=mix(vec3(.56,.66,.86),vec3(.78,.60,.74),smoothstep(.65,.12,day));
-          vec3 cloudLit=mix(vec3(1.,.96,.88),vec3(1.,.82,.64),smoothstep(.6,.08,day));
-          vec3 cloudCol=mix(cloudShade,cloudLit,topLight);
-          col=mix(col,cloudCol,high*day*.78);
+        // Clouds as a brush leaves them: torn edges and three flat washes, white
+        // over blue by day, amber at dusk, and lamplit gold over navy at night.
+        float cover=0.;
+        if(h>0.&&space<1.){
+          vec3 q=(ray-up*h)/(h+.16)*1.25+up*1.5+vec3(.006,0.,.0045)*biome.z;
+          vec3 toSun=sun-up*dot(sun,up);
+          toSun/=max(.2,length(toSun));
+          float n=puff(q)*.5+puff(q*2.07+3.1)*.25+puff(q*4.3+7.7)*.125+puff(q*8.9+1.9)*.07+puff(q*18.3+4.3)*.035;
+          vec3 l=q+toSun*.17;
+          float beyond=puff(l)*.5+puff(l*2.07+3.1)*.25+puff(l*4.3+7.7)*.125;
+          float thick=n+.26*(puff(q*.5+9.)-.5)-.53;
+          cover=smoothstep(0.,.03,thick)*smoothstep(.012,.13,h);
+          float value=.42+(n-.05-beyond)*2.6-thick*1.1;
+          float dusk=smoothstep(0.,.35,day)*(1.-smoothstep(.55,.95,day));
+          vec3 under=mix(mix(vec3(.030,.045,.12),vec3(.42,.55,.80),day),vec3(.25,.22,.42),dusk*.6);
+          vec3 middle=mix(mix(vec3(.10,.12,.17),vec3(.80,.87,.96),day),vec3(.72,.48,.46),dusk*.6);
+          vec3 bright=mix(mix(vec3(.52,.35,.12),vec3(1.,.965,.88),day),vec3(1.,.66,.30),dusk*.8);
+          vec3 cloud=mix(mix(under,middle,smoothstep(.30,.38,value)),bright,smoothstep(.50,.58,value));
+          col=mix(col,mix(warmEdge,cloud,smoothstep(0.,.24,h)),cover*.95);
         }
         vec3 grid=floor(ray*375.);
         float star=fract(sin(dot(grid,vec3(213.2,18.57,71.321)))*10972.);
         float galaxy=biome.x, frost=biome.y;
         float visibleStars=max(1.-day,galaxy);
-        col+=vec3(.8,.95,1.)*step(.998-galaxy*.004,star)*visibleStars*smoothstep(-.11,.391,h);
+        vec3 starHue=mix(vec3(.38,.95,.92),vec3(1.,.95,.84),step(.45,fract(star*5701.)));
+        col+=starHue*step(.998-galaxy*.004,star)*visibleStars*smoothstep(-.11,.391,h)*(1.-cover);
         // Aurora curtains are fixed to the sky. Turning the camera reveals
         // different folds, while the low-frequency wind drifts along them.
         if(frost+galaxy>.001 && h>0.){

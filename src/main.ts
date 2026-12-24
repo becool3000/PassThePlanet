@@ -182,6 +182,7 @@ const adventure = createAdventure(
 );
 const { core, cataclysm } = adventure;
 planet.obstacles.join(adventure.obstacles);
+meadowGrass.avoid([planet.obstacles]);
 const barriers = { meadow: planet.obstacles, core: core.walls, ...villageWalls() };
 const clock = new T.Clock();
 const move = new T.Vector3(),
@@ -449,7 +450,7 @@ function frame(dt: number, establishing = false) {
   planet.update(time, day, camera, zenith, sun.position, depth, buried, scene.fog as T.FogExp2, motion.reduced, space);
   // The air is a thin skin, so it clears as the lens climbs out of it.
   if (above > 0) (scene.fog as T.FogExp2).density /= 1 + above / 22;
-  meadowGrass.update(time, !buried && depth < 0.4, detail, motion.reduced);
+  meadowGrass.update(time, !buried && depth < 0.4, detail, motion.reduced, actor.position);
   farShore(camera, !buried, depth > 0.67, detail);
   shoalFrame(
     dt,
@@ -583,7 +584,7 @@ let opening = direct
         const light = (day: number, wind: number) => {
           sky_.copy(night).lerp(noon, day);
           planet.update(time + wind, day, camera, up, sun.position, 0, false, fog, motion.reduced);
-          meadowGrass.update(time + wind, true, detail, motion.reduced);
+          meadowGrass.update(time + wind, true, detail, motion.reduced, actor.position);
           sun.intensity = 0.62 + day * 1.83;
           sun.color.copy(moon).lerp(planet.localLight.sunlight, day);
           fill.intensity = 0.78 + day * 0.72;

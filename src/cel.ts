@@ -26,7 +26,7 @@ const celGLSL = `
   // Lamps still add their own glow over the two planes.
   vec3 celLamp=max(reflectedLight.directDiffuse/celBase-sunHue*RECIPROCAL_PI,vec3(0.));
   reflectedLight.directDiffuse=diffuseColor.rgb*(sunHue*RECIPROCAL_PI*.86*celLit+celLamp);
-  reflectedLight.indirectDiffuse=diffuseColor.rgb*mix(celAir,vec3(celGrey),.55)*mix(vec3(.93,.80,.95),vec3(1.),celLit);
+  reflectedLight.indirectDiffuse=diffuseColor.rgb*mix(celAir,vec3(celGrey),.55)*mix(vec3(.96,.85,.90),vec3(1.),celLit);
   reflectedLight.directSpecular=vec3(0.);
   #endif
 #endif
