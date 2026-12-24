@@ -122,7 +122,7 @@ export function createJournal(progress: Progress, up: T.Vector3, actions: Action
     if (known && f === "water") {
       if (progress.found.has("crown"))
         message =
-          "When I polish the pearls, I can see you swimming in them now. You’re part of our story, little drop.";
+          "When I polish the pearls, I can see you swimming in them now. You’re part of our story, Solen.";
       else if (progress.pearls === 5)
         message = "All five! Bring them to the shell at the Pearl Palace. I will meet you in its reflection.";
       else if (progress.pearls) message = progress.pearls + " of the five pearls are home. " + person.hint;
@@ -281,7 +281,7 @@ export function createJournal(progress: Progress, up: T.Vector3, actions: Action
   }
   function atlas() {
     return `<div class="map-layout"><div class="sphere"><div class="chart"></div>
-      <small>Drag to turn · Red marks Drip<br>Dotted lines follow gem trails</small>
+      <small>Drag to turn · Red marks Solen<br>Dotted lines follow gem trails</small>
       </div>
       <div class="regions"><div class="chapter" aria-live="polite">${chapterTitle()}</div>
         <div class="destinations">${destinations
@@ -474,8 +474,8 @@ export function createJournal(progress: Progress, up: T.Vector3, actions: Action
     const residents = villagers
       .map((v, i) => (progress.data.met.includes(v.id) ? entry(8 + i, v.name, "“" + v.line + "”") : ""))
       .join("");
-    return `<div class="speaker">${portrait(progress.data.crown ? 11 : 0)}<div><small>Jamference</small><h2>The drop left behind</h2>
-      <p>Light and Darkness met. The planet took shape and twelve peoples woke. One drop of that first meeting rolled away. That was you.</p></div></div>
+    return `<div class="speaker">${portrait(progress.data.crown ? 11 : 0)}<div><small>Jamference</small><h2>The wanderer left behind</h2>
+      <p>Light and Darkness met. The planet took shape and twelve peoples woke. One spark of that first meeting slipped free. That was you.</p></div></div>
       <h3>People and places</h3>${progress.data.visits.map((r) => `<p><b>${titles[r]}</b> · ${clues[r]}</p>`).join("")}
       ${schools.map((f) => (progress.learned(f) ? entry(mentorPortrait[f], teachers[f].name, "“" + teachers[f].intro + "”") : "")).join("")}
       ${
@@ -512,7 +512,7 @@ export function createJournal(progress: Progress, up: T.Vector3, actions: Action
       ["Dig · Drink · Brew", "F · J · Space", "X · Y · A"],
       ["Level · practice · bet", "↑ ↓ · P · B", "↑ ↓ · X · LB"],
     ];
-    return `<h2>Play as Drip</h2><p>Tap Jump for a hop or hold for height. Jump just as you land to spring back up. Roll then jump for distance. Hold Drop and jump from rest for a backflip.</p>
+    return `<h2>Play as Solen</h2><p>Tap Jump for a hop or hold for height. Jump just as you land to spring back up. Roll then jump for distance. Hold Drop and jump from rest for a backflip.</p>
     <p>Click the landscape to hide and lock the mouse. Move to look around. Press Esc to release the pointer. You can still drag if your browser blocks mouse capture.</p>
     <p>On touch, use the stick at left and drag the world to look around. Push fully to run. Tap a form at the top left to keep it active.</p>
     <table><thead><tr><th>Action</th><th>Keyboard</th><th>Gamepad</th></tr></thead><tbody>
@@ -530,7 +530,7 @@ export function createJournal(progress: Progress, up: T.Vector3, actions: Action
       ${action("guide", `<b>Control hints</b><em>${d.guide ? "On" : "Off"}</em>`)}
       ${action("home", `<span><b>Return to the headland</b><small>Keep everything you have collected.</small></span>`)}
       </div><p>${progress.saved ? "Progress saves on this device." : "Storage is unavailable. Progress lasts for this session."}</p>
-      <h3>Adventure backup</h3><p>Carry Drip’s finds, powers and puzzle progress to another browser. Settings, race and digging records stay here.</p>
+      <h3>Adventure backup</h3><p>Carry Solen’s finds, powers and puzzle progress to another browser. Settings, race and digging records stay here.</p>
       <div class="lessons">${action("export", "Download backup")}${action("import", "Choose a backup to combine")}</div>`;
   }
   const readers = [atlas, collection, powers, stories, controls, settings];

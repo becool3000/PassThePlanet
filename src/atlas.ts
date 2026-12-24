@@ -55,7 +55,7 @@ export const teachers = {
     region: "sea",
     title: "Keeper of the tide",
     intro:
-      "Before there were rivers, Light met Darkness. One little drop of Jamference slipped away. And here you are, dripping on my doorstep.",
+      "Before there were rivers, Light met Darkness. One stray spark of Jamference slipped away. And here you are, standing upon my shore.",
     gift: "Breathe as the Aletians do. Swim beneath the silver arches and find the five pearls our city lost.",
     hint: "Follow the shells down to the palace. The last pearl lies below the blue, where the sleeping giant dreams.",
   },
@@ -99,7 +99,7 @@ export const teachers = {
     region: "ice",
     title: "Polar postmaster",
     intro:
-      "A letter for a little drop! No address, just a picture of a puddle. I’ve asked every puddle from here to the morning.",
+      "A letter for a young wanderer! No address, just a picture of a scarf in the wind. I’ve asked every snowdrift from here to the morning.",
     gift: "Hold Action to skate. Lean into a turn early, and let go to brake. The sea will hold you up as long as you slide.",
     hint: "Carve a single line through the blue arches, in order. Start by the striped pole. A burst of frost can stop a gloop in its tracks.",
   },
@@ -937,9 +937,9 @@ secret(
   -61,
   "trinity",
   "relic",
-  "The first drop",
+  "The first spark",
   "Three seals protect the temple. Follow the current, fly through the wing gates and wake the Choir Stone.",
-  "In the cradle where Light met Darkness, one drop remained. Its reflection wears your smile.",
+  "In the cradle where Light met Darkness, one spark remained. Its reflection wears your smile.",
   5,
 );
 secret(

@@ -462,7 +462,7 @@ export function createAdventure(
         returnTrip +
         lit +
         (progress.complete
-          ? " Every region is complete! The planet remembers its first drop."
+          ? " Every region is complete! The planet remembers its first spark."
           : cleared
             ? " " + chapter.name + " complete!"
             : ""),
@@ -838,8 +838,8 @@ export function createAdventure(
       if (progress.counts[g.region].found === progress.counts[g.region].total) {
         if (progress.complete)
           journal.discover(
-            "The first drop",
-            "Every region is complete! Drip has found every gem, pearl and secret on the planet.",
+            "The first spark",
+            "Every region is complete! Solen has found every gem, pearl and secret on the planet.",
             "pearl",
             g.region,
           );
@@ -964,7 +964,7 @@ export function createAdventure(
     if (stage === 0 && time > 0.45) {
       stage = 1;
       if (!progress.found.size)
-        hud.toast("The first drop", "Follow a trail of gems or strike out on your own.", 3, 1, true);
+        hud.toast("The first spark", "Follow a trail of gems or strike out on your own.", 3, 1, true);
     }
     pickup(region, dt);
     activities(dt, region);

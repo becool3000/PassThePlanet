@@ -87,12 +87,27 @@ export function forestLayers(trees: T.Object3D[], wind: { value: number }, clima
         compile.call(this, shader, renderer);
         shader.uniforms.groveTime = wind;
         shader.vertexShader =
-          "uniform float groveTime;\n" +
+          "uniform float groveTime; varying float leafLift;\n" +
           shader.vertexShader.replace(
             "#include <begin_vertex>",
             `#include <begin_vertex>
+          leafLift = position.y;
           float phase = dot(instanceMatrix[3].xyz,vec3(.39,.23,.26));
-          transformed.x += .0038*position.y*position.y*(sin(groveTime*1.53+phase)+.36*sin(groveTime*2.45+phase*1.9));`,
+          transformed.x += .0046*position.y*position.y*(sin(groveTime*1.53+phase)+.36*sin(groveTime*2.45+phase*1.9));`,
+          );
+        shader.fragmentShader =
+          "varying float leafLift;\n" +
+          shader.fragmentShader.replace(
+            "#include <opaque_fragment>",
+            `
+          float crownSun = smoothstep(1.9,5.8,leafLift);
+          float rimCanopy = pow(1.-clamp(dot(normalize(vViewPosition),normal),0.,1.),2.2);
+          float lightV = dot(outgoingLight,vec3(.299,.587,.114));
+          vec3 coolLeaf = outgoingLight*vec3(.42,.68,.84)+vec3(.01,.045,.06);
+          vec3 warmLeaf = outgoingLight*vec3(1.16,1.10,.82)+vec3(.05,.045,.006)*crownSun;
+          outgoingLight = mix(coolLeaf,warmLeaf,smoothstep(.16,.62,lightV*.75+crownSun*.42));
+          outgoingLight += rimCanopy*vec3(.18,.24,.06)*crownSun;
+          #include <opaque_fragment>`,
           );
       };
       material.customProgramCacheKey = () => "drip-forest";

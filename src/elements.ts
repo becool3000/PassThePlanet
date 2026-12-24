@@ -77,11 +77,21 @@ const water = `
   diffuseColor.a=solid>.5?1.:clamp(.91+rim*.36+glint+spot,.0,1.);
 `;
 
-const cream = `
-  outgoingLight+=rim*vec3(.66,.28,.07);
-  outgoingLight+=vec3(.15,.061,.012)*(1.-smoothstep(.2,.65,p.y));
-  float sun=pow(max(dot(normal,normalize(vec3(-.58,.63,.46))),0.),18.);
-  outgoingLight+=vec3(.24,.22,.16)*sun;
+const tunic = `
+  // Zelda/Ghibli emerald-teal wanderer tunic with warm sunlit gold rim.
+  vec3 deepSage=vec3(.07,.32,.29);
+  vec3 litTeal=vec3(.18,.58,.46);
+  vec3 hemGold=vec3(.92,.69,.24);
+  float band=smoothstep(.28,.96,p.y);
+  float trim=1.-smoothstep(.022,.058,abs(p.y-.34));
+  vec3 fabric=mix(deepSage,litTeal,band);
+  fabric=mix(fabric,hemGold,trim*.92);
+  float lum=dot(outgoingLight,vec3(.299,.587,.114));
+  float cel=smoothstep(.16,.58,lum);
+  outgoingLight=mix(fabric*vec3(.52,.72,.92),fabric*(1.12+.24*cel),clamp(.28+.72*cel,0.,1.));
+  outgoingLight+=rim*vec3(.55,.78,.42);
+  float sun=pow(max(dot(normal,normalize(vec3(-.58,.63,.46))),0.),16.);
+  outgoingLight+=vec3(.22,.20,.11)*sun;
 `;
 
 // A leaf mantle with overlapping scallops. The gold vein follows each lobe
@@ -148,7 +158,7 @@ const star = `
   space=mix(space,vec3(.41,.25,.89),mask*.91);
   outgoingLight=space+vec3(.32,.17,.76)*rim+.021*outgoingLight;
 `;
-const surfaces = {base:cream, water, air, rock, forest, fire, ice, star};
+const surfaces = {base:tunic, water, air, rock, forest, fire, ice, star};
 
 // One surface pass per piece, with an opaque option on the lighter preset.
 export function elementalSkin(kind: Form, limb = false) {

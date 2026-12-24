@@ -36,7 +36,7 @@ export function formWheel(
   root.role = "dialog";
   root.setAttribute("aria-label", "Form wheel");
   root.setAttribute("aria-modal", "true");
-  root.innerHTML = `<div class="wheel-ring" role="listbox" aria-label="Drip’s forms">
+  root.innerHTML = `<div class="wheel-ring" role="listbox" aria-label="Solen’s forms">
       <div class="wheel-pointer"></div>${sectors}
       <div class="wheel-core" aria-live="polite"><span></span><strong></strong><small></small></div>
     </div>

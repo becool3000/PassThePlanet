@@ -10,6 +10,7 @@ import { createDrip } from "./drip";
 import { createControls } from "./controls";
 import * as T from "three";
 import { climateAt, landscape, height, R, shelfFloor } from "./world";
+import { createMeadowGrass } from "./meadowGrass";
 import { CONFIG } from "./config";
 import { createSky, type Player } from "./sky";
 import { createSkyFx } from "./skyfx";
@@ -30,14 +31,18 @@ function createRenderer() {
   } catch (error) {
     const reason = arrival?.querySelector("span");
     if (reason)
-      reason.textContent = "Drip needs WebGL 2. Enable hardware acceleration or try a different browser.";
+      reason.textContent = "PassThePlanet needs WebGL 2. Enable hardware acceleration or try a different browser.";
     throw error;
   }
 }
 const renderer = createRenderer();
 document.body.append(renderer.domElement);
 renderer.shadowMap.enabled = true;
-renderer.shadowMap.type = T.PCFSoftShadowMap;
+// PCFSoftShadowMap ignores shadow.radius, so use the filter that honours it.
+renderer.shadowMap.type = T.PCFShadowMap;
+renderer.toneMapping = T.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 1.08;
+renderer.outputColorSpace = T.SRGBColorSpace;
 let detail = true;
 function resize() {
   renderer.setPixelRatio(Math.min(devicePixelRatio, detail ? CONFIG.maxPixelRatio : 0.85));
@@ -48,27 +53,29 @@ function resize() {
 onresize = resize;
 resize();
 const planet = landscape(scene);
+const meadowGrass = createMeadowGrass(scene);
 const formations = wildSpots();
 const farShore = habitats(scene, formations);
 const shoalFrame = shoals(scene, formations);
-const sun = new T.DirectionalLight(0xffefd2, 2),
-  fill = new T.HemisphereLight(0xfffaff, 0xb6afd0, 1.55);
+const sun = new T.DirectionalLight(0xfff0cc, 2.35),
+  fill = new T.HemisphereLight(0xd9f2ff, 0x5c9b8a, 1.38);
 sun.castShadow = true;
 Object.assign(sun.shadow.camera, {
-  left: -24,
-  right: 24,
-  top: 24,
-  bottom: -24,
+  left: -26,
+  right: 26,
+  top: 26,
+  bottom: -26,
   near: 0.5,
   far: 130,
 });
 sun.shadow.camera.updateProjectionMatrix();
-sun.shadow.mapSize.set(1024, 1024);
-sun.shadow.normalBias = 0.045;
+sun.shadow.mapSize.set(2048, 2048);
+sun.shadow.normalBias = 0.04;
+sun.shadow.radius = 2.6;
 scene.add(sun, sun.target, fill);
 const sky_ = new T.Color();
-const seaFill = new T.Color(0x9df4ff),
-  seaBounce = new T.Color(0x849fff);
+const seaFill = new T.Color(0x88f0f6),
+  seaBounce = new T.Color(0x2d6aa6);
 scene.background = sky_;
 scene.fog = new T.FogExp2(sky_, 0.006);
 const actor = new T.Group();
@@ -391,10 +398,11 @@ function frame(dt: number, establishing = false) {
   const depth = motion.area === "meadow" && walking ? Math.max(0, R - camera.position.length()) : 0;
   seaLevel(depth);
   outsideSound(walking && region() === "meadow" ? climateAt(drawUp) : null, day, depth);
-  sun.intensity = day * 2.2;
-  fill.intensity = 0.84 + day * 0.88;
+  sun.intensity = day * 2.45;
+  fill.intensity = 0.78 + day * 0.72;
   sky_.copy(night).lerp(noon, day);
   planet.update(time, day, camera, up, sun.position, depth, !!mole?.underground(), scene.fog as T.FogExp2, motion.reduced);
+  meadowGrass.update(time, day, !mole?.underground() && depth < 0.4, detail, motion.reduced);
   farShore(camera, !mole?.underground(), depth > 0.67, detail);
   shoalFrame(
     dt,
@@ -447,6 +455,7 @@ function warmUp() {
   far.position.set(0, 300, 1400);
   far.lookAt(0, 0, 0);
   planet.warmup();
+  meadowGrass.warmup(true);
   adventure.warmup(true);
   effects.warmup(true);
   drip.warmup(true);

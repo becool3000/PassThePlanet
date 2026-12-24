@@ -17,14 +17,24 @@ Every unit direction gets one climate. `climateAt` chooses the closest district 
 - `src/wildfx.ts` draws a single batch of signals at the actual ledges, coral fans and sun anchors. The visibility radius is 32 metres. Each local guide in the Journal uses `wildTrails.nearest` to pick the closest suitable landing or swing at the time of selection. It uses spherical distance with elevation and skips exhausted berries, coral fans and ice. Light graphics retain the notes and healing signs. Reduce Motion freezes drift while the simulation still tracks berries, coral and ice on their own timers. Use `node checks/outcrops.mjs` after changing the shapes or placement to check those timers and the batch size.
 - `Vicinity` caches nearby colliders while moving short distances. Rebuild the local list when the viewing direction changes beyond the margin. The broad phase uses the maximum feature radius and must tolerate dashes and intercontinental travel. Test both ends of a warp on consecutive steps.
 
-## Drip and the camera
+## The painted look
 
-`src/main.ts` owns the browser, renderer and fixed 60 Hz simulation. The actor travels along the tangent plane. Drip’s squash, curl, face and hands move independently inside the actor so the sky glider and hit tests stay stable. `src/motion.ts` advances tangent velocity in `begin`. The active village or Guardians may constrain the position. Resolve the new floor and radial velocity in `finish`.
+`src/main.ts` sets ACES tone mapping at 1.08 exposure and a 2048 shadow map. Keep `PCFShadowMap`, since `PCFSoftShadowMap` ignores `shadow.radius`. The sky dome skips tone mapping because Three.js applies fog after it. The horizon and the fog must stay the same colour.
+
+- `src/world.ts` paints the ground, sea and foreground clouds by extending the built-in materials. `src/skylight.ts` holds the sky, haze and sunlight palette for each climate. `src/orchard.ts` shades the canopies.
+- Light added inside a shader ignores the sun. Scale it by the `daylight` uniform, which follows `day` from the frame loop, or it will glow at night.
+- `src/meadowGrass.ts` scatters up to 2,800 grass tufts and 420 flowers within 58 metres of the start. They are instanced, have no collision and never affect play. Light graphics hides them and Reduce Motion stops the wind.
+
+## Solen and the camera
+
+Solen replaced Drip in Turn 4. The file `src/drip.ts`, `createDrip` and the save key `planet.drip.v1` keep their names so existing saves and checks still work.
+
+`src/main.ts` owns the browser, renderer and fixed 60 Hz simulation. The actor travels along the tangent plane. Solen’s squash, scarf, ponytail, head and hands move independently inside the actor so the sky glider and hit tests stay stable. `src/motion.ts` advances tangent velocity in `begin`. The active village or Guardians may constrain the position. Resolve the new floor and radial velocity in `finish`.
 
 - Walking tops out at 5.45 m/s and sprinting at 11 m/s. A regular jump starts at 9.65 m/s. Gravity eases at the apex and increases on descent. Releasing early cuts the rise. A fresh jump press can arrive 140 ms before landing or about 105 ms after leaving a ledge.
 - The previous impact charges a short rebound window. A held button alone never repeats a jump. Manual form selection survives a warp. The current material can change temporarily during an ability. Switching does not refill an airborne move.
 - At sea, `Motion.seaFloor` chooses between the seabed, a floating depth of 0.87 metres and the surface for Water Walking. Sink takes priority over Run. A spout retains its upward momentum as it clears the surface. Release Jump before launching the next one.
-- Render between fixed steps except during a warp or authored ride. `src/chase.ts` measures clearance from Drip’s chest and raises the camera when a bank would obscure the player. Keep sight lines open through foreground props with `clearView` in `src/models.ts`.
+- Render between fixed steps except during a warp or authored ride. `src/chase.ts` measures clearance from Solen’s chest and raises the camera when a bank would obscure the player. Keep sight lines open through foreground props with `clearView` in `src/models.ts`.
 - The six-minute day drives lighting and clam behaviour. Waiting for the moon advances the light only. Guardian, dig and race clocks run independently.
 
 ## Routes and rides
@@ -33,7 +43,7 @@ A mentor’s free lesson unlocks that form. The four original D-pad choices are 
 
 Collecting a flower gem unlocks the corresponding animal in Treasure. Its optional sky pass costs 250 gems once per biome. Any discovered flower in that biome is a departure point. The flight follows a closed curve through the three flower sites, the hidden landmark and extra bends chosen for each view. `scenicLoop` rounds turns, measures distance again, samples crest clearance ahead and behind and raises the forest section above the canopy. The camera turns separately. At cruising speed the kite eases over each stop. The view tips down unless the player is looking around or has reduced motion on. Keep the takeoff and descent over clear ground.
 
-While riding, `SkyRide.step` owns the player position and velocity. Existing input still opens the wheel or Journal. The level art, daylight, wildlife and camera keep updating. Skip ordinary pickups and puzzle checks until Drip leaves the board. Jump carries a share of forward speed. Drop releases vertically. Both give control back to the usual movement code on the following step.
+While riding, `SkyRide.step` owns the player position and velocity. Existing input still opens the wheel or Journal. The level art, daylight, wildlife and camera keep updating. Skip ordinary pickups and puzzle checks until Solen leaves the board. Jump carries a share of forward speed. Drop releases vertically. Both give control back to the usual movement code on the following step.
 
 ## Adding a discovery
 
@@ -49,7 +59,7 @@ The Journal can export the adventure to JSON. `src/backup.ts` handles local file
 
 `src/activities.ts` reads Wingdian times, school progress, open tracks, wing colour, plumes, Molepeople depths and ore through the original activities’ record accessors. The Journal uses the same gate, stall and dig coordinates as the games. The activity controls the HUD until it hands back movement. A completed race or full dig can award a keepsake once, including on first load with a Turn 2 record. Shop inventories and currencies stay in their original saves.
 
-`src/glider.ts` attaches the canopy and pedals to the actor while `src/gear.ts` animates the tools and keepsakes. Wren’s four sets reuse the saved wing colour index. `src/charm.ts` fits each set with a matching pendant and plays the cut’s chime through the stall. It awards no extra gems. The pedal angle drives Drip’s feet in `src/drip.ts`. The dig camera stages Drip opposite the original lead digger. The world position for gameplay still uses the original dig spot. `src/games.css` styles these screens.
+`src/glider.ts` attaches the canopy and pedals to the actor while `src/gear.ts` animates the tools and keepsakes. Wren’s four sets reuse the saved wing colour index. `src/charm.ts` fits each set with a matching pendant and plays the cut’s chime through the stall. It awards no extra gems. The pedal angle drives Solen’s feet in `src/drip.ts`. The dig camera stages Solen opposite the original lead digger. The world position for gameplay still uses the original dig spot. `src/games.css` styles these screens.
 
 `src/memories.ts` reads a copy of each Guardian’s last drawn centre. The guide follows that centre. Tremor checks for a head within seven metres and records its bit. The last memory makes the Guardian band available. Memories combine across backups and never count toward the regional gem totals. Movement, visibility and peacekeeping remain in `src/guardian.ts`. The path planner checks the clearings in `src/atlas.ts` on each step. On page hide or leaving the tab, ordinary sessions store positions and headings in `planet.guardians.v1`. Restore requires unit directions, tangent headings and walkable ground. Interrupted quarrels and elapsed days stay in that session.
 
@@ -57,7 +67,7 @@ The Journal can export the adventure to JSON. `src/backup.ts` handles local file
 
 `src/trials.ts` advances the puzzles with the exploration clock. `src/fieldGames.ts` connects them to the player, cues and rewards. `src/trialModels.ts` builds the landmarks. The race gates, practice mode, digging lanes and shop purchases keep their own rules. Once a trial is solved, the player can look around before taking its reward. The Journal can guide them to any remaining trial.
 
-- **Sky.** Air Drip flies through the three winged rings in order. Wind Dash has to be used by the last gate. Touching the deck ends an incomplete run. A clear run leaves the Wind Box ready.
+- **Sky.** Air Solen flies through the three winged rings in order. Wind Dash has to be used by the last gate. Touching the deck ends an incomplete run. A clear run leaves the Wind Box ready.
 - **Cavern.** Tremor starts the drum in Lamp Square. The pulse is two beats of the original song. Only a Ground Pound contact on the pad counts. After two missed strikes the timing tolerance increases from 216 to 330 ms either side. The count cannot advance twice on a beat.
 - **Sea.** Nymara’s current leads to a Royal Pearl. The pearl and both village finds together tune the door in the abyss. `Progress.seals` combines those IDs with any earlier seal bits, including after a backup import.
 - **Headland.** Marking the print and letting it go entirely out of frame for 750 ms reveals the sandal. This echoes the Guardians’ rule without moving a head ahead of its original clock.
@@ -66,9 +76,9 @@ The rhythm dig decodes the recorded song as before. If both attempts fail, `src/
 
 ### Off the main routes
 
-- **The blowhole.** `src/world.ts` defines a local frame for the mouth, wall and jet. `src/blowhole.ts` resolves contact with either side of the coral in that frame. A Tidal Dash loses speed on impact so a released stick brings Drip to the shaft. The prize checks the landing only. Players who find another way onto the shelf can keep it. The broken wall persists with the claimed chest.
+- **The blowhole.** `src/world.ts` defines a local frame for the mouth, wall and jet. `src/blowhole.ts` resolves contact with either side of the coral in that frame. A Tidal Dash loses speed on impact so a released stick brings Solen to the shaft. The prize checks the landing only. Players who find another way onto the shelf can keep it. The broken wall persists with the claimed chest.
 - **The listening stone.** `src/constellation.ts` uses the light positions in `starSites` for both charts and reverses their vertical coordinates underwater. Stars are permanent. Echo Pulse can wake the votive independently and moves the interaction to the chest between its toes. It stays awake until the session ends or the chest is collected. The saved find restores the carving’s final pose. No moving Guardian is attached to it.
-- **The forgotten temple.** The three seal bits light separate carvings in `src/temple.ts`. The door waits for Drip to approach before playing its three-note reply. The player keeps control throughout the reveal.
+- **The forgotten temple.** The three seal bits light separate carvings in `src/temple.ts`. The door waits for Solen to approach before playing its three-note reply. The player keeps control throughout the reveal.
 
 ## Gem feedback
 
@@ -79,7 +89,7 @@ The rhythm dig decodes the recorded song as before. If both attempts fail, `src/
 | System | Where to start |
 | --- | --- |
 | Keyboard, touch, gamepad and mouse capture | `src/controls.ts` buffers edges and routes each input by activity. `src/pointer.ts` handles lock, release and drag fallback. |
-| Drip | `src/drip.ts` poses the model. `src/expression.ts` animates the face and `src/elements.ts` shades the eight materials. |
+| Solen | `src/drip.ts` poses the model. `src/expression.ts` animates the face, which is attached to the head, and `src/elements.ts` shades the eight materials. |
 | Journal and exploration | `src/hud.ts`, `src/journal.ts`, `src/globe.ts` and `src/style.css`. The Journal pauses play. The sky and cavern activities retain their own controls. |
 | Gems and secrets | `src/atlas.ts`, `src/treasure.ts`, `src/gems.ts`, `src/routes.ts` and `src/steps.ts`. Both loose gems and rewards contribute to lifetime value. |
 | People, enemies and places | `src/locals.ts`, `src/gloops.ts`, `src/coast.ts`, `src/reef.ts`, `src/aletia.ts` and `src/villages.ts`. The four beacons have distinct landmarks in `src/shores.ts`. |
@@ -87,7 +97,7 @@ The rhythm dig decodes the recorded song as before. If both attempts fail, `src/
 | Terrain and visibility | `src/terrain.ts` builds the land and sea meshes. `src/horizon.ts` keeps a copy of the original transforms and colours so trees and clouds reappear correctly after a trip around the planet. |
 | Biome progression | `src/excursions.ts` holds perches and quest positions. `src/fieldwork.ts` coordinates the local activities. `src/wonders.ts` covers the remote landmarks. `src/fieldArt.ts` builds the scenery. |
 | Long crossings | `src/roads.ts` feeds the globe and waymarkers. `src/wildlife.ts` lists family sites. `src/flights.ts` and `src/kite.ts` handle sky rides. `src/shoals.ts` places open-water fish and updates the nearby schools. |
-| Effects and sound | `src/effects.ts` coordinates pooled bursts, splashes and trails. `src/spout.ts` bends the water column from the launch point to Drip. `src/audio.ts` handles synthesis, music and speech. `src/soundscape.ts` generates a daytime loop for each climate and a night layer. The rhythm game keeps its own audio clock. |
+| Effects and sound | `src/effects.ts` coordinates pooled bursts, splashes and trails. `src/spout.ts` bends the water column from the launch point to Solen. `src/audio.ts` handles synthesis, music and speech. `src/soundscape.ts` generates a daytime loop for each climate and a night layer. The rhythm game keeps its own audio clock. |
 | Wingdian city, villagers, shop, Flight School and three glider tracks | `src/sky.ts` handles play, `src/skyfx.ts` handles effects and `src/config.ts` holds tuning values. |
 | Molepeople village and rhythm game | `src/mole.ts` manages the cavern and its lighting. `src/dig.ts` scores taps and holds in the Dig and Drink lanes. Tune in `src/moleconfig.ts`. |
 | Guardians | `src/guardian.ts` handles collisions, movement while unseen and rare interventions in quarrels. Tune in `src/guardianconfig.ts`. Saved positions are local to this browser. |

@@ -103,7 +103,7 @@ try {
   assert.equal(data.reduced, true);
   await press(13);
   await press(0);
-  for (const words of ["Light", "When", "drop", "Drip."]) {
+  for (const words of ["Light", "When", "spark", "Solen."]) {
     const caption = await page.evaluate((text) => {
       for (let i = 0; i < 16; i++) {
         tick(-1, 250);

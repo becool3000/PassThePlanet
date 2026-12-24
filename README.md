@@ -6,13 +6,19 @@
 
 GitHub Pages publishes each successful build of the official `main` branch.
 
-In Turn 3, select **New game** to see Jamference, then land on Sunrise Headland. Pick **Continue** on your next visit or **Replay intro** to see Drip’s arrival again. Use a pointer, touch, the arrow keys and Enter, or a standard gamepad. Escape or B skips the opening. Title settings carry over to the Planet Journal.
+Select **New game** to see Jamference, then land on Sunrise Headland. Pick **Continue** on your next visit or **Replay intro** to see Solen’s arrival again. Use a pointer, touch, the arrow keys and Enter, or a standard gamepad. Escape or B skips the opening. Title settings carry over to the Planet Journal.
 
 Explore a shared low-poly planet. Each developer gets a turn to change it. There’s no fixed genre, story or finish line.
 
+## Turn 4 · Solen’s Journey
+
+[SarahDragon](https://github.com/sarahzoolu) introduces **Solen**, a young wanderer born where Light met Darkness. Solen takes over from Drip with a tunic, a windblown scarf and a relic blade slung across the back. All eight forms recolour the tunic, scarf and blade gem. The moves, places and treasures are the ones you know, and an existing adventure carries straight on.
+
+The planet has a new painted look too, with warm sunlight, cool shadows, billowing clouds and foam along the shore. Take a walk through the long grass and wildflowers on Sunrise Headland.
+
 ## Turn 3 · Secrets of the Deep
 
-[azzaisme](https://github.com/azzaisme) introduces **Drip**, a little drop left over from Jamference. Go wherever catches your eye. A blue trail leads to **Queen Nymara** in the shallows. Catch a lift to the clouds to find **Zephyr Quill**, or head uphill to meet **Mica** underground.
+[azzaisme](https://github.com/azzaisme) introduced Drip, a little drop left over from Jamference, along with the twelve biomes, the mentors and the Planet Journal. Go wherever catches your eye. A blue trail leads to **Queen Nymara** in the shallows. Catch a lift to the clouds to find **Zephyr Quill**, or head uphill to meet **Mica** underground.
 
 The first lesson with each mentor is free. Spend gems on new moves and permanent shortcuts. Your collection remembers every find, even after you spend it. Open the **Planet Journal** to pick a destination, see your collection or head home.
 
@@ -30,7 +36,7 @@ Every part of the surface belongs to one of twelve biomes. From the headland you
 | **Cinder Caldera** · glowing chimneys and lava | Saffra teaches you to cross the lava. Dash through the coal baskets or find a way to cool the chimneys. |
 | **Mirrorfrost Sound** · ice floes and a lighthouse | Learn to skate with Skell. Deliver the mail through nine arches or turn a beam around the mirrors. |
 | **Starfall Basin** · little suns and a telescope | Ask Orra about Orbit. Swing past the violet spires and trace a constellation. |
-| **The Long Picnic** · berry bushes and gingham | Climb the floating teacups. When Drip is hurt, look for a heart over the ripe berries. |
+| **The Long Picnic** · berry bushes and gingham | Climb the floating teacups. When Solen is hurt, look for a heart over the ripe berries. |
 | **Three Bells** · brass bellflowers | Listen at the chest, then walk a tune on the pedals. |
 | **Whistler’s Rest** · white plumes | Take a running leap off a plume rock and chase the flags. |
 | **The Other Morning** · pink sundials | Turn the clock in the garden. The two halves of the puzzle need different light. |
@@ -50,7 +56,7 @@ Each local animal also knows a sky route. Choose a biome in **Journal → World*
 - **Hear the gems.** Ruby ticks, Emerald chimes twice and Sapphire rings like a falling drop. Amethyst trills, Sunstone sounds a warmer bell and Prism plays a little cascade. Catch several in a row to lift the pitch of each strike. In Journal → Treasure, tap any gem to listen. Complete a set to wear its trail. Try rolling through a painted pot or a wooden crate when you see a gem peeking out.
 - **Visit the villages.** Ride a current up to the pink rooftops in Wingdian Heights. Follow the plank bridges under the ore train in Lamp Square. Journal → World shows directions, personal records, shop balances and open tracks. Choose a wing colour and matching gemstone charm at Wren’s stall. Finish a sky race to earn wing pins that match your glider. Complete a rhythm dig to take home a glow lantern. Earlier times and depths count too.
 - **Listen to the stone.** Mica’s Tremor lets you hear three Guardians. Find one above the western shore and two near the far beacons. Try Rock form and send a pulse nearby. The Journal keeps each memory in Stories.
-- **Dress Drip.** Visit Treasure to wear your keepsakes. A trail goes with any outfit. Races, rhythm digs and Guardian memories are optional.
+- **Dress Solen.** Visit Treasure to wear your keepsakes. A trail goes with any outfit. Races, rhythm digs and Guardian memories are optional.
 
 ### Open the temple in any order
 
@@ -71,7 +77,7 @@ Back on the headland, look for a huge footprint on the western ridge. Plant a fl
 
 ### Try a few moves
 
-- Tap Jump for a hop or hold it for a high leap. Press again just as Drip lands to turn the squash into a bigger bounce. Roll into a jump for distance.
+- Tap Jump for a hop or hold it for a high leap. Press again just as Solen lands to turn the squash into a bigger bounce. Roll into a jump for distance.
 - Stomp a black gloop or roll through it. After a hit, find a floating heart or visit a mentor. Running out of hearts costs no treasure.
 - Keep **Base** for automatic changes as you move. Choose **Air** to drift, **Water** to skim after learning Water Walking or **Rock** to dig after learning Burrow.
 - In **Forest**, hold Action near a golden bud. In **Fire**, dash through a brazier. In **Ice**, hold Action to skate. In **Star**, catch a little sun and release to launch yourself. Use Pulse for the second lesson in each of these forms.
@@ -96,7 +102,7 @@ Click the landscape to lock and hide the mouse. Press Esc to release it. You can
 
 Progress saves in this browser when local storage is available. A new visit begins on the headland. Settings include reduced motion, lighter graphics, volume, mouse sensitivity and vertical inversion. The stone heads remember where they last stood when you left the planet.
 
-**Taking Drip to another browser?** In Journal → Settings, select **Download backup**. In the other browser, select **Choose a backup to combine** and review the new finds, unlocks and balance. Select **Combine** to keep both adventures. Each gem counts once. Sky passes, puzzle progress, earned keepsakes and Guardian memories travel with Drip. Your current outfit, settings, race times, digging records, shop purchases, plumes and ore stay on the original device.
+**Taking Solen to another browser?** In Journal → Settings, select **Download backup**. In the other browser, select **Choose a backup to combine** and review the new finds, unlocks and balance. Select **Combine** to keep both adventures. Each gem counts once. Sky passes, puzzle progress, earned keepsakes and Guardian memories travel with Solen. Your current outfit, settings, race times, digging records, shop purchases, plumes and ore stay on the original device.
 
 ## Turn 2 · Above and below the headland
 

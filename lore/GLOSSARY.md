@@ -14,8 +14,8 @@
 
 ## Turn 3
 
-- **Drip** is a little drop from Jamference who can take the form of water, air or rock.
+- **Solen** (formerly *Drip*) is the young wanderer born from Jamference, carrying both Light and Darkness and wielding the elemental forms of water, air, rock, forest, fire, ice and star.
 - **Queen Nymara** keeps the Aletian court. The five Royal Pearls carry a memory of her homeland.
-- **Zephyr Quill** is a Wingdian cloud shepherd and Drip’s Air mentor.
-- **Mica** listens to stone in Lamp Square and teaches Drip the Rock form.
+- **Zephyr Quill** is a Wingdian cloud shepherd and Solen’s Air mentor.
+- **Mica** listens to stone in Lamp Square and teaches Solen the Rock form.
 - **Black gloops** are small, springy creatures that leap at travellers. Their origin is unknown.

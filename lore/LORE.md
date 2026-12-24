@@ -52,19 +52,19 @@ Every race leans a little toward Light or toward Darkness, the way one place lie
 - How the five named peoples meet and relate to each other.
 - The other 7 races (???): for other participants.
 
-## Turn 3 · The drop left behind
+## Turn 3–4 · The wanderer left behind
 
-When Light met Darkness, a single drop slipped free. The first thing the drop remembers is the grass of Sunrise Headland. The second is a voice in the shallows saying, “And here you are, dripping on my doorstep.”
+When Light met Darkness, a single stray spark slipped free where sky, sea and stone met in equal measure. The first thing the wanderer remembers is the wind over the grass of Sunrise Headland. The second is a voice in the shallows saying, “And here you are, standing upon my shore.”
 
-Queen Nymara of the Aletians calls the little traveller **Drip**. She teaches Drip to breathe beneath the waves. Five Royal Pearls hold five views of the night the homeland sank. The Queen remembers a Guardian reaching down. The reason for the sinking is still a mystery.
+Queen Nymara of the Aletians names the young traveller **Solen** — born carrying both sun and shade within a single heartbeat. She teaches Solen to breathe beneath the waves. Five Royal Pearls hold five views of the night the homeland sank. The Queen remembers a Guardian reaching down. The reason for the sinking is still a mystery.
 
-Zephyr Quill teaches Drip how to float in the air above the Wingdian city. Mica teaches Drip to listen to the stone beneath Lamp Square. Together with Nymara’s gift, those lessons let Drip answer the three seals in the abyss.
+Zephyr Quill teaches Solen how to ride the high air above the Wingdian city. Mica teaches Solen to listen to the stone beneath Lamp Square. Together with Nymara’s gift, those lessons let Solen answer the three seals in the abyss.
 
-Drip asks Mossbell how far the wood goes. The owl looks straight up. There’s a tiny ember caught in a leaf. “Saffra’s lit the chimneys again.” Across the ice, Skell has a letter addressed to “Drip, wherever you happen to be”. Orra keeps a telescope in Starfall Basin for a night when the four beacons shine together.
+Solen asks Mossbell how far the wood goes. The owl looks straight up. There’s a tiny ember caught in a leaf. “Saffra’s lit the chimneys again.” Across the ice, Skell has a letter addressed to “Solen, wherever the wind carries you”. Orra keeps a telescope in Starfall Basin for a night when the four beacons shine together.
 
 The little animals at the wildflowers know routes no mapmaker has walked. Ask one to show you the way and be ready to leave the ground.
 
-Drip and the little black gloops leave all seven unnamed peoples open for future turns. No one has established where the gloops come from or whether they have any connection to the Hollow.
+Solen and the little black gloops leave all seven unnamed peoples open for future turns. No one has established where the gloops come from or whether they have any connection to the Hollow.
 
 ## Open to change
 Everything in this lore is open for later participants to add to, retell or change, as PassThePlanet intends.

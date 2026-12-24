@@ -530,62 +530,86 @@ export function landscape(scene: T.Scene) {
   scene.add(world);
 
   const p = new T.Vector3(),
-    clock = { value: 0 };
-  const groundMaterial = new T.MeshLambertMaterial({ vertexColors: true, flatShading: true });
+    clock = { value: 0 },
+    // Painted light in the shaders below fades with the sun.
+    daylight = { value: 1 };
+  const groundMaterial = new T.MeshLambertMaterial({ vertexColors: true, flatShading: false });
+  groundMaterial.customProgramCacheKey = () => "ghibli-terrain-v1";
   groundMaterial.onBeforeCompile = (shader) => {
     shader.uniforms.coastTime = clock;
+    shader.uniforms.daylight = daylight;
     shader.vertexShader =
       "varying vec3 coast;\n" +
-      shader.vertexShader.replace("#include <begin_vertex>", "#include <begin_vertex>\ncoast=position;");
+      shader.vertexShader.replace(
+        "#include <begin_vertex>",
+        "#include <begin_vertex>\ncoast=position;",
+      );
     shader.fragmentShader =
-      "varying vec3 coast; uniform float coastTime;\n" +
+      "varying vec3 coast; uniform float coastTime,daylight;\n" +
       shader.fragmentShader.replace(
         "#include <opaque_fragment>",
         `
     float depth=282.-length(coast);
-    // Irregular bands of paint soften the broad flats. World-coordinate
-    // noise has no texture seam at a pole or between neighbouring tiles.
-    if(depth<-.15){
+    // Painterly Ghibli shading: lift shadow planes toward cool teal-indigo
+    // and warm sunlit crests toward butter-cream so no slope reads dead grey.
+    float luma=dot(outgoingLight,vec3(.299,.587,.114));
+    float cel=smoothstep(.16,.34,luma)*.42 + smoothstep(.42,.72,luma)*.58;
+    vec3 coolShade=(diffuseColor.rgb*vec3(.34,.50,.66)+vec3(.02,.045,.075))*mix(.36,1.,daylight);
+    vec3 warmLit=mix(outgoingLight,outgoingLight*vec3(1.12,1.05,.92)+vec3(.035,.028,.008),.62);
+    outgoingLight=mix(coolShade,warmLit,clamp(.22+.78*mix(luma,cel,.46),0.,1.));
+    if(depth<-.08){
       vec3 d=coast;
       float u=dot(d,vec3(.87,.51,-.34));
       float v=dot(d,vec3(-.37,.93,.64));
       float w=dot(d,vec3(.22,-.46,.91));
       float fleck=sin(u*3.87+cos(w*5.33)+1.1*sin(3.31*v))*sin(4.26*v+cos(2.69*w));
       float brush=cos(v*.836+.63*sin(1.673*u))*sin(1.357*w+.934*cos(.76*u));
-      float pigment=smoothstep(.416,.465,brush+.072*fleck)-.51*smoothstep(.257,.306,-brush);
+      float cloudDrift=sin(u*.095+coastTime*.075)*cos(w*.082-coastTime*.055);
+      float sunpatch=smoothstep(-.22,.72,brush+.22*fleck+.34*cloudDrift);
+      float pigment=smoothstep(.36,.46,brush+.072*fleck)-.46*smoothstep(.24,.31,-brush);
       float grain=sin(13.*u+2.*cos(w*8.))*cos(18.*w+sin(v*14.));
-      float sunpatch=smoothstep(-.3,.8,brush+.18*fleck);
-      outgoingLight*=1.+(.143*pigment+.062*fleck+.037*grain)*smoothstep(.18,2.8,-depth);
-      float lawn=smoothstep(.01,.16,diffuseColor.g-diffuseColor.r);
-      outgoingLight+=lawn*sunpatch*vec3(.113,.057,.004);
+      outgoingLight*=1.+(.125*pigment+.058*fleck+.028*grain)*smoothstep(.12,2.6,-depth);
+      float lawn=smoothstep(.008,.15,diffuseColor.g-diffuseColor.r);
+      // Sun-dappled Ghibli meadow washes and rolling soft cloud shadows.
+      outgoingLight=mix(outgoingLight*vec3(.86,.94,1.06),outgoingLight+vec3(.095,.072,.010)*mix(.25,1.,daylight),lawn*sunpatch);
+      // Tiny hand-painted meadow wildflower flecks on sunny grassy hills.
+      float blossom=smoothstep(.945,.992,sin(u*7.1+cos(w*9.3))*cos(w*6.7+sin(v*8.2)));
+      float flowerKind=fract(sin(floor(u*2.2)*12.9+floor(w*2.2)*78.2)*437.5);
+      vec3 petal=flowerKind<.45?vec3(1.,.96,.82):flowerKind<.76?vec3(1.,.56,.44):vec3(1.,.88,.34);
+      outgoingLight=mix(outgoingLight,petal*mix(.28,1.,daylight),lawn*blossom*.34*smoothstep(.7,3.2,-depth));
+      // Warm damp sand hugging the shoreline.
+      float wetSand=(1.-smoothstep(-.55,.12,depth))*(1.-lawn);
+      outgoingLight=mix(outgoingLight,outgoingLight*vec3(.78,.72,.68)+vec3(.015,.028,.038),wetSand*.58);
       if(coast.y>264.) {
         float path=abs(coast.x+.38*sin(.76*coast.z))+.07*grain+.09*fleck;
         float trail=(1.-smoothstep(1.03,1.65,path))*(1.-smoothstep(3.,5.,coast.z))*smoothstep(-13.,-8.,coast.z);
-        outgoingLight=mix(outgoingLight,outgoingLight*vec3(1.8,.96,.63)+vec3(.33,.028,.017),.84*trail);
+        outgoingLight=mix(outgoingLight,outgoingLight*vec3(1.52,.98,.70)+vec3(.24,.048,.018),.84*trail);
       }
     }
     if(depth>-.18){
       vec2 uv=coast.xz*1.65;
       float wav=sin(uv.x+cos(uv.y*1.36+coastTime)+coastTime)+cos(uv.y+cos(uv.x*.8+coastTime*.7));
-      float ray=pow(max(1.-abs(wav)*.65,0.),6.);
-      outgoingLight+=vec3(.16,.52,.49)*(.38*ray+.08)*(1.-smoothstep(10.,32.,depth));
+      float ray=pow(max(1.-abs(wav)*.62,0.),5.);
+      outgoingLight+=vec3(.18,.62,.58)*(.46*ray+.10)*(1.-smoothstep(10.,34.,depth));
     }
     #include <opaque_fragment>`,
       );
   };
   const seaMat = new T.MeshPhongMaterial({
-    color: 0x0fbcdc,
-    flatShading: true,
-    shininess: 49,
-    specular: 0x98e7ff,
+    color: 0x16c5d4,
+    flatShading: false,
+    shininess: 68,
+    specular: 0xfff3d4,
     transparent: true,
-    opacity: 0.85,
+    opacity: 0.88,
     side: T.DoubleSide,
     depthWrite: false,
   });
   seaMat.forceSinglePass = true;
+  seaMat.customProgramCacheKey = () => "ghibli-sea-v1";
   seaMat.onBeforeCompile = (shader) => {
     shader.uniforms.coastTime = clock;
+    shader.uniforms.daylight = daylight;
     shader.vertexShader =
       "attribute float seaDepth; attribute vec3 oceanPaint; varying float shelf; varying vec3 coast,waterTone;\n" +
       shader.vertexShader.replace(
@@ -593,26 +617,35 @@ export function landscape(scene: T.Scene) {
         "#include <begin_vertex>\ncoast=position; shelf=seaDepth; waterTone=oceanPaint;",
       );
     shader.fragmentShader =
-      "varying float shelf; varying vec3 coast,waterTone; uniform float coastTime;\n" +
+      "varying float shelf; varying vec3 coast,waterTone; uniform float coastTime,daylight;\n" +
       shader.fragmentShader.replace(
         "#include <opaque_fragment>",
         `
-      float w=sin(dot(coast,vec3(.8,.53,1.6))+coastTime+sin(coast.x*1.3+coastTime));
-      float glitter=smoothstep(.89,.99, w*cos(dot(coast,vec3(.43,.23,2.36))-coastTime*.85));
-      float f=pow(1.-clamp(dot(normalize(vViewPosition),normal),0.,1.),3.);
-      outgoingLight=mix(outgoingLight,waterTone*(.33+.47*dot(outgoingLight,vec3(.33,.47,.2))),.71*(1.-smoothstep(258.,273.,coast.y)));
-      outgoingLight+=vec3(.95,.97,.90)*glitter+vec3(.12,.23,.29)*f+vec3(.02,.08,.11);
+      float w=sin(dot(coast,vec3(.78,.53,1.52))+coastTime*1.05+sin(coast.x*1.25+coastTime*.8));
+      float w2=cos(dot(coast,vec3(.39,.21,2.24))-coastTime*.82+sin(coast.z*.95));
+      float glitter=smoothstep(.82,.985,w*w2);
+      float ribbon=smoothstep(.64,.82,sin(dot(coast,vec3(.31,.14,.86))+coastTime*.58+w*.38))*.11;
+      float f=pow(1.-clamp(dot(normalize(vViewPosition),normal),0.,1.),2.6);
+      // Ponyo-style emerald shallows into vibrant cerulean-cobalt depths.
+      float depthTint=smoothstep(.8,9.5,shelf);
+      vec3 shallows=vec3(.13,.76,.74);
+      vec3 deep=mix(waterTone,vec3(.07,.32,.62),.45);
+      vec3 waterCol=mix(shallows,deep,depthTint);
+      float glow=mix(.36,1.,daylight);
+      float lightAmt=.52*glow+.48*dot(outgoingLight,vec3(.33,.47,.2));
+      outgoingLight=mix(waterCol*lightAmt,outgoingLight,.28);
+      outgoingLight+=(vec3(1.,.96,.84)*glitter*.88+vec3(.38,.86,.96)*ribbon+vec3(.24,.56,.78)*f*.62)*glow;
       float foam=0.;
-      if(shelf<1.85){
-        float lacing=sin(dot(coast,vec3(1.7,2.1,1.8))+coastTime*1.7);
-        float d=shelf+.104*w+.086*lacing;
-        float line=.32+.125*sin(1.8*coastTime+lacing*.48);
-        foam=(1.-smoothstep(.022,.106,abs(d-line)))*.54;
-        foam+=.36*(1.-smoothstep(.02,.15,abs(d-line*2.-.1)))*smoothstep(-.8,.64,w);
-        foam+=.41*(1.-smoothstep(.05,.43,d));
+      if(shelf<2.45){
+        float lacing=sin(dot(coast,vec3(1.65,2.05,1.75))+coastTime*1.65);
+        float d=shelf+.115*w+.09*lacing;
+        float line=.30+.13*sin(1.65*coastTime+lacing*.45);
+        foam=(1.-smoothstep(.02,.105,abs(d-line)))*.74;
+        foam+=.52*(1.-smoothstep(.02,.14,abs(d-line*2.1-.12)))*smoothstep(-.75,.65,w);
+        foam+=.58*(1.-smoothstep(.04,.38,d));
       }
-      outgoingLight+=foam*vec3(.78,.88,.74);
-      diffuseColor.a=gl_FrontFacing?min(.98,.57+.36*f+glitter*.075+foam*.53):.40;
+      outgoingLight=mix(outgoingLight,vec3(.99,.97,.90)*mix(vec3(.38,.44,.56),vec3(1.),daylight),clamp(foam,0.,1.));
+      diffuseColor.a=gl_FrontFacing?min(.98,.58+.34*f+glitter*.09+foam*.58):.42;
       #include <opaque_fragment>`,
       );
   };
@@ -693,16 +726,39 @@ export function landscape(scene: T.Scene) {
   const forest = forestLayers(trees, wind, climateAt);
   world.add(...forest);
   const dummy = new T.Object3D();
-  const clouds = batch(new T.SphereGeometry(1, 9, 6), 0xfffaff, 320);
+  // Painted Ghibli cumulus puffs: warm sunlit cream tops over soft lavender-blue undersides.
+  const cloudMat = new T.MeshLambertMaterial({ color: 0xfff8eb });
+  cloudMat.customProgramCacheKey = () => "ghibli-cloud-v1";
+  cloudMat.onBeforeCompile = (shader) => {
+    shader.uniforms.daylight = daylight;
+    shader.vertexShader =
+      "varying float cloudTop;\n" +
+      shader.vertexShader.replace("#include <begin_vertex>", "#include <begin_vertex>\ncloudTop=position.y;");
+    shader.fragmentShader =
+      "varying float cloudTop; uniform float daylight;\n" +
+      shader.fragmentShader.replace(
+        "#include <opaque_fragment>",
+        `
+      float puff=smoothstep(-.85,.68,cloudTop);
+      vec3 under=vec3(.59,.70,.91);
+      vec3 lit=vec3(1.,.965,.89);
+      outgoingLight=mix(under,lit,puff)*(.68+.42*dot(outgoingLight,vec3(.3,.5,.2)))*mix(vec3(.22,.27,.40),vec3(1.),daylight);
+      #include <opaque_fragment>`,
+      );
+  };
+  const clouds = new T.InstancedMesh(new T.SphereGeometry(1, 14, 10), cloudMat, 320);
   clouds.castShadow = false;
+  world.add(clouds);
   for (let i = 0; i < 320; i++) {
     if (i % 5 === 0) p.setFromSphericalCoords(1, Math.acos(random() * 2 - 1), random() * 6.28);
+    const tier = i % 5;
+    const arch = Math.sin((tier / 4) * Math.PI);
     dummy.position
       .copy(p)
-      .multiplyScalar(343)
-      .addScaledVector(new T.Vector3().crossVectors(p, Y).normalize(), (i % 5) * 7);
+      .multiplyScalar(342 + arch * 3.8)
+      .addScaledVector(new T.Vector3().crossVectors(p, Y).normalize(), (tier - 2) * 7.2);
     dummy.quaternion.setFromUnitVectors(Y, p);
-    dummy.scale.set(8 + random() * 5, 3 + random() * 5, 8);
+    dummy.scale.set(8.5 + random() * 5.5, 3.8 + arch * 3.2 + random() * 4.2, 8.2 + arch * 2.5);
     dummy.updateMatrix();
     clouds.setMatrixAt(i, dummy.matrix);
   }
@@ -736,16 +792,24 @@ export function landscape(scene: T.Scene) {
         vec3 ray=normalize(dir);
         float h=dot(ray,up);
         float disc=clamp(dot(ray,sun),0.,1.);
-        vec3 col=mix(horizon,zenith,smoothstep(-.17,.46,h));
-        col+=vec3(1.,.76,.36)*day*(.38*pow(disc,12.)+smoothstep(.996,.9966,disc)*1.5);
-        // Layers of high sunlit cloud behind the solid foreground clouds.
-        if (h>.01 && h<.64 && day>.01) {
-          vec3 q=(ray-up*h)/(h+.19);
-          float x=dot(q,vec3(5.2,1.7,2.5))+.024*biome.z;
-          float z=dot(q,vec3(-1.3,3.1,5.1));
-          float roll=sin(x+.43*cos(z))+cos(z+sin(x*1.71))+.42*sin(x*3.12+z*2.47)+.11*sin(7.*z+2.3*x);
-          float high=smoothstep(.62,1.33,roll)*smoothstep(.01,.16,h)*(1.-smoothstep(.27,.64,h));
-          col=mix(col,vec3(1.,.932,.883),high*day*.63);
+        // Luminous Ghibli sky gradient: warm cream horizon, crisp cerulean zenith.
+        vec3 warmEdge=mix(horizon,vec3(1.,.86,.69),smoothstep(.15,.72,1.-day)*.65);
+        vec3 col=mix(warmEdge,zenith,smoothstep(-.14,.52,h));
+        float sunGlow=pow(disc,8.)*.44+pow(disc,64.)*.62+smoothstep(.9962,.9969,disc)*1.35;
+        col+=vec3(1.,.84,.52)*day*sunGlow;
+        // Billowing painted Ghibli cumulus cloud banks with warm sunlit tops & lavender undersides.
+        if (h>-.02 && h<.72 && day>.01) {
+          vec3 q=(ray-up*h)/(max(h,.02)+.18);
+          float drift=.022*biome.z;
+          float x=dot(q,vec3(4.1,1.5,2.2))+drift;
+          float z=dot(q,vec3(-1.4,2.8,4.0))-drift*.35;
+          float body=sin(x+.55*cos(z))+cos(z+sin(x*1.55))+.48*sin(x*2.7+z*2.15)+.19*sin(5.4*z+2.9*x);
+          float high=smoothstep(.42,1.22,body)*smoothstep(-.01,.13,h)*(1.-smoothstep(.30,.70,h));
+          float topLight=smoothstep(-.25,.85,body*.52+disc*.75+h*1.1);
+          vec3 cloudShade=mix(vec3(.56,.66,.86),vec3(.78,.60,.74),smoothstep(.65,.12,day));
+          vec3 cloudLit=mix(vec3(1.,.96,.88),vec3(1.,.82,.64),smoothstep(.6,.08,day));
+          vec3 cloudCol=mix(cloudShade,cloudLit,topLight);
+          col=mix(col,cloudCol,high*day*.78);
         }
         vec3 grid=floor(ray*375.);
         float star=fract(sin(dot(grid,vec3(213.2,18.57,71.321)))*10972.);
@@ -795,6 +859,7 @@ export function landscape(scene: T.Scene) {
     world.visible = !cave;
     if (cave) return;
     clock.value = time;
+    daylight.value = day;
     if (!reduced) wind.value = time;
     sky.position.copy(cam.position);
     uniforms.up.value.copy(up);

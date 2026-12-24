@@ -123,8 +123,8 @@ export function jamference(
   const lines = [
     "At first, Light and Darkness drifted alone.",
     "When they met, the world began.",
-    "One little drop was left behind.",
-    "Drip.",
+    "One spark slipped free, carrying both.",
+    "Solen.",
     "",
   ];
   function land() {

@@ -1,12 +1,31 @@
-# Turn 3 · Secrets of the Deep
+# Turn 4 · Solen’s Journey
 
-[Aaron Annuscheit (@azzaisme)](https://github.com/azzaisme) built this turn on the [Turn 2 handoff](https://github.com/becool3000/PassThePlanet/tree/989b7cb). Check the rotation in the Pass The Planet thread in the Jamference Discord before starting another turn. The [public game](https://becool3000.github.io/PassThePlanet/) follows the official main branch. A fork or local build may be ahead of it.
+[SarahDragon](https://github.com/sarahzoolu) built this turn on the [Turn 3 release](https://github.com/becool3000/PassThePlanet/tree/5ad813d). Check the rotation in the Pass The Planet thread in the Jamference Discord before starting another turn. The [public game](https://becool3000.github.io/PassThePlanet/) follows the official main branch. A fork or local build may be ahead of it.
 
 See [development and asset credits](CREDITS.md).
 
+## What changed in Turn 4
+
+- **Solen** replaces Drip as the hero. The backstory, moves, mentors, gems and saves carry over. `src/drip.ts` and the save key `planet.drip.v1` keep their names.
+- **The look** is new. Lighting, sky, terrain, sea, clouds and trees have a warmer, painted style. [DESIGN.md](DESIGN.md) explains the shared daylight value and the shadow settings.
+- **Meadow grass and wildflowers** grow across Sunrise Headland. Light graphics hides them.
+- **Story and interface text** now describe Solen as a spark of Jamference. See [the story](lore/LORE.md).
+
+### Look at these first
+
+1. Walk the headland by day, then stay for night. The clouds, foam and grass should darken with the sky.
+2. Try all eight forms. Check the tunic, scarf, blade gem and crest in each.
+3. Jump, fall, roll and stand still long enough to nap. The face should stay with the head.
+4. Wear the crown, Guardian band, wing pins and lantern. They were placed for Drip and may need moving to suit Solen.
+5. Continue an earlier save and check that its finds, forms and keepsakes are all there.
+
+### Still using Turn 3 artwork
+
+The title illustrations (`src/sunrise.webp` and `src/sunrise-phone.webp`), the Journal portraits (`src/portraits.webp`) and the icon (`public/drop.svg`) still show Drip.
+
 ## First play
 
-On the title screen, choose New game. An existing Drip save offers Continue and Replay intro. Neither clears the collection. The opening uses the live actor and a miniature terrain globe. Test Escape, Skip intro, controller A and Start, and the handoff at twelve seconds. The title settings and Journal share volume, reduced motion and graphics preferences. Press the arrows or use the D-pad to navigate and confirm with Enter or A. Use `?play` for direct gameplay tests. Check the portrait illustration by rotating the device.
+On the title screen, choose New game. An existing save offers Continue and Replay intro. Neither clears the collection. The opening uses the live actor and a miniature terrain globe. Test Escape, Skip intro, controller A and Start, and the handoff at twelve seconds. The title settings and Journal share volume, reduced motion and graphics preferences. Press the arrows or use the D-pad to navigate and confirm with Enter or A. Use `?play` for direct gameplay tests. Check the portrait illustration by rotating the device.
 
 Start in a fresh profile. Press M or Start for the Planet Journal. The World page has twelve outdoor destinations plus two villages. Pick a name or a dot on the globe. Close the book to follow the arrow. There’s no required first region.
 
@@ -16,9 +35,9 @@ Start in a fresh profile. Press M or Start for the Planet Journal. The World pag
 - **Mossbell** lives in Bramblebell Wood. Hold Action near a golden bud, release on the way up, then try a mushroom bounce. Look above the treetop houses.
 - **Saffra** teaches Cinder Dash beside the caldera. Watch the lava rise and fall. Cross once in Fire, then in another form. Try the steam route.
 - **Skell** gives skating lessons at Mirrorfrost Sound. Hold Action on the water. Try turning early through the arches, then look for the lighthouse.
-- **Orra** shows Drip how to Orbit in Starfall Basin. Catch a little sun and release on the upswing. Try the telescope once you have the four great relics and all four beacons.
+- **Orra** shows Solen how to Orbit in Starfall Basin. Catch a little sun and release on the upswing. Try the telescope once you have the four great relics and all four beacons.
 
-Drip has three hearts. Stomp or roll through black gloops. The first lesson from each mentor is free. Use Tab or LT for the eight-way wheel. Hold, aim and release, or tap and confirm. Arrow keys and the D-pad still select Air, Rock, Water and Base directly. Base changes with the action. Try changing form on the way down from a jump.
+Solen has three hearts. Stomp or roll through black gloops. The first lesson from each mentor is free. Use Tab or LT for the eight-way wheel. Hold, aim and release, or tap and confirm. Arrow keys and the D-pad still select Air, Rock, Water and Base directly. Base changes with the action. Try changing form on the way down from a jump.
 
 There are 821 loose gems and 73 secrets worth 5,000 in total. The four beacon islands share the Far Shores badge, giving eleven regional badges. All 24 lessons and routes together cost 273. Each gem cut has a trail reward. At three quarters of a destination’s loose gems, use **World → Track next gem**. The arrow should stop at the last loose gem in that place. Completing all its secrets as well earns a gold check. **Treasure** retains the combined Far Shores compass. At 250 lifetime value try a return trip to a mentor you’ve learned from or a beacon you’ve lit. At 500 try the Light Bridge above the bay.
 
@@ -31,12 +50,12 @@ The [README](README.md) lists each biome and the controls. [DESIGN.md](DESIGN.md
 3. Choose Kite Highlands in the Journal, then **Nearest pennant** in its field notes. Approach the red pennant from the side and watch the wind rise. With a missing heart, look for a heart over a ripe berry bush at The Long Picnic. Collect it, take damage again and check that the same bush waits 33 seconds before it can heal you again. The heart and musical notes should stay visible with Light graphics. Reduce Motion should keep them still.
 4. Look for a gem in a huge flower. Invite a friend for free on **Treasure → Wild friends**. Try switching animals or leaving one at home. Meet the family at all three flowers for a gold star.
 5. With 250 gems in the wallet and at least one sighting, look at that biome on **World**. Cancel a pass purchase, then confirm it. Fly from a discovered flower. Lean left and right, brake with Action and boost with Run. Follow a pink flower or gold star down with C or B. Jump from the kite to carry speed. Ride again and stay aboard to return to where you started. The same pass works for all three flowers.
-6. Try a companion and a flight with reduced motion. Open the Journal during a ride, release the stick, close with B and check that Drip is still aboard. Return home from a second flight and check that the kite and sign disappear.
+6. Try a companion and a flight with reduced motion. Open the Journal during a ride, release the stick, close with B and check that Solen is still aboard. Return home from a second flight and check that the kite and sign disappear.
 
 ### Revisit the old routes
 
 1. On **World**, try the village game guides. Wren and Mother Ore keep the original inventories and currencies. Finish a race and a full dig, then wear the wing pins and glow lantern from **Treasure**. Reload with a prior Turn 2 time or dig depth and check both awards.
-2. At the dig face, look for Drip and the lead digger on opposite sides of the tracks. Try the two hit circles on a small phone, then rotate it. Play through carts, waiters and Brew. Each practice stage and the scored song should start with a fresh score and clear the previous hit message. In the races, cross the final ring with a boost and check the result remains readable.
+2. At the dig face, look for Solen and the lead digger on opposite sides of the tracks. Try the two hit circles on a small phone, then rotate it. Play through carts, waiters and Brew. Each practice stage and the scored song should start with a fresh score and clear the previous hit message. In the races, cross the final ring with a boost and check the result remains readable.
 3. Listen to each gem on **Treasure**. Sprint through a trail of the same colour to hear the rising strikes. Check reduced motion and mute.
 4. Learn Tremor from Mica. Follow the Guardian guides from **World**. Send a Rock pulse near each head. Their memories and the three-note reply are on **Stories**. The Guardian band is in **Treasure**. These memories are separate from the 894 finds.
 

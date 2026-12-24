@@ -18,9 +18,17 @@
 
 **[Aaron Annuscheit (@azzaisme)](https://github.com/azzaisme)** led Turn 3 and introduced Drip, eight forms, twelve biomes, Queen Nymara’s underwater kingdom, the Planet Journal and the opening cinematic. Development included AI assistance with programming, artwork and automated playtesting.
 
+### Turn 4 · Solen’s Journey
+
+**[SarahDragon](https://github.com/sarahzoolu)** led Turn 4 and introduced Solen, the new hero, with a matching look for all eight forms. The turn also brings painted lighting, skies, terrain, sea and trees, the meadow grass and wildflowers on Sunrise Headland, and updates to the story and interface text.
+
 ## Special thanks
 
 Thanks to the Jamference community for sharing ideas, following the devlogs and helping pass the planet along.
+
+## Turn 4 assets
+
+Solen, the relic blade, the meadow grass and wildflowers, the terrain, sea, sky and cloud shading and the loading emblem are made in code for this project and use its MIT licence. This turn adds no recordings, fonts, image files or runtime libraries. The title illustrations, Journal portraits and game icon are still the Turn 3 artwork.
 
 ## Turn 3 assets
 
