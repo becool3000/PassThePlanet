@@ -63,7 +63,7 @@ const opening = 2.4;
 // The shots, in story seconds.
 const meet = 28.4, // the dragons leave their ring
   stop = 31.9, // and hang face to face
-  burst = 38.7, // the sun catches
+  burst = 38.7, // the ball they made is a sun
   away = 41.8, // cut to the far side of it
   wound = 49.5, // two bodies are one ball
   headland = 60.4, // from space to the grass
@@ -280,8 +280,12 @@ export function genesis({ render, world, camera, actor, drip, light, reduced, ca
       return paint.uniforms;
     });
     const mist = new T.BufferGeometry();
-    mist.setAttribute("position", blank(620));
-    mist.setAttribute("seed", seeds(620));
+    mist.setAttribute("position", blank(1700));
+    // The long breath needs more sparks than the small one: echoes of the first.
+    const few = seeds(620).array,
+      many = new Float32Array(1700 * 4);
+    for (let i = 0; i < many.length; i++) many[i] = (few[i % few.length] + 0.382 * Math.floor(i / few.length)) % 1;
+    mist.setAttribute("seed", new T.BufferAttribute(many, 4));
     const breath = breathPaint(pixels, side < 0),
       cloud = dust(mist, breath, space);
     cloud.renderOrder = 3;
@@ -513,7 +517,7 @@ export function genesis({ render, world, camera, actor, drip, light, reduced, ca
     }
     // A slow wave runs down the body, small at the neck and wide at the tail.
     const loose = calm * (x < away ? 1 : 1 - 0.85 * smooth(x, 44, 48.5));
-    const flinch = x < away ? 1.5 * smooth(x, burst - 0.1, burst + 1.4) : 0;
+    const flinch = x < away ? 1.5 * smooth(x, burst - 3.2, away - 0.4) : 0;
     d.uniforms.nose.value.subVectors(points[0], points[1]).normalize();
     for (let i = joints - 1; i > 0; i--) {
       way.subVectors(points[i - 1], points[i]).cross(backs[i]).normalize();
@@ -530,22 +534,24 @@ export function genesis({ render, world, camera, actor, drip, light, reduced, ca
   function burn(x: number) {
     const lit = smooth(x, 33, burst + 0.3),
       sunNow = x >= away ? 1 : lit;
-    const swell = reduced ? 0 : 0.9 * Math.exp(-((x - burst - 0.25) ** 2) * 9);
+    // It grows without a break from a spark to a sun, fed by both breaths.
+    const gold = x >= away ? 1 : smooth(x, burst - 3, burst + 1.6);
     const size =
       x >= away
         ? sunSize
-        : 0.28 * smooth(x, 32.4, 33.4) + 1.15 * smooth(x, 33, burst - 0.3) + 1.1 * smooth(x, burst - 0.25, burst + 0.5) + swell;
-    const quiver = x < burst && !reduced ? 1 + 0.05 * Math.sin(x * 23) + 0.04 * Math.sin(x * 37) : 1;
+        : 0.3 * smooth(x, 32.8, 34) + 2.25 * smooth(x, 33.2, away);
+    const quiver = x < away && !reduced ? 1 + (1 - gold) * (0.04 * Math.sin(x * 11) + 0.03 * Math.sin(x * 17)) : 1;
     sunBall.visible = halo.visible = size > 0.01;
     sunBall.scale.setScalar(Math.max(0.001, size * quiver));
     sunPaint1.uniforms.time.value = x * calm;
-    sunPaint1.uniforms.gold.value = x >= away ? 1 : smooth(x, burst - 0.7, burst + 0.2);
-    const wide = Math.max(0.01, size * (x < burst ? 4.6 : 4.1));
+    sunPaint1.uniforms.gold.value = gold;
+    sunPaint1.uniforms.spin.value = x < away ? 1.7 * calm * (x - ramp(x, 37, away) - (37 + away) / 2) : 0;
+    const wide = Math.max(0.01, size * mix(4.6, 4.1, gold));
     halo.scale.setScalar(wide);
     halo.quaternion.copy(lens.quaternion);
     haloPaint1.uniforms.time.value = x * calm;
     haloPaint1.uniforms.core.value = clamp(size / wide, 0, 0.9);
-    haloPaint1.uniforms.power.value = 0.45 + 0.55 * smooth(x, burst - 0.4, burst + 0.2);
+    haloPaint1.uniforms.power.value = 0.45 + 0.55 * gold;
     deep.material.uniforms.warm.value = sunNow;
     for (let i = 0; i < 2; i++) {
       const d = dragons[i],
@@ -572,7 +578,10 @@ export function genesis({ render, world, camera, actor, drip, light, reduced, ca
       air.time.value = x;
       air.span.value.set(first ? a : stop - 0.3, first ? b : burst - 0.5);
       air.mouth.value.copy(d.mouth);
-      air.splash.value = first ? 0 : smooth(x, 32.2, 33.4);
+      air.whirl.value = first ? 0 : 1 + 1.7 * calm;
+      air.ball.value = size;
+      air.gold.value = first ? 0 : gold;
+      d.cloud.geometry.setDrawRange(0, first ? 620 : 1700);
       air.wide.value = first ? 0.8 : 1;
       if (first) {
         air.aim.value.copy(d.mouth).addScaledVector(d.uniforms.nose.value, 5.5);
@@ -582,7 +591,7 @@ export function genesis({ render, world, camera, actor, drip, light, reduced, ca
         air.aim.value.set(0, 0, 0);
         air.drift.value.set(0, 0, 0);
       }
-      d.cloud.visible = first ? x > a - 0.1 && x < b + 1.8 : x > stop - 0.5 && x < burst + 1.4;
+      d.cloud.visible = first ? x > a - 0.1 && x < b + 1.8 : x > stop - 0.5 && x < away;
     }
   }
   function view(px: number, py: number, pz: number, tx: number, ty: number, tz: number) {
@@ -610,7 +619,7 @@ export function genesis({ render, world, camera, actor, drip, light, reduced, ca
       } else {
         const turn = reduced ? 0 : -0.8 * (1 - smooth(x, 0, 27.5)) + 0.1 * smooth(x, 32, 41),
           rise = reduced ? 0.12 : mix(0.4, 0.06, smooth(x, 3, 28));
-        const far = fit * (reduced ? 25 : mix(31, 25, smooth(x, 0, 27)) - 3.4 * smooth(x, 31.4, 38) + 3.6 * smooth(x, burst - 0.1, burst + 1.6));
+        const far = fit * (reduced ? 25 : mix(31, 25, smooth(x, 0, 27)) - 3.4 * smooth(x, 31.4, 38) + 3.6 * smooth(x, burst - 2.6, away));
         view(Math.sin(turn) * Math.cos(rise) * far, Math.sin(rise) * far, Math.cos(turn) * Math.cos(rise) * far, 0, 0, 0);
       }
     } else {
@@ -698,9 +707,8 @@ export function genesis({ render, world, camera, actor, drip, light, reduced, ca
     let dim = 1 - smooth(x, 0.3, 2.6),
       glare = 0;
     if (x > 20 && x < 50) {
-      // White as the sun catches, and a breath of it over the cut.
-      const strike = clamp(1 - Math.abs(x - burst - 0.1) / (x < burst + 0.1 ? 0.35 : 1.3), 0, 1);
-      glare = Math.max((reduced ? 0.12 : 0.8) * strike * strike, 0.9 * smooth(x, away - 0.55, away) * (1 - smooth(x, away, away + 0.8)));
+      // The new sun's light carries over the cut.
+      glare = 0.9 * smooth(x, away - 0.55, away) * (1 - smooth(x, away, away + 0.8));
     }
     dim = Math.max(dim, smooth(x, headland - 0.7, headland) * (1 - smooth(x, headland + 0.05, headland + 0.9)));
     if (reduced)

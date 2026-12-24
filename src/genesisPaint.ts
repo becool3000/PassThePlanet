@@ -239,15 +239,19 @@ export function breathPaint(pixels: { value: number }, fire: boolean) {
       aim: { value: new T.Vector3() },
       drift: { value: new T.Vector3() },
       span: { value: new T.Vector2(-1, -1) },
-      splash: { value: 0 },
+      // How fast the breath circles once it arrives, and what it circles.
+      whirl: { value: 0 },
+      ball: { value: 0 },
+      gold: { value: 0 },
       wide: { value: 1 },
     },
     vertexShader: `
     attribute vec4 seed;
-    uniform float pixels,time,splash,wide;uniform vec3 mouth,aim,drift;uniform vec2 span;
+    uniform float pixels,time,whirl,ball,wide;uniform vec3 mouth,aim,drift;uniform vec2 span;
     varying float age,turn,tone;
     void main(){
-      float period=1.15+.5*seed.z;
+      bool wound=whirl>0.;
+      float period=wound?2.5+.9*seed.z:1.15+.5*seed.z;
       float cycle=(time/period+seed.w),born=time-fract(cycle)*period;
       age=fract(cycle);
       float alive=step(span.x,born)*step(born,span.y);
@@ -258,18 +262,34 @@ export function breathPaint(pixels: { value: number }, fire: boolean) {
       float run=pow(age,.72);
       vec3 p=mouth-drift*(time-born)+way*run*(.92+.1*seed.z);
       p+=ring*r*wide*(.10+run*(.75+.35*sin(time*7.+seed.w*30.)));
-      // Where the two meet, the breath is thrown outward.
-      p+=(ring*(1.+1.5*r)-dir*.5)*splash*max(0.,age-.62)*5.2;
       ${fire ? "p+=top*age*age*.5;" : ""}
+      float swell=1.;
+      if(wound){
+        // Each breath flies at the other, hooks past it and is wound in. Both
+        // turn the same way, so two streams become one ball.
+        float t=time-born,u=min(1.,t/.85),far=length(way);
+        float rest=ball*mix(1.12,.84,age)+(.5+.55*seed.y)*(1.-.8*age);
+        float reach=mix(rest,far,(1.-u)*(1.-u));
+        float past=max(0.,t-.3),wind=whirl*past*past/(past+.45);
+        float lean=(seed.x-.5)*2.3+age*(seed.y-.5)*3.4;
+        vec3 e1=-dir,e2=normalize(cross(e1,vec3(0.,0.,1.))),e3=cross(e1,e2);
+        vec3 bent=e2*cos(lean)+e3*sin(lean);
+        p=aim+reach*(e1*cos(wind)+bent*sin(wind));
+        p+=ring*r*(.1+.42*u)*(1.-.6*age);
+        // It stays bright while it circles, and sinks into the ball at the end.
+        swell=smoothstep(0.,.22,age)*(1.-smoothstep(.86,1.,age))*(.75+.22*ball);
+        age=.04+.5*age;
+      }
       turn=seed.w*6.2832+time*(seed.z-.5)*3.;tone=seed.z;
       vec4 view=viewMatrix*vec4(p,1.);
       float size=alive*wide*${fire ? "mix(.32,1.15,smoothstep(0.,.55,age))*(1.-smoothstep(.62,1.,age))" : "mix(.16,.52,smoothstep(0.,.4,age))*(1.-smoothstep(.7,1.,age))"}*(.55+.7*seed.z);
+      if(wound)size=alive*swell*${fire ? "1.05" : ".6"}*(.55+.7*seed.z);
       gl_PointSize=min(size*pixels*projectionMatrix[1][1]*.5/max(.1,-view.z),220.);
       gl_Position=projectionMatrix*view;
       if(size<=.001)gl_Position=vec4(2.,2.,2.,1.);
     }`,
     fragmentShader: `
-    varying float age,turn,tone;
+    varying float age,turn,tone;uniform float gold;
     void main(){
       vec2 p=gl_PointCoord-.5;
       float c=cos(turn),s=sin(turn);p=vec2(c*p.x-s*p.y,s*p.x+c*p.y);
@@ -284,6 +304,8 @@ export function breathPaint(pixels: { value: number }, fire: boolean) {
       if(d>.45)discard;
       float cold=1.-age*.85+.3*(tone-.5)-(p.x>0.?.24:0.);
       vec3 col=cold>.62?vec3(.94,.99,1.):cold>.3?vec3(.48,.83,1.):vec3(.17,.42,.86);
+      // The frost catches light, flake by flake, as the ball becomes a sun.
+      if(tone<gold*1.15-.1)col=cold>.62?vec3(1.,.95,.7):vec3(1.,.72,.24);
       gl_FragColor=vec4(col,.92);`
       }${finish}
     }`,
@@ -292,20 +314,21 @@ export function breathPaint(pixels: { value: number }, fire: boolean) {
 
 export function sunPaint() {
   return new T.ShaderMaterial({
-    uniforms: { time: { value: 0 }, gold: { value: 0 } },
+    uniforms: { time: { value: 0 }, gold: { value: 0 }, spin: { value: 0 } },
     vertexShader: `varying vec3 p,n;void main(){p=position;n=normalize(normalMatrix*normal);gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
     fragmentShader: `
-    varying vec3 p,n;uniform float time,gold;
+    varying vec3 p,n;uniform float time,gold,spin;
     ${noise}
     void main(){
-      float a=time*.5;
+      float a=time*.5+spin;
       vec3 q=vec3(cos(a)*p.x-sin(a)*p.y,sin(a)*p.x+cos(a)*p.y,p.z);
       float churn=noise(q*2.4+vec3(0.,0.,time*.35))*.65+noise(q*5.6-vec3(time*.4,0.,0.))*.35;
       float rim=1.-max(0.,normalize(n).z);
       vec3 sun=churn+rim*.35>.70?vec3(1.,.60,.10):churn>.38?vec3(1.,.83,.30):vec3(1.,.97,.76);
       if(rim>.80)sun=vec3(1.,.42,.07);
       // Before it is a sun it is half frost and half flame.
-      float half1=q.x+.55*sin(q.y*3.1+time)+(churn-.5)*.9;
+      float curl=2.6*(1.-length(q.xy));
+      float half1=cos(curl)*q.x-sin(curl)*q.y+.2*sin(q.y*3.1+time)+(churn-.5)*.7;
       vec3 raw=half1>0.?(churn>.5?vec3(.55,.86,1.):vec3(.95,1.,1.)):(churn>.5?vec3(.95,.27,.05):vec3(1.,.72,.2));
       gl_FragColor=vec4(mix(raw,sun,smoothstep(-.08,.08,gold*1.3-.15-churn*.9)),0.);${finish}
     }`,
