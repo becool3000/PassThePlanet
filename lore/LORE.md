@@ -66,23 +66,35 @@ The little animals at the wildflowers know routes no mapmaker has walked. Ask on
 
 Caelumbra and the little black gloops leave all seven unnamed peoples open for future turns. No one has established where the gloops come from or whether they have any connection to the Hollow.
 
+## Turn 4 · The Queen of the drowned city
+
+This is Queen Nymara’s story as much as it is Caelumbra’s. Caelumbra carries the blade. Nymara sees the whole of the road, and she sets each stone of it.
+
+She has lost a home already. One night three notes rang out of an empty sky, and the city of the Aletians went down into the sea with her mother’s comb and nearly everything she knew. She has kept her court in the shallows of Sunrise Headland since then, with five pearls that remember what she cannot, and she has watched the shore. So she was there when a stray spark washed up on it. She gave the spark a welcome, a first lesson and a name. A queen without a city chose a child without a home, and neither has ever said so aloud.
+
+When the Hollow wakes, Nymara goes with her land like everybody else. The headland is the first to come back, and she comes back with it. She has seen a world go under once and will not stand by for it again. From then on she directs its mending. She cannot close a rift, for the blade does not answer to her. She can do what no blade can: gather what people freely give, and make a way out of it.
+
+Every kindness done in a mended land leaves a thread of light. Nymara gathers the threads. When a land has given all it has to give, she comes up out of the sea to its broken edge, calls Caelumbra to stand beside her, and lifts her sceptre. The bridge goes out from her hand over the dark, one step after another, until it touches the next shore. Seven times she does this. Then she goes back to the water as light and leaves the crossing to Caelumbra.
+
+She does not know everything. She believed for years that a Guardian had pushed her city under. It takes five shards of the heart for her to remember it rightly, and she says so. That is why the lands follow her: she can be wrong, and still get up and build.
+
 ## Turn 4 · The two dragons
 
 The oldest tellers say Light and Darkness were two dragons, one breathing ice and one flame, who hated and loved each other because there was nobody else. Their breath made the sun, their embrace made the world, and the one breath left over became Caelumbra.
 
 ## Turn 4 · The Hollow speaks
 
-The Hollow breaks the planet’s heart into eight shards and tears the surface open in eight places. In a single hour the colour drains out of every land, and everyone who lived there goes with it. With no heart to hold them, the lands break away and drift out from the dark. Only Caelumbra is left, face down in the ash. She gets up. Each rift she closes with the Wayfinder Blade brings one land and its people home. The land sinks back to its place beside the others, and what its people are given back they return as threads of light. Queen Nymara gathers the threads and raises a bridge from them to the next land still adrift.
+The Hollow breaks the planet’s heart into eight shards and tears the surface open in eight places. In a single hour the colour drains out of every land, and everyone who lived there goes with it. With no heart to hold them, the lands break away and drift out from the dark. Only Caelumbra is left, face down in the ash. She gets up. Each rift she closes with the Wayfinder Blade brings one land and its people home. The land sinks back to its place beside the others, and what its people are given back they return as threads of light. From these Queen Nymara raises a bridge to the next land still adrift, and so the planet is drawn together again in the order she lays it.
 
 When half the shards are home, the Hollow speaks for the first time. “You slipped away when the light met the dark. I am the place you left.” It is the space the stray spark left behind.
 
-Queen Nymara’s three notes rang from the island of Three Bells. They were a warning. On the night the Aletian city sank, the ground beneath it was opening, and the Guardian laid the city over the wound like a hand.
+When the island of Three Bells comes home, Queen Nymara learns where her three notes rang from. She had thought they were mourning her people. They were a warning. With the fifth shard she remembers the rest: on the night the Aletian city sank, the ground beneath it was opening, and the Guardian laid the city over the wound like a hand. Her mother’s comb comes back to her from the rift, and she wears it.
 
 With all eight shards together the heart beats again. The Hollow asks Caelumbra to come down.
 
-At the core the Hollow wears the shape Caelumbra left behind, first as an echo and then as a giant. When the blade has done all it can, there is nothing in front of Caelumbra but an empty place. No one had ever thought to fill it. She carries the shards in, one by one, and then stays.
+At the core the Hollow wears the shape Caelumbra left behind, first as an echo and then as a giant. When the blade has done all it can, there is nothing in front of Caelumbra but an empty place. No one had ever thought to fill it. The people of the mended lands send their own shards down to help, and Nymara sends hers “for the city, and for the hand that covered it”. Caelumbra carries them in, one by one, and then stays.
 
-The Hollow keeps the heart warm now. Above it, the whole planet is in flower.
+The Hollow keeps the heart warm now. Above it, the whole planet is in flower. Nymara hears three notes again, out of an empty sky. This time they are going up.
 
 ## Open to change
 Everything in this lore is open for later participants to add to, retell or change, as PassThePlanet intends.
