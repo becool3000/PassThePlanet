@@ -87,6 +87,8 @@ export function createCore(
   tale: { say(lines: Line[]): void; readonly speaking: boolean },
   go: (pos: T.Vector3, area: Area, look: T.Vector3) => void,
   morning: () => void,
+  // The flight round the planet, which hands back when it is over.
+  farewell: () => void,
   bed: FlowerBed,
 ) {
   const gate = summit.anchor,
@@ -620,6 +622,13 @@ export function createCore(
   // Up on the ground again, with everything in flower.
   function epilogue(dt: number) {
     if (after < 0) return;
+    // Everybody says goodbye along the last flight, and the names follow it. With
+    // less motion the words are heard here by the ring instead.
+    if (after === 0 && !m.reduced) {
+      after = 20.9;
+      farewell();
+      return;
+    }
     // The names wait until everybody has finished speaking.
     if (after < 21 && after + dt >= 21 && tale.speaking) return;
     const was = after;
@@ -824,6 +833,11 @@ export function createCore(
     },
     // Opens at a later part. See ?core in HANDOFF.md.
     rehearse(from: number) {
+      if (from === 6) {
+        swept = true;
+        surface();
+        return;
+      }
       part = Math.min(2, from - 1);
       arrive();
       if (from === 4) {
@@ -835,6 +849,10 @@ export function createCore(
         given = 8;
         begin("still");
       }
+    },
+    // Keeps the flowers and the lights moving while play is standing still.
+    idle(dt: number) {
+      time += dt;
     },
     warmup(on: boolean) {
       art.root.visible = art.lawn.visible = heart.visible = art.wayUp.mesh.visible = on;

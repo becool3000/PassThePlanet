@@ -59,6 +59,7 @@ import { createCore } from "./core";
 import { emptied } from "./blight";
 import { createCrossings } from "./crossings";
 import { createWeaving } from "./weaving";
+import { createFarewell } from "./farewell";
 import { landAt, order } from "./faults";
 import type { FlowerBed } from "./meadowGrass";
 import { villages } from "./villages";
@@ -161,9 +162,10 @@ export function createAdventure(
   // and every form learned. Nothing is saved, so it never touches a real adventure.
   const rehearsal = Math.min(rifts.length, Math.floor(Number(new URLSearchParams(location.search).get("rift")) || 0));
   // ?core stands beside the way down. ?core=1 to ?core=4 open at the echo, the
-  // giant, the shards or the last moment, and ?core=5 on the planet in flower.
+  // giant, the shards or the last moment, ?core=5 on the planet in flower and ?core=6
+  // at the start of the last flight.
   const query = new URLSearchParams(location.search).get("core"),
-    below = query === null ? -1 : Math.min(5, Math.max(0, Math.floor(Number(query) || 0)));
+    below = query === null ? -1 : Math.min(6, Math.max(0, Math.floor(Number(query) || 0)));
   // ?waking plays the opening of the story on a planet that nobody has touched.
   const anew = new URLSearchParams(location.search).has("waking");
   // ?bridge=1 to ?bridge=7 stand in a mended land as it gives its last thread of
@@ -174,7 +176,7 @@ export function createAdventure(
     ? new Progress(undefined)
     : below >= 0
       ? new Progress(undefined, false, {
-          chapter: below === 5 ? 3 : 2,
+          chapter: below >= 5 ? 3 : 2,
           rifts: 255,
           pocket: 0b01010110,
           gifts: 0b01010110,
@@ -302,6 +304,7 @@ export function createAdventure(
       p.forward.copy(look).sub(pos).projectOnPlane(p.up).normalize();
     },
     () => moon(true),
+    () => farewell.start(),
     bed,
   );
   const cataclysm = createCataclysm(scene, story.tale, () => beside(rifts[0].pos, 19));
@@ -315,6 +318,7 @@ export function createAdventure(
     },
     (at) => effects.burst(at, 0xffd98a, m.reduced ? 5 : 34, 1.8),
   );
+  const farewell = createFarewell(p, story.tale, guardians, locals, () => moon(true));
   const aim = () =>
     foes.nearest(centre, m.area) ?? (m.area === "core" ? core.target(centre) : story.heart(centre));
   const fishRoute = [
@@ -1175,6 +1179,11 @@ export function createAdventure(
   }
   function frame(dt: number, sunlight: number, eye: T.Vector3, origin: T.Vector3, facing: T.Vector3, establishing = false) {
     night = sunlight < 0.38;
+    // Play stands still in a film moment, and the world goes on.
+    if (weaving.active || farewell.active) {
+      time += dt;
+      core.idle(dt);
+    }
     const conversing = sky?.talking || mole?.mode === "talk" || mole?.mode === "shop";
     const r = establishing || active || conversing ? m.area : "hidden";
     playerPos.copy(p.up).multiplyScalar(R + p.altitude);
@@ -1186,7 +1195,7 @@ export function createAdventure(
     weaving.frame(dt, time, playerPos);
     core.frame(dt, r, p.up, playerPos);
     jewels.frame(time, r, playerPos, eye, dt, night);
-    locals.frame(dt, time, r, playerPos);
+    locals.frame(dt, time, r, playerPos, eye);
     districts.frame(r, time, m.reduced);
     runs.frame(r === "meadow", playerPos);
     paths.frame(time, r, playerPos, rings, starsFound);
@@ -1281,6 +1290,7 @@ export function createAdventure(
     core,
     cataclysm,
     weaving,
+    farewell,
     ride,
     landing(level: number) {
       return field.floor(rocks.floor(p, level));

@@ -126,7 +126,7 @@ With all eight shards together the heart beats again, the pool inside the ring f
 
 At the core the Hollow wears the shape Caelumbra left behind, first as an echo and then as a giant. When the blade has done all it can, there is nothing in front of Caelumbra but an empty place. No one had ever thought to fill it. The people of the mended lands send their own shards down to help, and Nymara sends hers “for the city, and for the hand that covered it”. Caelumbra carries them in, one by one, and then stays.
 
-The Hollow keeps the heart warm now. Above it, the whole planet is in flower. Nymara hears three notes again, out of an empty sky. This time they are going up.
+The Hollow keeps the heart warm now. Above it, the whole planet is in flower. Nymara hears three notes again, out of an empty sky. This time they are going up. Word goes once round the world, and everybody comes outside to wave: Mica from under the mountain, Zephyr from above the clouds, Saffra among flowers in the ash.
 
 ## Open to change
 Everything in this lore is open for later participants to add to, retell or change, as PassThePlanet intends.

@@ -395,14 +395,20 @@ export const filled: Line[] = [
   [hollow, "So this is what you saw, when you left."],
   [hollow, "Go up and look at it for both of us. I will keep the heart warm."],
 ];
+// Said along the last flight, in the order of its stops. See farewell.ts.
 export const flowering: Line[] = [
   [elder, "Caelumbra. Look. Look at all of it."],
   [elder, "I stood guard all those ages against something that was only lonely."],
+  ["Mica", "Feel that, through your feet? The whole mountain is humming. Nobody has to hold it up any more."],
+  ["Saffra", "Flowers, in the ash. All my years at the fire, and I never once thought to plant any."],
   ["Queen Nymara", "Three notes, out of an empty sky. Only this time they are going up."],
+  ["Skell", "Post for everyone today. It only says, come outside and look."],
+  ["Orra", "There is the stitch. I knew I had been saving that thread for something."],
+  ["Mossbell", "Three hundred rings. This one will be the widest."],
+  ["Zephyr Quill", "There goes my feather again. It has decided to take the long way round."],
   ["Queen Nymara", "Old one. All those years I believed that you had pushed us under."],
   [elder, "I put my hand out to catch you. I have always been slow."],
   ["Queen Nymara", "You were in time. Thank you."],
-  ["Orra", "There is the stitch. I knew I had been saving that thread for something."],
 ];
 export const visits: Line[][] = [
   [[hollow, "You came back. Nobody has ever come back."]],

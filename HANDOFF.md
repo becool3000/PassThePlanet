@@ -30,6 +30,7 @@ See [development and asset credits](CREDITS.md).
 - **Start from the beginning** on the title screen clears the journey on that device after asking first. Settings stay.
 - **Solid scenery.** Walls, rocks, crates, pipes, pillars and tree trunks across the planet now stop Caelumbra and hold her up. They are measured from their own models (`src/solids.ts`).
 - **The title screen** is live. Caelumbra stands on a knoll at the edge of the headland with the wind in her dress and hair, looks about and looks back at the player (`src/vista.ts`).
+- **The last flight.** Back on the surface, the lens leaves Caelumbra by the ring and travels once round the planet along the road of the story. It circles the Headland Guardian, Mica, Saffra, the three bells, Skell, Orra, Mossbell, Zephyr and Queen Nymara, who wave and say goodbye, then comes home and gives back control before the names roll. It lasts about three and a half minutes, and pressing Jump twice skips it. With Reduce motion the goodbyes are heard by the ring instead (`src/farewell.ts`).
 - **Music** plays on the title, through the opening film and in every land, with pieces for night, the caves, the cloud city, drained ground, rift battles, a land coming home and a bridge opening (`src/score.ts`). The Journal has its own Music setting beside Sound.
 - **The Wayfinder Blade** has a three-stroke combo on F, left click while the mouse is locked, RB or the Blade touch button. RB no longer runs. RT still does.
 - **Story and interface text** now describe Caelumbra as a spark of Jamference. See [the story](lore/LORE.md).
@@ -38,7 +39,7 @@ See [development and asset credits](CREDITS.md).
 
 Start a new game and play. The first tremor comes after about four seconds, the colour goes after about nineteen and the flight begins a few seconds later. Press Jump twice to skip it. Try Reduce motion as well, which fades through the dark instead of flying. Then follow the arrow, clear three waves and strike the dark heart. Try running away in the middle, losing all three hearts and reloading before and after the rift closes. An earlier save starts the story too, because it has no chapter yet. Its finds are kept, but each land has to be won back before its people return.
 
-`?waking` plays the opening on a fresh planet and saves nothing. `?core` stands beside the way down, and `?core=1` to `?core=5` start at the echo, the giant, the shards, the last moment and the planet in flower. They save nothing either.
+`?waking` plays the opening on a fresh planet and saves nothing. `?core` stands beside the way down, and `?core=1` to `?core=6` start at the echo, the giant, the shards, the last moment, the planet in flower and the last flight. They save nothing either.
 
 Add `?bridge=1` to the address, up to `?bridge=7`, to see a bridge raised. Add `?rift=2`, up to `?rift=8`, to start beside any rift with the earlier ones closed and every form learned. Nothing is saved in that mode. The numbers follow the order above, so `?rift=2` starts in Copper Bluffs with the bridge from the headland already built. Try walking over a bridge, jumping off it, and swimming or running at the edge of a land that is still closed.
 

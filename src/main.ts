@@ -187,16 +187,19 @@ const adventure = createAdventure(
   !["bot", "molebot", "speed"].some((k) => params.has(k)),
   meadowGrass.bed,
 );
-const { core, cataclysm, weaving, crossing } = adventure;
+const { core, cataclysm, weaving, farewell, crossing } = adventure;
 planet.obstacles.join(adventure.obstacles);
 planet.obstacles.join(core.stones);
 planet.obstacles.join(solids(scene, planet.obstacles));
 meadowGrass.avoid([planet.obstacles]);
+farewell.heed(planet.obstacles);
 const barriers = { meadow: planet.obstacles, core: core.walls, ...villageWalls() };
 const clock = new T.Clock();
 const move = new T.Vector3(),
   tmp = new T.Vector3(),
   focus = new T.Vector3(),
+  // The middle of what is lit and grown. It is Caelumbra, except on the last flight.
+  place = new T.Vector3(),
   basis = new T.Matrix4(),
   night = new T.Color(0x243257),
   noon = new T.Color(0x82dafa);
@@ -269,6 +272,15 @@ function step(dt: number) {
     motion.horizontal.set(0, 0, 0);
     controls.flush();
     if (guardians) guardians.step(dt);
+    steps++;
+    return;
+  }
+  // The last flight. She stays by the ring while her place goes round the planet.
+  if (farewell.active) {
+    if (controls.sample().jump || controls.skip) farewell.press();
+    motion.horizontal.set(0, 0, 0);
+    farewell.step();
+    controls.flush();
     steps++;
     return;
   }
@@ -405,7 +417,8 @@ function frame(dt: number, establishing = false) {
   drawUp.lerpVectors(lastUp, up, blend).normalize();
   drawForward.lerpVectors(lastForward, forward, blend).projectOnPlane(drawUp).normalize();
   right.crossVectors(drawForward, drawUp);
-  actor.position.copy(drawUp).multiplyScalar(R + y);
+  place.copy(drawUp).multiplyScalar(R + y);
+  actor.position.copy(place);
   basis.makeBasis(right, drawUp, tmp.copy(drawForward).negate());
   actor.quaternion.setFromRotationMatrix(basis);
   if (sky) {
@@ -413,9 +426,11 @@ function frame(dt: number, establishing = false) {
     actor.rotateZ(-sky.bank());
   }
   if (cataclysm.active) cataclysm.pose(actor, drawUp, drawForward);
+  if (farewell.active) farewell.stand(actor, right, drawForward);
   if (!sky?.talking && mole?.mode !== "talk" && mole?.mode !== "shop")
     drip.animate(time, dt, motion, right, drawForward, walking, blend);
-  effects.frame(motion, drawUp, y, walking, drip.grip);
+  if (farewell.active) effects.frame(motion, farewell.home, farewell.altitude, walking, drip.grip);
+  else effects.frame(motion, drawUp, y, walking, drip.grip);
   // Everything on the surface is out of sight from the cave and the core.
   const buried = !!mole?.underground() || motion.area === "core";
   if (sky) sky.frame(time, P, motion.reduced, buried);
@@ -458,6 +473,7 @@ function frame(dt: number, establishing = false) {
     camera.updateProjectionMatrix();
   }
   if (weaving.active) weaving.shoot(camera, dt, time);
+  if (farewell.active) farewell.shoot(camera, dt);
   const zenith = above > 0 ? cataclysm.skyUp : up,
     space = above > 0 ? cataclysm.space : 0;
   if (sky && fx)
@@ -473,10 +489,11 @@ function frame(dt: number, establishing = false) {
     sunOffset = T.MathUtils.lerp(waitFrom, waitTo, T.MathUtils.smootherstep(1.75 - waitTime, 0, 1.75));
   }
   const phase = (time * Math.PI) / 180 + 0.85 + sunOffset;
-  sun.position.set(48 * Math.cos(phase), 48 * Math.sin(phase), 25).add(actor.position);
-  if (above > 0) cataclysm.daylight(sun.position, actor.position);
-  sun.target.position.copy(actor.position);
-  const day = T.MathUtils.smoothstep(tmp.copy(sun.position).sub(actor.position).normalize().dot(zenith), -0.3, 0.45);
+  sun.position.set(48 * Math.cos(phase), 48 * Math.sin(phase), 25).add(place);
+  if (above > 0) cataclysm.daylight(sun.position, place);
+  if (farewell.active) farewell.daylight(sun.position, place);
+  sun.target.position.copy(place);
+  const day = T.MathUtils.smoothstep(tmp.copy(sun.position).sub(place).normalize().dot(zenith), -0.3, 0.45);
   const depth = motion.area === "meadow" && walking ? Math.max(0, R - camera.position.length()) : 0;
   seaLevel(depth);
   outsideSound(walking && region() === "meadow" ? climateAt(drawUp) : null, day, depth);
@@ -486,12 +503,14 @@ function frame(dt: number, establishing = false) {
   planet.update(time, day, camera, zenith, sun.position, depth, buried, scene.fog as T.FogExp2, motion.reduced, space);
   // The air is a thin skin, so it clears as the lens climbs out of it.
   if (above > 0) (scene.fog as T.FogExp2).density /= 1 + above / 22;
-  meadowGrass.update(time, !buried && depth < 0.4, detail, motion.reduced, actor.position);
+  // From up there she can see further.
+  if (farewell.active) (scene.fog as T.FogExp2).density *= 0.6;
+  meadowGrass.update(time, !buried && depth < 0.4, detail, motion.reduced, place);
   farShore(camera, !buried, depth > 0.67, detail);
   shoalFrame(
     dt,
     time,
-    actor.position,
+    place,
     drawUp,
     camera.position,
     walking && region() === "meadow",
@@ -513,7 +532,7 @@ function frame(dt: number, establishing = false) {
   adventure.frame(dt, day, camera.position, actor.position, drawForward, establishing);
   // Nothing below the ground knows that the lands have moved.
   if (buried) faults.gape.value = 0;
-  if (walking && !weaving.active) {
+  if (walking && !weaving.active && !farewell.active) {
     camera.updateMatrixWorld();
     sightTarget.value.copy(actor.position).addScaledVector(drawUp, 0.83).applyMatrix4(camera.matrixWorldInverse);
   } else sightTarget.value.set(0, 0, 0);
@@ -521,7 +540,7 @@ function frame(dt: number, establishing = false) {
   // graphics leaves it out.
   const shown = sightTarget.value;
   // From the sky the whole page is the picture, so it is left out there too.
-  tilt += ((detail && above < 12 && !weaving.active ? (walking ? 1 : 0.5) : 0) - tilt) * (1 - Math.exp(-dt * (above < 12 ? 2.5 : 6)));
+  tilt += ((detail && above < 12 && !weaving.active ? (farewell.active ? 0.35 : walking ? 1 : 0.5) : 0) - tilt) * (1 - Math.exp(-dt * (above < 12 ? 2.5 : 6)));
   const level =
     walking && above === 0 && shown.z < -0.5
       ? T.MathUtils.clamp(0.5 - (0.5 * shown.y) / (shown.z * Math.tan((camera.fov * Math.PI) / 360)), 0.32, 0.62)

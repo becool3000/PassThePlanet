@@ -273,7 +273,8 @@ function zephyr() {
   return { p, e, trim, fin, wing, shell: null, eyeY: 1.96, scale: 1, h: 3.53 };
 }
 function mica() {
-  const p = new Paint(),
+  const palm = new Paint(),
+    p = new Paint(),
     e = new Paint(),
     trim = new Paint(),
     fin = new Paint(),
@@ -299,14 +300,16 @@ function mica() {
     .add("diamond", 0xfff6ac, 0, 2.227, 0.899, 0.174, 0.196, 0.084)
     .add("bead", white, -0.054, 2.283, 0.976, 0.049);
   for (const s of signs) {
-    p.add("bead", ink, s * 0.264, 0.197, 0.161, 0.216, 0.24, 0.31)
+    p.add("bead", ink, s * 0.264, 0.197, 0.161, 0.216, 0.24, 0.31);
+    // One hand comes up to wave.
+    (s > 0 ? palm : p)
       .add("bead", fur, s * 0.64, 1.04, 0.19, 0.216, 0.38, 0.23, 0, 0, s * 0.28)
-      .add("bead", cream, s * 0.727, 0.8, 0.24, 0.19, 0.23, 0.23);
+      .add("bead", cream, s * 0.727, 0.8, 0.24, 0.19, 0.23, 0.23)
+      .add("bead", 0x30c7b8, s * 0.748, 0.934, 0.243, 0.229, 0.104, 0.222, 0, 0, s * 0.24);
     p.add("orb", cream, 0.282 * s, 1.417, 0.606, 0.253, 0.18, 0.19, 0, s * 0.489)
       .add("bead", 0xb44558, s * 0.093, 1.45, 0.959, 0.044, 0.035, 0.02, 0, s * 0.373)
       .add("bead", 0xf38864, s * 0.5, 1.494, 0.632, 0.105, 0.049, 0.033, 0, s * 0.562)
       .add("orb", 0x42314b, s * 0.265, 0.138, 0.234, 0.243, 0.147, 0.331)
-      .add("bead", 0x30c7b8, s * 0.748, 0.934, 0.243, 0.229, 0.104, 0.222, 0, 0, s * 0.24)
       .add("ring", gold, s * 0.315, 1.718, 0.805, 0.185, 0.171, 0.61, 0, s * 0.265)
       .add("bead", gold, s * 0.636, 2.153, 0.491, 0.059)
       .add("plume", 0x64dccc, s * 0.239, 0.911, -0.586, 0.084, 0.551, 0.071, 0.337, 0, -s * 0.2);
@@ -320,7 +323,7 @@ function mica() {
     .add("barrel", 0xa35d3e, 0, 0.492, -0.407, 0.579, 0.462, 0.371)
     .add("tile", gold, 0, 0.362, -0.786, 0.17, 0.181, 0.075)
     .add("barrel", 0xa85d37, 0, -0.131, -0.389, 0.128, 1.073, 0.147, 0, 0, half);
-  return { p, e, trim, fin, wing, shell: null, eyeY: 1.687, scale: 1, h: 3.08 };
+  return { p, e, trim, fin, wing, shell: null, eyeY: 1.687, scale: 1, h: 3.08, hands: { palm } };
 }
 const makers = { water: queen, air: zephyr, rock: mica, forest: mossbell, fire: saffra, ice: skell, star: orra };
 
@@ -353,6 +356,46 @@ export function regent() {
   return { g, body, eyes, tail, cape, arms, pearl: new T.Vector3(-0.71, 1.42, 0.24) };
 }
 
+// How each of them waves: the side of the hand, its shoulder, how far it lifts,
+// how wide it swings and how far it reaches out past a round head. Orra has both wings to do it with.
+const hello: Record<Element, { side: number; at: [number, number]; lift: number; swing: number; reach: number }> = {
+  water: { side: 1, at: [0.6, 1.5], lift: 1.95, swing: 0.3, reach: 0.16 },
+  air: { side: 1, at: [0.45, 0.02], lift: 0.62, swing: 0.36, reach: 0 },
+  rock: { side: 1, at: [0.56, 1.2], lift: 1.65, swing: 0.36, reach: 0.3 },
+  forest: { side: 1, at: [0.62, 0.12], lift: 1.7, swing: 0.36, reach: 0.34 },
+  fire: { side: -1, at: [0.6, 0.12], lift: 1.65, swing: 0.36, reach: 0.34 },
+  ice: { side: 1, at: [0.62, -0.02], lift: 1.9, swing: 0.32, reach: 0.06 },
+  star: { side: 0, at: [0.34, 0.3], lift: 0.1, swing: 0.42, reach: 0 },
+};
+// Hangs a part from a shoulder, so that it turns there.
+function hinge(x: number, y: number, part: T.Object3D) {
+  const pivot = new T.Group();
+  pivot.position.set(x, y, 0);
+  part.position.set(-x, -y, 0);
+  return pivot.add(part);
+}
+// The two sides of a pair of sleeves or wings, sharing one set of points.
+function pair(whole: T.Mesh, x: number, y: number) {
+  const index = whole.geometry.index!.array,
+    at = whole.geometry.getAttribute("position"),
+    both = new T.Group();
+  const sides = signs.map((s) => {
+    const mine: number[] = [];
+    for (let i = 0; i < index.length; i += 3)
+      if ((at.getX(index[i]) + at.getX(index[i + 1]) + at.getX(index[i + 2])) * s > 0) mine.push(index[i], index[i + 1], index[i + 2]);
+    const geo = new T.BufferGeometry();
+    for (const name of ["position", "normal", "color"]) geo.setAttribute(name, whole.geometry.getAttribute(name));
+    geo.setIndex(mine);
+    geo.computeBoundingSphere();
+    const half = new T.Mesh(geo, whole.material);
+    half.castShadow = whole.castShadow;
+    half.receiveShadow = whole.receiveShadow;
+    return hinge(s * x, y, outlined(half));
+  });
+  both.add(...sides);
+  return { both, sides };
+}
+
 export function teacher(f: Element) {
   const g = new T.Group(),
     body = new T.Group();
@@ -360,16 +403,24 @@ export function teacher(f: Element) {
     { p, e, trim, fin, wing, shell, eyeY, scale, h } = made;
   const eyes = e.bake("glow"),
     tail = fin.bake("enamel"),
-    cape = wing.bake("enamel");
+    greet = hello[f],
+    sleeves = f === "water" ? null : pair(wing.bake("enamel"), ...greet.at),
+    cape = sleeves?.both ?? outlined(wing.bake("enamel"));
+  // Whatever moves when this one waves.
+  let hands = sleeves ? sleeves.sides.filter((_, i) => signs[i] !== -greet.side) : [];
   tail.position.set(0, f === "water" ? 0.39 : 0.73, -0.44);
   if (f !== "water") cape.position.y = 1.28;
   eyes.position.y = eyeY;
   body.scale.setScalar(scale);
-  body.add(outlined(p.bake("enamel")), eyes, trim.bake("glow"), outlined(cape), outlined(tail));
+  body.add(outlined(p.bake("enamel")), eyes, trim.bake("glow"), cape, outlined(tail));
   if ("hands" in made) {
     const { staff, pearl, palm } = made.hands as Record<string, Paint>;
-    body.add(outlined(staff.bake("enamel")), pearl.bake("glow"), outlined(palm.bake("enamel")));
+    hands = [hinge(greet.side * greet.at[0], greet.at[1], outlined(palm.bake("enamel")))];
+    body.add(...hands);
+    if (staff) body.add(outlined(staff.bake("enamel")), pearl.bake("glow"));
   }
+  // Leaning back to look up goes with the way they face.
+  body.rotation.order = "YXZ";
   const icon = marker(
     "!",
     f === "water" ? "#5deeff" : f === "air" ? "#ffd562" : "#" + tint[f].toString(16).padStart(6, "0"),
@@ -382,7 +433,8 @@ export function teacher(f: Element) {
   const inv = g.quaternion.clone().invert();
   const base = f === "air" ? -1.3 : f === "water" ? 0.45 : 1.1;
   body.rotation.y = base;
-  return { f, g, inv, base, body, eyes, tail, cape, icon, store, h, area: areaOf(teachers[f].region) };
+  const area = areaOf(teachers[f].region);
+  return { f, g, inv, base, body, eyes, tail, cape, icon, store, h, area, greet, hands, home: area, cheer: 0 };
 }
 
 export function local(i: number) {
@@ -496,17 +548,31 @@ export function residents(scene: T.Scene, progress: Progress) {
   scene.add(audience);
   const delta = new T.Vector3();
   for (const t of [...tutors, ...people]) scene.add(t.g);
+  // On the last flight everybody is out on the ground, waving at the lens. The two who
+  // live above and below it come to meet it there.
+  let waving = false;
+  function parade(on: boolean, out: Partial<Record<Element, T.Vector3>> = {}) {
+    waving = on;
+    for (const o of tutors) {
+      const pos = out[o.f];
+      if (!pos && o.area === o.home) continue;
+      anchored(o.g, pos ?? mentors[o.f]);
+      o.inv.copy(o.g.quaternion).invert();
+      o.area = pos ? "meadow" : o.home;
+    }
+  }
   // @frame-begin
-  function frame(dt: number, t: number, area: Area | "hidden", pos: T.Vector3) {
+  function frame(dt: number, t: number, area: Area | "hidden", pos: T.Vector3, eye: T.Vector3) {
+    const seen = waving ? eye : pos;
     for (let i = 0; i < tutors.length; i++) {
       const o = tutors[i],
         d = pos.distanceToSquared(o.g.position);
       o.g.visible = o.area === area && d < 62 * 62 && !emptied(o.g.position);
       if (!o.g.visible) continue;
       const sway = Math.sin(t * 2.6 + i),
-        near = d < 10 * 10,
+        near = waving || d < 10 * 10,
         water = o.f === "water";
-      const rel = delta.copy(pos).sub(o.g.position).applyQuaternion(o.inv);
+      const rel = delta.copy(seen).sub(o.g.position).applyQuaternion(o.inv);
       const yaw = near ? Math.atan2(rel.x, rel.z) : o.base;
       const diff = yaw - o.body.rotation.y;
       o.body.rotation.y += Math.atan2(Math.sin(diff), Math.cos(diff)) * (1 - Math.exp(-dt * 5));
@@ -519,8 +585,21 @@ export function residents(scene: T.Scene, progress: Progress) {
       o.body.scale.set(size / Math.sqrt(breath), size * breath, size / Math.sqrt(breath));
       o.tail.rotation.y = sway * 0.39;
       o.cape.rotation.x = Math.cos(t * 2.4 + i) * (o.f === "air" ? 0.38 : 0.082);
-      o.icon.visible = !progress.learned(o.f);
-      o.store.visible = !o.icon.visible;
+      o.icon.visible = !waving && !progress.learned(o.f);
+      o.store.visible = !waving && !o.icon.visible;
+      if (waving || o.cheer > 0.001) {
+        o.cheer += ((waving && rel.lengthSq() < 55 * 55 ? 1 : 0) - o.cheer) * (1 - Math.exp(-dt * 3.5));
+        const beat = Math.sin(t * 7.4 + i);
+        o.body.rotation.x = -0.13 * o.cheer;
+        if (!water) o.body.position.y += o.cheer * 0.2 * Math.abs(Math.sin(t * 3.7 + i));
+        for (let j = 0; j < o.hands.length; j++) {
+          const hand = o.hands[j],
+            way = hand.position.x < 0 ? -1 : 1;
+          hand.position.x = way * (o.greet.at[0] + o.greet.reach * o.cheer);
+          hand.rotation.z = way * o.cheer * (o.greet.lift + o.greet.swing * beat);
+          if (o.f === "star") hand.rotation.y = -way * o.cheer * 0.5 * beat;
+        }
+      }
       o.icon.position.y = o.store.position.y = o.h + 0.08 * sway;
     }
     audience.visible =
@@ -536,13 +615,13 @@ export function residents(scene: T.Scene, progress: Progress) {
     }
     for (let i = 0; i < people.length; i++) {
       const o = people[i];
-      o.g.visible = area === "meadow" && pos.distanceToSquared(o.g.position) < 32 * 32 && !emptied(o.g.position);
+      o.g.visible = area === "meadow" && pos.distanceToSquared(o.g.position) < (waving ? 3600 : 1024) && !emptied(o.g.position);
       if (!o.g.visible) continue;
-      const rel = delta.copy(pos).sub(o.g.position).applyQuaternion(o.inv);
+      const rel = delta.copy(seen).sub(o.g.position).applyQuaternion(o.inv);
       const yaw = Math.atan2(rel.x, rel.z) - o.body.rotation.y;
       o.body.rotation.y += Math.atan2(Math.sin(yaw), Math.cos(yaw)) * (1 - Math.exp(-dt * 6));
       o.body.rotation.z = 0.048 * Math.cos(t * 2.2 + i);
-      o.body.position.y = Math.sin(2 * t + i) * 0.15;
+      o.body.position.y = Math.sin(2 * t + i) * 0.15 + (waving ? 0.35 * Math.abs(Math.sin(t * 4.3 + i)) : 0);
       o.tail.rotation.y = 0.56 * Math.cos(5 * t + i);
     }
   }
@@ -551,5 +630,5 @@ export function residents(scene: T.Scene, progress: Progress) {
     for (const o of [...tutors, ...people]) o.g.visible = on;
     for (const o of tutors) o.icon.visible = o.store.visible = on;
   }
-  return { frame, warmup, audience: audience.position };
+  return { frame, parade, warmup, audience: audience.position };
 }
