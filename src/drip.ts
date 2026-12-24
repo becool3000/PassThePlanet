@@ -1,6 +1,6 @@
 import * as T from "three";
 import { elementalSkin, windRibbons } from "./elements";
-import { Paint } from "./models";
+import { keepSolid, Paint } from "./models";
 import { crests } from "./crests";
 import { uplands } from "./climate";
 import { expression } from "./expression";
@@ -142,10 +142,11 @@ function buildHead(ball: T.SphereGeometry) {
   const hair = new Paint();
   hair.add("orb", hairDark, 0, 0.10, 0.06, 0.455, 0.37, 0.43);
   hair.add("orb", hairLight, -0.08, 0.22, -0.03, 0.31, 0.22, 0.31, 0.15, 0, 0.2);
-  // Swept front bangs clear of eyes.
-  hair.add("plume", hairDark, -0.22, 0.23, -0.32, 0.14, 0.26, 0.10, 0.45, -0.35, 0.55);
-  hair.add("plume", hairLight, 0.04, 0.27, -0.35, 0.13, 0.23, 0.09, 0.52, 0.25, -0.35);
-  hair.add("plume", hairDark, 0.26, 0.20, -0.29, 0.12, 0.25, 0.09, 0.42, 0.42, -0.58);
+  // Swept fringe. The tips point down and stop above the brows.
+  hair.add("plume", hairDark, -0.25, 0.235, -0.275, 0.115, 0.165, 0.085, 0.5, 0.35, PI - 0.75);
+  hair.add("plume", hairLight, -0.06, 0.265, -0.325, 0.125, 0.16, 0.085, 0.55, 0.1, PI - 0.5);
+  hair.add("plume", hairDark, 0.13, 0.255, -0.315, 0.115, 0.15, 0.085, 0.55, -0.15, PI + 0.55);
+  hair.add("plume", hairLight, 0.28, 0.215, -0.255, 0.1, 0.155, 0.08, 0.5, -0.4, PI + 0.8);
   // Side locks framing cheeks.
   for (const s of [-1, 1]) {
     hair.add("plume", hairDark, s * 0.38, -0.02, -0.16, 0.10, 0.28, 0.11, -0.15, 0, s * 0.24);
@@ -210,11 +211,18 @@ function buildHarness() {
     .add("ring", leather, 0, 0.585, -0.01, 0.335, 0.285, 0.22, PI * 0.5)
     .add("box", gold, 0, 0.585, -0.30, 0.15, 0.12, 0.06)
     .add("bead", 0xfff5d4, 0, 0.585, -0.335, 0.036)
-    // Diagonal baldric strap across chest and back.
-    .add("box", leather, 0.0, 0.78, -0.02, 0.095, 0.56, 0.64, 0, 0, -0.62)
     // Side traveler's satchel.
     .add("box", leather, -0.39, 0.48, 0.08, 0.16, 0.21, 0.22, 0, 0.2, 0.18)
     .add("bead", gold, -0.46, 0.51, 0.05, 0.038);
+  // The baldric runs from the right shoulder to the satchel, hugging the
+  // tunic at the front and back.
+  const strap = (a: number) => {
+    const x = Math.cos(a) * 0.33,
+      y = 0.79 + Math.cos(a) * 0.2,
+      r = y < 0.72 ? mix(0.32, 0.35, clamp((y - 0.59) / 0.13, 0, 1)) : mix(0.35, 0.4, clamp((y - 0.72) / 0.16, 0, 1));
+    return [x, y, Math.sin(a) * 0.93 * Math.sqrt(Math.max(0.01, r * r - x * x))];
+  };
+  for (let i = 0; i < 28; i++) p.rod(leather, strap((i * PI) / 14), strap(((i + 1.15) * PI) / 14), 0.036);
   const mesh = p.bake("satin");
   mesh.castShadow = true;
   return mesh;
@@ -365,6 +373,7 @@ export function createDrip(actor: T.Group) {
   });
 
   const kit = gear(model, pivot, limbs[0].hand, limbs[1].hand);
+  keepSolid(model);
   const direction = new T.Vector3();
 
   // Start facing the player. Preserve world heading while the player looks around.

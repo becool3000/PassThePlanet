@@ -27,7 +27,7 @@ Every unit direction gets one climate. `climateAt` chooses the closest district 
 
 ## Solen and the camera
 
-Solen replaced Drip in Turn 4. The file `src/drip.ts`, `createDrip` and the save key `planet.drip.v1` keep their names so existing saves and checks still work.
+Solen replaced Drip in Turn 4. The file `src/drip.ts`, `createDrip` and the save key `planet.drip.v1` keep their names so existing saves and checks still work. Shared paint materials dissolve when they sit between the camera and the hero. Call `keepSolid` from `src/models.ts` on anything new that Solen wears.
 
 `src/main.ts` owns the browser, renderer and fixed 60 Hz simulation. The actor travels along the tangent plane. Solen’s squash, scarf, ponytail, head and hands move independently inside the actor so the sky glider and hit tests stay stable. `src/motion.ts` advances tangent velocity in `begin`. The active village or Guardians may constrain the position. Resolve the new floor and radial velocity in `finish`.
 

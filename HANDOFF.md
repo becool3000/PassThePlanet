@@ -19,9 +19,9 @@ See [development and asset credits](CREDITS.md).
 4. Wear the crown, Guardian band, wing pins and lantern. They were placed for Drip and may need moving to suit Solen.
 5. Continue an earlier save and check that its finds, forms and keepsakes are all there.
 
-### Still using Turn 3 artwork
+### Updated artwork
 
-The title illustrations (`src/sunrise.webp` and `src/sunrise-phone.webp`), the Journal portraits (`src/portraits.webp`) and the icon (`public/drop.svg`) still show Drip.
+The title pictures (`src/sunrise.webp` and `src/sunrise-phone.webp`), Journal portraits and icon (`public/solen.png`) show Solen. After changing the hero model, run `node checks/render-portraits.mjs` to refresh the portraits.
 
 ## First play
 

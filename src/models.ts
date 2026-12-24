@@ -278,6 +278,15 @@ const nonShadow = new T.MeshLambertMaterial({ vertexColors: true, flatShading: t
 
 for (const mat of [matte, enamel, lit, nonShadow]) clearView(mat);
 
+// The hero is what the cutout reveals, so nothing they wear may dissolve.
+// A cloned material keeps the paint and drops the shader hook.
+const worn = new Map<T.Material, T.Material>([silk, matte, enamel, lit, nonShadow].map((mat) => [mat, mat.clone()]));
+export function keepSolid(hero: T.Object3D) {
+  hero.traverse((part) => {
+    if (part instanceof T.Mesh) part.material = worn.get(part.material) ?? part.material;
+  });
+}
+
 // Repeated background extras use the same art and colour breaks with
 // fewer segments. Main characters and interactive props stay full size.
 const distant: Record<string, string> = {
