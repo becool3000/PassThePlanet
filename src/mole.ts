@@ -2,6 +2,7 @@
 // narrow paths, and the two-lane note-highway dig game to The Old Stone Choir.
 // Carry the old lamp, visor and scarf colours through the festival and its moving notes.
 import * as T from "three";
+import { emptied } from "./blight";
 import { height, R } from "./world";
 import { clearView } from "./models";
 import { concertParts, miner, oreCart, waiter } from "./miners";
@@ -10,6 +11,8 @@ import { MOLE } from "./moleconfig";
 import { digBeat } from "./digBeat";
 import { type Chart, autoChart, createDig, HOLDING, PENDING, J_PERFECT, J_GOOD, J_MISS, J_STUMBLE } from "./dig";
 import type { Player } from "./sky";
+import { score } from "./score";
+import { silence, voiced } from "./spoken";
 
 type Mode =
   | "surface"
@@ -1141,11 +1144,15 @@ export function createMole(
   let lastResult: Record<string, number | string> | null = null;
 
   function setMode(m: Mode) {
+    if (mode === "talk" || mode === "shop") silence();
     mode = m;
     timer = 0;
     document.body.classList.toggle("mole-on", m !== "surface");
     document.body.dataset.mine=m;
     const digging = m === "dig" || m === "ready" || m === "result" || m === "loading";
+    // The dig counts its own beats. The cave has its own music around it.
+    score.lend(4, digging);
+    score.inside(m === "surface" || m === "ascend" ? "" : "cave");
     actor.visible = m!=="ready" && m!=="loading";
     document.body.classList.toggle("mole-dig", digging);
     document.body.classList.toggle("mole-talk", m === "talk" || m === "shop");
@@ -1216,11 +1223,13 @@ export function createMole(
     if (k === NV) {
       shopSel = 0;
       H.shopM.set(VI.shop.greet);
+      voiced(VI.shop.greet);
       setMode("shop");
       return;
     }
     talkWho = k;
     talkLine = 0;
+    voiced(VI.npcs[k].lines[0]);
     // The villager turns to face you while you talk.
     const c = NFEST + k;
     const p = toLocal(P.up);
@@ -1235,7 +1244,10 @@ export function createMole(
   function nextLine() {
     talkLine++;
     if (talkLine >= VI.npcs[talkWho].lines.length) closeTalk();
-    else renderTalk();
+    else {
+      voiced(VI.npcs[talkWho].lines[talkLine]);
+      renderTalk();
+    }
   }
   function renderShop() {
     H.shopO.set(TX.shopOre + ": " + shop.ore);
@@ -1702,7 +1714,7 @@ export function createMole(
     if (mode === "surface") {
       const d = P.up.distanceTo(mouthUp) * R;
       if (d > MOLE.cave.radius + 1) armedMouth = true;
-      if (armedMouth && d < MOLE.cave.radius && P.altitude < height(P.up) + 1.5) {
+      if (armedMouth && d < MOLE.cave.radius && P.altitude < height(P.up) + 1.5 && !emptied(mouthUp)) {
         armedMouth = false;
         descents++;
         setMode("descend");
@@ -1843,6 +1855,7 @@ export function createMole(
 
   // ---------- drawing ----------
   function frame(time: number, dt: number) {
+    guide.g.visible = !emptied(mouthUp);
     guide.g.rotation.y = -0.4 + Math.sin(time * 1.3) * 0.25;
     guide.g.scale.y = 1 + Math.sin(time * 3.4) * 0.024;
     // Fades: descent, ascent and the fall tell.

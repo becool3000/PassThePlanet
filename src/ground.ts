@@ -35,6 +35,7 @@ export function soil(fields: Record<Field, Clearing>, R: number) {
     };
   });
   const hue = new T.Color();
+  // Paints the soil, and says how much of it is a worn path, from 0 to 1.
   return (out: T.Color, p: T.Vector3) => {
     for (let i = 0; i < areas.length; i++) {
       const s = areas[i];
@@ -62,11 +63,13 @@ export function soil(fields: Record<Field, Clearing>, R: number) {
       if (s.id === "forest" && z > 13) distance = Math.min(distance, trail);
       if (s.id === "forest" || s.id === "copper")
         distance = Math.min(distance, Math.abs(0.61 * x + z + 1.51 * wash) + 0.591);
-      hue.lerp(s.clay, 0.68 * (1 - blend(distance + rough * 0.441, s.width * 0.25, s.width * 1.328)));
+      const path = 1 - blend(distance + rough * 0.441, s.width * 0.25, s.width * 1.328);
+      hue.lerp(s.clay, 0.68 * path);
       if (s.id === "fire" && d < 23) hue.lerp(s.dark, 0.68 * (1 - blend(d, 19.2, 23)));
       const strength = 1 - blend(d, s.flat - 1, s.flat + 6);
       out.lerp(hue, 0.976 * strength);
-      return;
+      return path * strength;
     }
+    return 0;
   };
 }

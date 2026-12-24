@@ -27,6 +27,10 @@ function setup() {
     altitude: host.length() - R,
   };
   m.reset(p, "meadow");
+  // A gloop only exists once a rift has called it, and takes a moment to rise.
+  foes.summon(host, 1, 1);
+  const away = point("meadow", 27, -5);
+  for (let i = 0; i < 50; i++) foes.step(1 / 60, "meadow", away, p, m);
   function contact(x = 7, z = -5, y = 0.83) {
     const pos = point("meadow", x, z, y);
     p.up.copy(pos).normalize();
@@ -67,7 +71,7 @@ for (const attack of ["roll", "burrow", "boost", "dive", "struck", "stomp"]) {
   const { contact, scene, foes, host } = setup();
   const disc = scene.children.find((o) => o.isInstancedMesh);
   const color = new T.Color();
-  for (let i = 0; i < 87; i++) contact(10, -5);
+  for (let i = 0; i < 32; i++) contact(10, -5);
   foes.frame(1.45, "meadow", host);
   disc.getColorAt(0, color);
   assert.ok(color.r > 0.18, "the hop is signalled before takeoff");

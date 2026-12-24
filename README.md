@@ -6,19 +6,25 @@
 
 GitHub Pages publishes each successful build of the official `main` branch.
 
-In Turn 3, select **New game** to see Jamference, then land on Sunrise Headland. Pick **Continue** on your next visit or **Replay intro** to see Drip’s arrival again. Use a pointer, touch, the arrow keys and Enter, or a standard gamepad. Escape or B skips the opening. Title settings carry over to the Planet Journal.
+Select **New game** to see Jamference, then land on Sunrise Headland. Pick **Continue** on your next visit or **Replay intro** to see Caelumbra’s arrival again. Use a pointer, touch, the arrow keys and Enter, or a standard gamepad. Escape or B skips the opening. Title settings carry over to the Planet Journal.
 
 Explore a shared low-poly planet. Each developer gets a turn to change it. There’s no fixed genre, story or finish line.
 
+## Turn 4 · Caelumbra’s Journey
+
+[SarahDragon](https://github.com/sarahzoolu) introduces **Caelumbra**, a young wanderer born where Light met Darkness. Caelumbra takes over from Drip with a straw hat, a loose blue dress that catches the wind and a relic blade slung across the back. Each of the eight forms has its own colours. Something under the planet has woken, too. It pulls the lands apart and leaves them floating. Close eight rifts, watch each land sink home, and light the bridges between them. The moves, places and treasures are the ones you know, and an existing adventure carries straight on.
+
+The planet has a new hand-drawn look too. Caelumbra and the mentors are flat colour and fine ink, set against hills and trees laid in with loose dabs of paint. Take a walk through the long grass and coral poppies on Sunrise Headland.
+
 ## Turn 3 · Secrets of the Deep
 
-[azzaisme](https://github.com/azzaisme) introduces **Drip**, a little drop left over from Jamference. Go wherever catches your eye. A blue trail leads to **Queen Nymara** in the shallows. Catch a lift to the clouds to find **Zephyr Quill**, or head uphill to meet **Mica** underground.
+[azzaisme](https://github.com/azzaisme) introduced Drip, a little drop left over from Jamference, along with the twelve biomes, the mentors and the Planet Journal. Go wherever catches your eye. A blue trail leads to **Queen Nymara** in the shallows. Catch a lift to the clouds to find **Zephyr Quill**, or head uphill to meet **Mica** underground.
 
 The first lesson with each mentor is free. Spend gems on new moves and permanent shortcuts. Your collection remembers every find, even after you spend it. Open the **Planet Journal** to pick a destination, see your collection or head home.
 
 ### Where to go first
 
-Every part of the surface belongs to one of twelve biomes. From the headland you can visit them in any order. Open **Journal → World**, pick a place and close the book to follow its arrow. Each place has field notes, a local trick and directions to the puzzles. Choose **Nearest** in the green field note to find a place to try that biome’s move. This works from the start and leaves all the treasures hidden. The roads make good starting points. Leave them to find another landmark and three wildflower homes in each biome.
+Every part of the surface belongs to one of twelve biomes. The lands open one at a time, each by a bridge of light from the last. Once a land is mended you can come back to it whenever you like. Open **Journal → World**, pick a place and close the book to follow its arrow. Each place has field notes, a local trick and directions to the puzzles. Choose **Nearest** in the green field note to find a place to try that biome’s move. This works from the start and leaves all the treasures hidden. The roads make good starting points. Leave them to find another landmark and three wildflower homes in each biome.
 
 | Look for | Try this |
 | --- | --- |
@@ -30,7 +36,7 @@ Every part of the surface belongs to one of twelve biomes. From the headland you
 | **Cinder Caldera** · glowing chimneys and lava | Saffra teaches you to cross the lava. Dash through the coal baskets or find a way to cool the chimneys. |
 | **Mirrorfrost Sound** · ice floes and a lighthouse | Learn to skate with Skell. Deliver the mail through nine arches or turn a beam around the mirrors. |
 | **Starfall Basin** · little suns and a telescope | Ask Orra about Orbit. Swing past the violet spires and trace a constellation. |
-| **The Long Picnic** · berry bushes and gingham | Climb the floating teacups. When Drip is hurt, look for a heart over the ripe berries. |
+| **The Long Picnic** · berry bushes and gingham | Climb the floating teacups. When Caelumbra is hurt, look for a heart over the ripe berries. |
 | **Three Bells** · brass bellflowers | Listen at the chest, then walk a tune on the pedals. |
 | **Whistler’s Rest** · white plumes | Take a running leap off a plume rock and chase the flags. |
 | **The Other Morning** · pink sundials | Turn the clock in the garden. The two halves of the puzzle need different light. |
@@ -50,7 +56,7 @@ Each local animal also knows a sky route. Choose a biome in **Journal → World*
 - **Hear the gems.** Ruby ticks, Emerald chimes twice and Sapphire rings like a falling drop. Amethyst trills, Sunstone sounds a warmer bell and Prism plays a little cascade. Catch several in a row to lift the pitch of each strike. In Journal → Treasure, tap any gem to listen. Complete a set to wear its trail. Try rolling through a painted pot or a wooden crate when you see a gem peeking out.
 - **Visit the villages.** Ride a current up to the pink rooftops in Wingdian Heights. Follow the plank bridges under the ore train in Lamp Square. Journal → World shows directions, personal records, shop balances and open tracks. Choose a wing colour and matching gemstone charm at Wren’s stall. Finish a sky race to earn wing pins that match your glider. Complete a rhythm dig to take home a glow lantern. Earlier times and depths count too.
 - **Listen to the stone.** Mica’s Tremor lets you hear three Guardians. Find one above the western shore and two near the far beacons. Try Rock form and send a pulse nearby. The Journal keeps each memory in Stories.
-- **Dress Drip.** Visit Treasure to wear your keepsakes. A trail goes with any outfit. Races, rhythm digs and Guardian memories are optional.
+- **Dress Caelumbra.** Visit Treasure to wear your keepsakes. A trail goes with any outfit. Races, rhythm digs and Guardian memories are optional.
 
 ### Open the temple in any order
 
@@ -71,8 +77,8 @@ Back on the headland, look for a huge footprint on the western ridge. Plant a fl
 
 ### Try a few moves
 
-- Tap Jump for a hop or hold it for a high leap. Press again just as Drip lands to turn the squash into a bigger bounce. Roll into a jump for distance.
-- Stomp a black gloop or roll through it. After a hit, find a floating heart or visit a mentor. Running out of hearts costs no treasure.
+- Tap Jump for a hop or hold it for a high leap. Press again just as Caelumbra lands to turn the squash into a bigger bounce. Roll into a jump for distance.
+- Black gloops guard the rifts. Swing the blade at them, stomp them or roll through them. After a hit, find a floating heart or visit a mentor. Running out of hearts costs no treasure.
 - Keep **Base** for automatic changes as you move. Choose **Air** to drift, **Water** to skim after learning Water Walking or **Rock** to dig after learning Burrow.
 - In **Forest**, hold Action near a golden bud. In **Fire**, dash through a brazier. In **Ice**, hold Action to skate. In **Star**, catch a little sun and release to launch yourself. Use Pulse for the second lesson in each of these forms.
 - Once you know Ocean’s Blessing, hold Sink in deep water and release to hover. Hold Jump to rise. Try following a fish with gold stripes.
@@ -85,7 +91,8 @@ Back on the headland, look for a huge footprint on the western ridge. Plant a fl
 | Crouch, slam or sink | C | B |
 | Roll, dive, dash or burrow | X | X |
 | Talk or use | E | Y |
-| Run or swim faster | Shift | RB or RT |
+| Run or swim faster | Shift | RT |
+| Swing the blade, press again to combo | F, or left click while the mouse is locked | RB |
 | Pulse · depends on form | Q | LB |
 | Form wheel | Hold Tab, aim and release | Hold LT, tilt a stick and release |
 | Base, Water, Air, Rock, Forest, Fire, Ice, Star | 1–8 | Choose on the wheel |
@@ -96,7 +103,7 @@ Click the landscape to lock and hide the mouse. Press Esc to release it. You can
 
 Progress saves in this browser when local storage is available. A new visit begins on the headland. Settings include reduced motion, lighter graphics, volume, mouse sensitivity and vertical inversion. The stone heads remember where they last stood when you left the planet.
 
-**Taking Drip to another browser?** In Journal → Settings, select **Download backup**. In the other browser, select **Choose a backup to combine** and review the new finds, unlocks and balance. Select **Combine** to keep both adventures. Each gem counts once. Sky passes, puzzle progress, earned keepsakes and Guardian memories travel with Drip. Your current outfit, settings, race times, digging records, shop purchases, plumes and ore stay on the original device.
+**Taking Caelumbra to another browser?** In Journal → Settings, select **Download backup**. In the other browser, select **Choose a backup to combine** and review the new finds, unlocks and balance. Select **Combine** to keep both adventures. Each gem counts once. Sky passes, puzzle progress, earned keepsakes and Guardian memories travel with Caelumbra. Your current outfit, settings, race times, digging records, shop purchases, plumes and ore stay on the original device.
 
 ## Turn 2 · Above and below the headland
 
@@ -107,7 +114,7 @@ Progress saves in this browser when local storage is available. A new visit begi
 
 Back on the surface, pick a landmark near one of the three stone heads. Look away for a while, then check the distance again.
 
-Explore the [creation story](lore/LORE.md) and [glossary](lore/GLOSSARY.md). Future contributors can change the story or invent something entirely new.
+Explore the [creation story](lore/LORE.md) and [glossary](lore/GLOSSARY.md). If you get stuck, the [puzzle guide](lore/PUZZLES.md) has every answer. Future contributors can change the story or invent something entirely new.
 
 ## Turn 1 · The original headland
 

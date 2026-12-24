@@ -1,4 +1,7 @@
 import * as T from "three";
+import { adrift, borderAt, beyond, breadth, layFaults, order, outlook, sideOf, tornGLSL } from "./faults";
+import { blightUniforms, drainAt, drainedGLSL, witherGLSL, witherTone } from "./blight";
+import { dabGLSL } from "./cel";
 import { clearView, randomStream } from "./models";
 import { horizon, silhouettes } from "./horizon";
 import { forestLayers } from "./orchard";
@@ -7,6 +10,7 @@ import { MOLE } from "./moleconfig";
 import { soil } from "./ground";
 import { skylight } from "./skylight";
 import { tintTerrain, type Climate } from "./climate";
+import { underside } from "./underside";
 import { buildShell } from "./terrain";
 import { createNoise3D } from "simplex-noise";
 export const R = 282;
@@ -131,7 +135,17 @@ const lawns = [
   ...islandSites.map((s) => site(s.dir, 7.5, 21, s.floor)),
   ...Object.values(hideaways),
 ];
-export const terrainSites = lawns.map(({ dir, flat }) => ({ dir, extent: Math.max(12, flat + 3) }));
+// Where Caelumbra stands on the title, at the lip of the headland. The camera is
+// low there, so the ground is drawn as finely as at a landmark.
+export const knoll = new T.Vector3(0.3133, 0.9359, -0.161).normalize();
+// The bare hill above the bay, where a ring of stones waits for the planet's
+// heart. Its top is level, so the ring stands true and is easy to walk into.
+export const summit = site(direction(43, -52), 8.4, 23, 8.9);
+export const terrainSites = [
+  ...lawns.map(({ dir, flat }) => ({ dir, extent: Math.max(12, flat + 3) })),
+  { dir: knoll, extent: 16 },
+  { dir: summit.dir, extent: 12 },
+];
 const climates: { dir: T.Vector3; key: Climate }[] = [
   { dir: pole, key: "meadow" },
   { dir: direction(-5, -88), key: "sea" },
@@ -178,6 +192,9 @@ export function climateAt(p: T.Vector3, blend?: Blend): Climate {
   return id;
 }
 const earth=soil(fields,R);
+const unseen = new T.Color();
+// How far a place is worn down to a path, from 0 to 1.
+export const worn = (p: T.Vector3) => earth(unseen, p);
 function districtShade(out: T.Color, p: T.Vector3, h: number) {
   const id = climateAt(p, mix);
   if (p.y > 0.923 && h < 0) return;
@@ -197,9 +214,13 @@ function craterRim(d:number) {
   return 2.89*T.MathUtils.smoothstep(d,17.67,craterRadius)*
    (1-T.MathUtils.smoothstep(d,craterRadius,30.1));
 }
+const beside = new Map<object, { dir: T.Vector3; flat: number; clear: number }>();
 export function height(p: T.Vector3) {
   let h = terrainHeight(p);
-  if (p.y > 0.949) return h;
+  if (p.y > 0.949) {
+    const d = p.distanceTo(summit.dir) * R;
+    return d < summit.fade ? T.MathUtils.lerp(summit.floor, h, T.MathUtils.smoothstep(d, summit.flat, summit.fade)) : h;
+  }
   for (let i = 0; i < lawns.length; i++) {
     const area = lawns[i],
       d = p.distanceToSquared(area.dir);
@@ -207,12 +228,169 @@ export function height(p: T.Vector3) {
       const dist = Math.sqrt(d) * R;
       // Taper both shoulders where neighbouring clearings meet. An early
       // return at a fade boundary would cut a vertical step into the next one.
-      h = T.MathUtils.lerp(area.floor, h, T.MathUtils.smoothstep(dist, area.flat, area.fade));
+      let keep = T.MathUtils.smoothstep(dist, area.flat, area.fade);
+      // The shoulder of a rift stops short of the village green beside it.
+      const near = beside.get(area);
+      if (near) keep = Math.max(keep, 1 - T.MathUtils.smoothstep(p.distanceTo(near.dir) * R, near.flat, near.clear));
+      h = T.MathUtils.lerp(area.floor, h, keep);
       if(area===districts.fire && dist<30.1)h+=craterRim(dist);
     }
   }
   return h;
 }
+// The Hollow tears the planet open on eight pieces of ground: the headland,
+// one by each district and one beyond the bells. The seven far ones are levelled
+// so nobody has to fight on a slope, and no tree or rock grows in any of them.
+const tornGround: [ReturnType<typeof siteFrame>, number, number][] = [
+  [siteFrame(direction(26, -6)), 0, 0],
+  [districts.highlands, 20.5, -35.5],
+  [districts.copper, -39.2, 46.7],
+  [districts.forest, 39.8, 33.4],
+  [siteFrame(islandSites[1].dir), -24.5, -20.6],
+  [districts.fire, 54.2, 9.6],
+  [districts.ice, 47.6, 27.5],
+  [districts.star, -57.1, 10.1],
+];
+export const riftGrounds = tornGround.map(([frame, x, z], i) => {
+  const dir = chartDirection(frame, x, z);
+  return site(dir, i ? 10 : 0, i ? 26 : 0, height(dir));
+});
+riftGrounds.slice(1).forEach((ground) => {
+  lawns.push(ground);
+  for (const key of districtKeys) {
+    const { dir, flat } = districts[key],
+      gap = dir.distanceTo(ground.dir) * R;
+    if (gap < flat + 40) beside.set(ground, { dir, flat, clear: Math.min(gap - 10, flat + 12) });
+  }
+});
+// The picnic isle and the great dandelion stand close to where two lands meet.
+// The borders bend round them, so neither is lost when the ground tears.
+layFaults(
+  riftGrounds.map((g) => g.dir),
+  [
+    { dir: islandSites[0].dir, land: 5, force: 0.14 },
+    { dir: fairgrounds.picnic.dir, land: 5, force: 0.05 },
+    { dir: hideaways.picnic.dir, land: 5, force: 0.05 },
+    { dir: hideaways.meadow.dir, land: 0, force: 0.05 },
+  ],
+);
+export const onSummit = (p: T.Vector3) => summit.dir.distanceToSquared(p) < (7.4 / R) ** 2;
+export const onRift = (p: T.Vector3) => onSummit(p) || riftGrounds.some((s) => s.dir.distanceToSquared(p) < (11 / R) ** 2);
+// Where a bridge of light climbs from each mended land to the next one adrift.
+// It starts well inland, so the climb is gentle, and spans the tear at a place
+// with dry, level ground on both sides that is close to the straight way over.
+const runUp = 46,
+  runOut = 9,
+  // How high a bridge may bow to clear the ground, in metres.
+  arches = [1.8, 3, 4.5, 6, 7.5];
+export type Crossing = ReturnType<typeof crossing>;
+// Metres above the resting sea at a point along the walk, with the far land
+// afloat.
+function climb(t: number, low: number, high: number, arch: number) {
+  const s = 0.45 * t + 0.55 * t * t * (3 - 2 * t);
+  return low + (high + adrift - low) * s + arch * Math.sin(Math.PI * t) + 0.05 * (1 - t);
+}
+function crossing(from: number, to: number) {
+  const a = riftGrounds[from].dir,
+    b = riftGrounds[to].dir,
+    middle = a.clone().add(b).normalize(),
+    along = new T.Vector3().crossVectors(a, b).normalize(),
+    way = new T.Vector3(),
+    p = new T.Vector3(),
+    q = new T.Vector3();
+  const place = (seam: T.Vector3, metres: number) => q.copy(seam).addScaledVector(way, metres / R).normalize();
+  let best = Infinity,
+    found = middle.clone(),
+    foot = 0,
+    head = 0,
+    arch = arches[0];
+  for (let k = -260; k <= 260; k += 4) {
+    p.copy(middle).addScaledVector(along, Math.tan(Math.max(-1.45, Math.min(1.45, k / R)))).normalize();
+    way.copy(b).sub(a).projectOnPlane(p).normalize();
+    for (let i = 0; i < 6; i++) p.addScaledVector(way, sideOf(p, from, to) / R).normalize();
+    way.copy(b).sub(a).projectOnPlane(p).normalize();
+    // Another land may hold this stretch.
+    borderAt(p);
+    if (beyond.gap > 3 || ![from, to].includes(beyond.here) || ![from, to].includes(beyond.land)) continue;
+    const half = breadth(p),
+      h0 = height(place(p, -half - runUp)),
+      h1 = height(place(p, half + runOut));
+    let cost = 0.35 * (a.angleTo(p) + b.angleTo(p)) * R + 3 * Math.abs(h1 - h0);
+    for (const m of [-half - runUp, -half - 3, half + 2, half + runOut, half + runOut + 5]) {
+      const h = height(place(p, m));
+      if (h < 1) cost += 60 + 20 * Math.min(6, 1 - h);
+      cost += 2 * Math.abs(h - (m < 0 ? h0 : h1));
+    }
+    // The ground must stay under the bridge the whole way up.
+    const all = 2 * half + runUp + runOut;
+    let bow = arches[0],
+      buried = Infinity;
+    for (const tall of arches) {
+      let rough = 12 * (tall - arches[0]);
+      for (let t = 0.04; t < 1; t += 0.04) {
+        const over = height(place(p, t * all - half - runUp)) + (t * all > runUp + half ? adrift : 0) - climb(t, h0, h1, tall);
+        if (over > -0.15) rough += 40 + 40 * over;
+      }
+      if (rough < buried) {
+        buried = rough;
+        bow = tall;
+      }
+    }
+    cost += buried;
+    for (const lawn of lawns) {
+      const near = Math.min(...[-half - runUp, -half - runUp / 2, half + runOut].map((m) => lawn.dir.distanceTo(place(p, m)) * R));
+      if (near < lawn.flat + 5) cost += 90;
+    }
+    // Dry feet most of the way to it, and on to the next rift.
+    for (const end of [a, b])
+      for (let i = 1; i < 10; i++) if (height(q.copy(p).lerp(end, i / 10).normalize()) < -0.8) cost += 7;
+    if (cost < best) {
+      best = cost;
+      arch = bow;
+      found = p.clone();
+      foot = -half - runUp;
+      head = half + runOut;
+    }
+  }
+  p.copy(found);
+  way.copy(b).sub(a).projectOnPlane(p).normalize();
+  const length = head - foot,
+    start = place(p, foot).clone(),
+    end = place(p, head).clone(),
+    low = height(start),
+    high = height(end);
+  return {
+    from,
+    to,
+    start,
+    end,
+    length,
+    way: way.clone(),
+    // Which side of the walk a place is on.
+    beside: new T.Vector3().crossVectors(way, p).normalize(),
+    middle: p.clone(),
+    foot,
+    // Where the drop begins and ends, from 0 to 1 along the walk.
+    lip: (runUp + 1) / length,
+    shore: (length - runOut - 1) / length,
+    low,
+    high,
+    cost: best,
+    rise: (t: number) => climb(t, low, high, arch),
+    // A place on the walk, in metres to its right.
+    at(t: number, side: number, out: T.Vector3) {
+      return out.copy(this.middle).addScaledVector(this.way, Math.tan((foot + t * length) / R)).addScaledVector(this.beside, side / R).normalize();
+    },
+  };
+}
+export const crossings = order.slice(1).map((to, i) => crossing(order[i], to));
+// No tree or rock stands where a bridge comes down.
+export const onCrossing = (p: T.Vector3) =>
+  crossings.some((c) => {
+    if (c.middle.distanceToSquared(p) > (75 / R) ** 2) return false;
+    const along = Math.atan2(p.dot(c.way), p.dot(c.middle)) * R - c.foot;
+    return along > -5 && along < c.length + 7 && Math.abs(p.dot(c.beside)) * R < 4.6;
+  });
 export function chartDirection(frame: ReturnType<typeof siteFrame>, x: number, z: number) {
   const dist = Math.hypot(x, z);
   if (dist < 0.00001) return frame.dir.clone();
@@ -407,6 +585,47 @@ export function surfaceNormal(up: T.Vector3, floor: number, out: T.Vector3) {
   return out.copy(up).addScaledVector(across, -dx).addScaledVector(along, -dz).normalize();
 }
 
+// Seat a tuft in the ground as it is drawn. The triangles of the open country are
+// three metres wide and cut under the crests, so take the lowest chord. The foot
+// leans with the slope while the blades still grow straight up.
+const aside = new T.Vector3(),
+  onward = new T.Vector3();
+export function rootTuft(out: T.Matrix4, up: T.Vector3, h: number, turn: number, wide: number, tall: number) {
+  aside.crossVectors(up, Math.abs(up.y) > 0.95 ? Z : Y).normalize();
+  onward.crossVectors(up, aside);
+  const step = 1.3 / R,
+    a = height(probe.copy(up).addScaledVector(aside, step).normalize()),
+    b = height(probe.copy(up).addScaledVector(aside, -step).normalize()),
+    c = height(probe.copy(up).addScaledVector(onward, step).normalize()),
+    d = height(probe.copy(up).addScaledVector(onward, -step).normalize()),
+    base = R - 0.05 + Math.max(h - 0.3, Math.min(h, (a + b) / 2, (c + d) / 2)),
+    dx = T.MathUtils.clamp((a - b) / 2.6, -0.9, 0.9),
+    dz = T.MathUtils.clamp((c - d) / 2.6, -0.9, 0.9),
+    x = Math.cos(turn) * wide,
+    z = Math.sin(turn) * wide,
+    e = out.elements;
+  // Two sides along the slope, and one straight up.
+  probe.copy(aside).multiplyScalar(x).addScaledVector(onward, z).addScaledVector(up, dx * x + dz * z);
+  e[0] = probe.x;
+  e[1] = probe.y;
+  e[2] = probe.z;
+  probe.copy(up).multiplyScalar(tall);
+  e[4] = probe.x;
+  e[5] = probe.y;
+  e[6] = probe.z;
+  probe.copy(aside).multiplyScalar(z).addScaledVector(onward, -x).addScaledVector(up, dx * z - dz * x);
+  e[8] = probe.x;
+  e[9] = probe.y;
+  e[10] = probe.z;
+  probe.copy(up).multiplyScalar(base);
+  e[12] = probe.x;
+  e[13] = probe.y;
+  e[14] = probe.z;
+  e[3] = e[7] = e[11] = 0;
+  e[15] = 1;
+  return out;
+}
+
 // Points on the sky and cavern decks use metres in their own local planes.
 export function deckPoint(up: T.Vector3, alt: number, x: number, z: number) {
   const q = new T.Quaternion().setFromUnitVectors(Y, up);
@@ -472,6 +691,15 @@ export class Obstacles {
     if (other.wide) this.wide = true;
     for (const post of other.posts) this.posts.push(post);
   }
+  // Whether a place is already inside a post.
+  covers(up: T.Vector3, altitude: number) {
+    const list = this.wide ? this.posts : this.nearby.near(up);
+    return list.some((t) => {
+      if (altitude < t.bottom || altitude > t.top) return false;
+      const share = (altitude - t.bottom) / (t.top - t.bottom);
+      return up.distanceTo(t.axis) * R < t.width + share * (t.tip - t.width) + 0.15;
+    });
+  }
   // @frame-begin
   // An outcrop can sit in otherwise deep water. Decide whether Down means
   // a dive or a slam from the visible surface before horizontal movement.
@@ -524,68 +752,161 @@ export class Obstacles {
   // @frame-end
 }
 
+// Short tapered strokes that lean together, as drawn grass does.
+const bladeGLSL = `
+float blades(vec2 q){
+  vec2 c=floor(q);
+  float ink=0.;
+  for(int i=-1;i<=1;i++)for(int j=-1;j<=1;j++){
+    vec2 at=c+vec2(float(i),float(j));
+    vec3 h=fract(sin(vec3(dot(at,vec2(127.1,311.7)),dot(at,vec2(269.5,183.3)),dot(at,vec2(419.2,371.9))))*43758.5453);
+    vec2 d=q-at-h.xy;
+    float a=(h.z-.5)*1.7,s=sin(a),k=cos(a);
+    d=vec2(k*d.x-s*d.y,s*d.x+k*d.y);
+    float along=d.y/(.45+.5*h.x);
+    if(along<0.||along>1.)continue;
+    d.x+=(h.y-.5)*.7*along*along;
+    float wide=.062*(1.-along);
+    ink=max(ink,1.-smoothstep(wide*.7,wide+.012,abs(d.x)));
+  }
+  vec2 w=fwidth(q);
+  return ink*(1.-smoothstep(.05,.22,max(w.x,w.y)));
+}
+`;
+
 export function landscape(scene: T.Scene) {
   const obstacles = new Obstacles();
   const world = new T.Group();
   scene.add(world);
 
   const p = new T.Vector3(),
-    clock = { value: 0 };
-  const groundMaterial = new T.MeshLambertMaterial({ vertexColors: true, flatShading: true });
+    clock = { value: 0 },
+    // Painted light in the shaders below fades with the sun.
+    daylight = { value: 1 };
+  const groundMaterial = new T.MeshLambertMaterial({ vertexColors: true, flatShading: false });
+  groundMaterial.customProgramCacheKey = () => "gouache-terrain";
   groundMaterial.onBeforeCompile = (shader) => {
     shader.uniforms.coastTime = clock;
+    shader.uniforms.daylight = daylight;
+    blightUniforms(shader);
     shader.vertexShader =
       "varying vec3 coast;\n" +
-      shader.vertexShader.replace("#include <begin_vertex>", "#include <begin_vertex>\ncoast=position;");
+      shader.vertexShader.replace(
+        "#include <begin_vertex>",
+        "#include <begin_vertex>\ncoast=position;",
+      );
     shader.fragmentShader =
-      "varying vec3 coast; uniform float coastTime;\n" +
+      "varying vec3 coast; uniform float coastTime,daylight;\n" +
+      drainedGLSL +
+      witherGLSL +
+      dabGLSL +
+      bladeGLSL +
+      tornGLSL +
       shader.fragmentShader.replace(
         "#include <opaque_fragment>",
         `
+    // Where the planet has come apart there is no ground.
+    float border=1e5;
+    vec4 rent=vec4(1e5,0.,0.,0.);
+    if(gape>.5){rent=rift(coast,border);if(rent.x<0.)discard;}
     float depth=282.-length(coast);
-    // Irregular bands of paint soften the broad flats. World-coordinate
-    // noise has no texture seam at a pole or between neighbouring tiles.
-    if(depth<-.15){
+    // Gouache ground. Sun and shade are two flat planes that meet along
+    // the edge of loose dabs, and shade leans to teal instead of grey.
+    vec3 face=abs(coast);
+    vec2 sheet=face.y>max(face.x,face.z)?coast.xz:face.x>face.z?coast.yz:coast.xy;
+    float broad=dabs(sheet*.42),small=dabs(sheet*1.15+7.);
+    float dab=broad*.6+small*.4;
+    float lit=smoothstep(.36,.42,celSun+.16*dab);
+    vec3 pigmented=diffuseColor.rgb*(1.+.11*dab);
+    outgoingLight=mix(pigmented*vec3(.62,.86,.95)+vec3(0.,.01,.02)*daylight,pigmented*vec3(1.08,1.04,.88),lit)
+      *(celGrey*mix(1.28,1.,lit)+sunHue*RECIPROCAL_PI*.88*lit);
+    if(depth<-.08){
       vec3 d=coast;
       float u=dot(d,vec3(.87,.51,-.34));
       float v=dot(d,vec3(-.37,.93,.64));
       float w=dot(d,vec3(.22,-.46,.91));
       float fleck=sin(u*3.87+cos(w*5.33)+1.1*sin(3.31*v))*sin(4.26*v+cos(2.69*w));
       float brush=cos(v*.836+.63*sin(1.673*u))*sin(1.357*w+.934*cos(.76*u));
-      float pigment=smoothstep(.416,.465,brush+.072*fleck)-.51*smoothstep(.257,.306,-brush);
-      float grain=sin(13.*u+2.*cos(w*8.))*cos(18.*w+sin(v*14.));
-      float sunpatch=smoothstep(-.3,.8,brush+.18*fleck);
-      outgoingLight*=1.+(.143*pigment+.062*fleck+.037*grain)*smoothstep(.18,2.8,-depth);
-      float lawn=smoothstep(.01,.16,diffuseColor.g-diffuseColor.r);
-      outgoingLight+=lawn*sunpatch*vec3(.113,.057,.004);
+      float cloudDrift=sin(u*.095+coastTime*.075)*cos(w*.082-coastTime*.055);
+      float sunpatch=smoothstep(-.22,.72,brush+.22*fleck+.34*cloudDrift);
+      float pigment=smoothstep(.36,.46,brush+.072*fleck)-.46*smoothstep(.24,.31,-brush);
+      float grain=small;
+      outgoingLight*=1.+(.06*pigment+.02*fleck)*smoothstep(.12,2.6,-depth);
+      float lawn=smoothstep(.008,.15,diffuseColor.g-diffuseColor.r);
+      // Sun-dappled Ghibli meadow washes and rolling soft cloud shadows.
+      outgoingLight=mix(outgoingLight*vec3(.86,.94,1.06),outgoingLight*1.12+vec3(.040,.046,.004)*mix(.25,1.,daylight),lawn*lit*smoothstep(.42,.5,sunpatch+.12*dab));
+      // Keep the lawn a deep painted green, even in full sun.
+      outgoingLight*=mix(vec3(1.),vec3(.66,.88,.72),lawn);
+      // Blades laid over the wash with the tip of the brush, dark then light.
+      float dark1=max(blades(sheet*1.7),blades(sheet*2.9+11.)),light1=blades(sheet*2.5+31.);
+      float deepGrass=smoothstep(-.35,.5,broad+.5*brush);
+      outgoingLight*=mix(vec3(1.),vec3(.50,.76,.80),lawn*dark1*(.55+.4*deepGrass));
+      outgoingLight*=mix(vec3(1.),vec3(1.42,1.26,.98),lawn*light1*(.4+.45*(1.-deepGrass))*(.35+.65*lit));
+      // Bare ground is dragged with a dry brush. Clay and cinders crack, and
+      // the cracks of the caldera still hold a little fire.
+      float snow=smoothstep(.45,.7,min(diffuseColor.r,diffuseColor.b));
+      float clay=smoothstep(.05,.14,diffuseColor.r-diffuseColor.g)*(1.-snow)*(1.-lawn);
+      float bare=clay+.35*(1.-lawn)*(1.-clay);
+      float drag1=blades(sheet.yx*vec2(.62,1.5)+9.),drag2=blades(sheet*vec2(1.3,.7)+47.);
+      outgoingLight*=mix(vec3(1.),vec3(.70,.66,.80),bare*drag1*.7);
+      outgoingLight*=mix(vec3(1.),vec3(1.24,1.10,1.02),bare*drag2*.45);
+      if(clay>.01){
+        vec2 bent=sheet*.33+.16*broad+vec2(sin(sheet.y*.31),cos(sheet.x*.27))*.6;
+        float seam1=abs(sin(bent.x*2.1+1.7*sin(bent.y*1.3))),seam2=abs(sin(bent.y*2.3+1.5*cos(bent.x*1.7)));
+        float thin=.03+fwidth(bent.x)*1.2;
+        float crack=max(1.-smoothstep(thin*.5,thin,seam1),1.-smoothstep(thin*.5,thin,seam2))*(1.-smoothstep(.05,.2,fwidth(bent.x)));
+        crack*=clay*smoothstep(-.9,-.2,broad+.5*sin(u*.21+v*.17));
+        float cinder=1.-smoothstep(.06,.16,diffuseColor.g);
+        cinder*=smoothstep(.02,.05,diffuseColor.b);
+        outgoingLight=mix(outgoingLight,mix(outgoingLight*vec3(.52,.44,.56),vec3(.80,.13,.02)*(.8+.2*sin(coastTime*1.1+u*.6)),cinder*.8),crack);
+      }
+      // Tiny hand-painted meadow wildflower flecks on sunny grassy hills.
+      float blossom=smoothstep(.945,.992,sin(u*7.1+cos(w*9.3))*cos(w*6.7+sin(v*8.2)));
+      float flowerKind=fract(sin(floor(u*2.2)*12.9+floor(w*2.2)*78.2)*437.5);
+      vec3 petal=flowerKind<.45?vec3(1.,.96,.82):flowerKind<.76?vec3(1.,.56,.44):vec3(1.,.88,.34);
+      outgoingLight=mix(outgoingLight,petal*mix(.28,1.,daylight),lawn*blossom*.34*smoothstep(.7,3.2,-depth));
+      // Warm damp sand hugging the shoreline.
+      float wetSand=(1.-smoothstep(-.55,.12,depth))*(1.-lawn);
+      outgoingLight=mix(outgoingLight,outgoingLight*vec3(.78,.72,.68)+vec3(.015,.028,.038),wetSand*.58);
       if(coast.y>264.) {
         float path=abs(coast.x+.38*sin(.76*coast.z))+.07*grain+.09*fleck;
         float trail=(1.-smoothstep(1.03,1.65,path))*(1.-smoothstep(3.,5.,coast.z))*smoothstep(-13.,-8.,coast.z);
-        outgoingLight=mix(outgoingLight,outgoingLight*vec3(1.8,.96,.63)+vec3(.33,.028,.017),.84*trail);
+        outgoingLight=mix(outgoingLight,outgoingLight*vec3(1.52,.98,.70)+vec3(.24,.048,.018),.84*trail);
       }
     }
     if(depth>-.18){
       vec2 uv=coast.xz*1.65;
       float wav=sin(uv.x+cos(uv.y*1.36+coastTime)+coastTime)+cos(uv.y+cos(uv.x*.8+coastTime*.7));
-      float ray=pow(max(1.-abs(wav)*.65,0.),6.);
-      outgoingLight+=vec3(.16,.52,.49)*(.38*ray+.08)*(1.-smoothstep(10.,32.,depth));
+      float ray=pow(max(1.-abs(wav)*.62,0.),5.);
+      outgoingLight+=vec3(.18,.62,.58)*(.46*ray+.10)*(1.-smoothstep(10.,34.,depth));
     }
-    #include <opaque_fragment>`,
+    outgoingLight=wither(outgoingLight,drained(coast));
+    if(gape>.5){
+      outgoingLight*=mix(vec3(1.),vec3(.50,.46,.58),rent.y*(1.-smoothstep(.2,2.4,rent.x+dab*.8)));
+      // Light runs along the seams of a land that has just come home.
+      outgoingLight+=vec3(1.5,.92,.30)*rent.w*(exp(-border*.5)*1.6+exp(-border*.06)*.45);
+    }
+    #include <opaque_fragment>
+    // The ink pass draws the brow of a hill, but no folds in the lawn.
+    gl_FragColor.a=.5;`,
       );
   };
   const seaMat = new T.MeshPhongMaterial({
-    color: 0x0fbcdc,
-    flatShading: true,
-    shininess: 49,
-    specular: 0x98e7ff,
+    color: 0x16c5d4,
+    flatShading: false,
+    shininess: 68,
+    specular: 0xfff3d4,
     transparent: true,
-    opacity: 0.85,
+    opacity: 0.88,
     side: T.DoubleSide,
     depthWrite: false,
   });
   seaMat.forceSinglePass = true;
+  seaMat.customProgramCacheKey = () => "ghibli-sea-v1";
   seaMat.onBeforeCompile = (shader) => {
     shader.uniforms.coastTime = clock;
+    shader.uniforms.daylight = daylight;
+    blightUniforms(shader);
     shader.vertexShader =
       "attribute float seaDepth; attribute vec3 oceanPaint; varying float shelf; varying vec3 coast,waterTone;\n" +
       shader.vertexShader.replace(
@@ -593,26 +914,45 @@ export function landscape(scene: T.Scene) {
         "#include <begin_vertex>\ncoast=position; shelf=seaDepth; waterTone=oceanPaint;",
       );
     shader.fragmentShader =
-      "varying float shelf; varying vec3 coast,waterTone; uniform float coastTime;\n" +
+      "varying float shelf; varying vec3 coast,waterTone; uniform float coastTime,daylight;\n" +
+      drainedGLSL +
+      witherGLSL +
+      tornGLSL +
       shader.fragmentShader.replace(
         "#include <opaque_fragment>",
         `
-      float w=sin(dot(coast,vec3(.8,.53,1.6))+coastTime+sin(coast.x*1.3+coastTime));
-      float glitter=smoothstep(.89,.99, w*cos(dot(coast,vec3(.43,.23,2.36))-coastTime*.85));
-      float f=pow(1.-clamp(dot(normalize(vViewPosition),normal),0.,1.),3.);
-      outgoingLight=mix(outgoingLight,waterTone*(.33+.47*dot(outgoingLight,vec3(.33,.47,.2))),.71*(1.-smoothstep(258.,273.,coast.y)));
-      outgoingLight+=vec3(.95,.97,.90)*glitter+vec3(.12,.23,.29)*f+vec3(.02,.08,.11);
+      float border=1e5;
+      vec4 rent=vec4(1e5,0.,0.,0.);
+      if(gape>.5){rent=rift(coast,border);if(rent.x<0.)discard;}
+      float w=sin(dot(coast,vec3(.78,.53,1.52))+coastTime*1.05+sin(coast.x*1.25+coastTime*.8));
+      float w2=cos(dot(coast,vec3(.39,.21,2.24))-coastTime*.82+sin(coast.z*.95));
+      float glitter=smoothstep(.82,.985,w*w2);
+      float ribbon=smoothstep(.64,.82,sin(dot(coast,vec3(.31,.14,.86))+coastTime*.58+w*.38))*.11;
+      float f=pow(1.-clamp(dot(normalize(vViewPosition),normal),0.,1.),2.6);
+      // Ponyo-style emerald shallows into vibrant cerulean-cobalt depths.
+      float depthTint=smoothstep(.8,9.5,shelf);
+      vec3 shallows=vec3(.13,.76,.74);
+      vec3 deep=mix(waterTone,vec3(.07,.32,.62),.45);
+      vec3 waterCol=mix(shallows,deep,depthTint);
+      float glow=mix(.36,1.,daylight);
+      float lightAmt=.52*glow+.48*dot(outgoingLight,vec3(.33,.47,.2));
+      outgoingLight=mix(waterCol*lightAmt,outgoingLight,.28);
+      outgoingLight+=(vec3(1.,.96,.84)*glitter*.88+vec3(.38,.86,.96)*ribbon+vec3(.24,.56,.78)*f*.62)*glow;
       float foam=0.;
-      if(shelf<1.85){
-        float lacing=sin(dot(coast,vec3(1.7,2.1,1.8))+coastTime*1.7);
-        float d=shelf+.104*w+.086*lacing;
-        float line=.32+.125*sin(1.8*coastTime+lacing*.48);
-        foam=(1.-smoothstep(.022,.106,abs(d-line)))*.54;
-        foam+=.36*(1.-smoothstep(.02,.15,abs(d-line*2.-.1)))*smoothstep(-.8,.64,w);
-        foam+=.41*(1.-smoothstep(.05,.43,d));
+      if(shelf<2.45){
+        float lacing=sin(dot(coast,vec3(1.65,2.05,1.75))+coastTime*1.65);
+        float d=shelf+.115*w+.09*lacing;
+        float line=.30+.13*sin(1.65*coastTime+lacing*.45);
+        foam=(1.-smoothstep(.02,.105,abs(d-line)))*.74;
+        foam+=.52*(1.-smoothstep(.02,.14,abs(d-line*2.1-.12)))*smoothstep(-.75,.65,w);
+        foam+=.58*(1.-smoothstep(.04,.38,d));
       }
-      outgoingLight+=foam*vec3(.78,.88,.74);
-      diffuseColor.a=gl_FrontFacing?min(.98,.57+.36*f+glitter*.075+foam*.53):.40;
+      // The sea whitens as it reaches the edge.
+      foam=max(foam,rent.y*(1.-smoothstep(.3,4.,rent.x+.8*w+.5*w2)));
+      outgoingLight=mix(outgoingLight,vec3(.99,.97,.90)*mix(vec3(.38,.44,.56),vec3(1.),daylight),clamp(foam,0.,1.));
+      diffuseColor.a=gl_FrontFacing?min(.98,.58+.34*f+glitter*.09+foam*.58):.42;
+      outgoingLight=wither(outgoingLight,drained(coast));
+      if(gape>.5)outgoingLight+=vec3(1.5,.92,.30)*rent.w*(exp(-border*.5)*1.6+exp(-border*.06)*.45);
       #include <opaque_fragment>`,
       );
   };
@@ -681,6 +1021,7 @@ export function landscape(scene: T.Scene) {
     const scale = 0.65 + random() * 0.8;
     if (height(p) < 1.35 || lawns.some((s) => s.dir.distanceToSquared(p) < ((s.flat + 3) / R) ** 2)) continue;
     if (terrainSites.some((s) => s.extent < 6 && s.dir.distanceToSquared(p) < (3 / R) ** 2)) continue;
+    if (onRift(p) || onCrossing(p)) continue;
     const tree = new T.Object3D();
     place(tree, p, -0.35);
     tree.scale.setScalar(scale);
@@ -693,16 +1034,52 @@ export function landscape(scene: T.Scene) {
   const forest = forestLayers(trees, wind, climateAt);
   world.add(...forest);
   const dummy = new T.Object3D();
-  const clouds = batch(new T.SphereGeometry(1, 9, 6), 0xfffaff, 320);
+  // Painted Ghibli cumulus puffs: warm sunlit cream tops over soft lavender-blue undersides.
+  const cloudMat = new T.MeshLambertMaterial({ color: 0xfff8eb });
+  cloudMat.customProgramCacheKey = () => "torn-cloud";
+  cloudMat.onBeforeCompile = (shader) => {
+    shader.uniforms.daylight = daylight;
+    shader.vertexShader =
+      "varying vec3 cloudAt;varying float cloudSeed;\n" +
+      shader.vertexShader.replace(
+        "#include <begin_vertex>",
+        "#include <begin_vertex>\ncloudAt=position;cloudSeed=floor(mod(instanceMatrix[3].x*.7+instanceMatrix[3].z*.3,40.));",
+      );
+    shader.fragmentShader =
+      "varying vec3 cloudAt;varying float cloudSeed; uniform float daylight;\n" +
+      dabGLSL +
+      shader.fragmentShader.replace(
+        "#include <opaque_fragment>",
+        `
+      // Gouache cloud: a torn edge and three flat washes, laid on in dabs.
+      vec2 round1=vec2(atan(cloudAt.x,cloudAt.z)*2.4+cloudSeed,cloudAt.y*2.6+cloudSeed*3.);
+      float tear=dabs(round1)*.65+dabs(round1*2.3+5.)*.35;
+      float rim=abs(dot(normalize(vNormal),normalize(vViewPosition)));
+      if(rim<.32+.24*tear)discard;
+      float puff=cloudAt.y*.5+celSun*.42+tear*.2+.16*(1.-daylight);
+      float dusk=smoothstep(0.,.35,daylight)*(1.-smoothstep(.55,.95,daylight));
+      vec3 under=mix(mix(vec3(.035,.05,.13),vec3(.46,.58,.82),daylight),vec3(.27,.23,.42),dusk*.6);
+      vec3 middle=mix(mix(vec3(.10,.12,.18),vec3(.80,.86,.95),daylight),vec3(.74,.49,.46),dusk*.6);
+      vec3 bright=mix(mix(vec3(.52,.35,.12),vec3(1.,.965,.88),daylight),vec3(1.,.68,.33),dusk*.8);
+      outgoingLight=mix(mix(under,middle,smoothstep(-.12,-.04,puff)),bright,smoothstep(.30,.38,puff));
+      #include <opaque_fragment>
+      // Clouds are painted without a line.
+      gl_FragColor.a=0.;`,
+      );
+  };
+  const clouds = new T.InstancedMesh(new T.SphereGeometry(1, 14, 10), cloudMat, 320);
   clouds.castShadow = false;
+  world.add(clouds);
   for (let i = 0; i < 320; i++) {
     if (i % 5 === 0) p.setFromSphericalCoords(1, Math.acos(random() * 2 - 1), random() * 6.28);
+    const tier = i % 5;
+    const arch = Math.sin((tier / 4) * Math.PI);
     dummy.position
       .copy(p)
-      .multiplyScalar(343)
-      .addScaledVector(new T.Vector3().crossVectors(p, Y).normalize(), (i % 5) * 7);
+      .multiplyScalar(342 + arch * 3.8)
+      .addScaledVector(new T.Vector3().crossVectors(p, Y).normalize(), (tier - 2) * 7.2);
     dummy.quaternion.setFromUnitVectors(Y, p);
-    dummy.scale.set(8 + random() * 5, 3 + random() * 5, 8);
+    dummy.scale.set(8.5 + random() * 5.5, 3.8 + arch * 3.2 + random() * 4.2, 8.2 + arch * 2.5);
     dummy.updateMatrix();
     clouds.setMatrixAt(i, dummy.matrix);
   }
@@ -723,6 +1100,8 @@ export function landscape(scene: T.Scene) {
         sun: { value: Y.clone() },
         day: { value: 1 },
         biome: localLight.skyFx,
+        drain: { value: 0 },
+        space: { value: 0 },
       },
       vertexShader: `
       varying vec3 dir;
@@ -731,27 +1110,52 @@ export function landscape(scene: T.Scene) {
       fragmentShader: `
       varying vec3 dir;
       uniform vec3 horizon,zenith,up,sun,biome;
-      uniform float day;
+      uniform float day,drain,space;
+      float puff(vec3 p){
+        // Whole-number hashing, so neighbouring cells always agree on a corner.
+        vec3 cell=floor(p),f=fract(p);f=f*f*(3.-2.*f);
+        ivec3 i=ivec3(cell);
+        uvec4 k=uvec4(ivec4(0,1,0,1)+i.x)*1597334673u^uvec4(ivec4(0,0,1,1)+i.y)*3812015801u;
+        uvec4 near1=k^uint(i.z)*2798796415u,far1=k^uint(i.z+1)*2798796415u;
+        near1=(near1^(near1>>15u))*2246822519u;far1=(far1^(far1>>15u))*2246822519u;
+        vec4 lo=vec4(near1>>8u)/16777215.,hi=vec4(far1>>8u)/16777215.,m=mix(lo,hi,f.z);
+        return mix(mix(m.x,m.y,f.x),mix(m.z,m.w,f.x),f.y);
+      }
       void main(){
         vec3 ray=normalize(dir);
         float h=dot(ray,up);
         float disc=clamp(dot(ray,sun),0.,1.);
-        vec3 col=mix(horizon,zenith,smoothstep(-.17,.46,h));
-        col+=vec3(1.,.76,.36)*day*(.38*pow(disc,12.)+smoothstep(.996,.9966,disc)*1.5);
-        // Layers of high sunlit cloud behind the solid foreground clouds.
-        if (h>.01 && h<.64 && day>.01) {
-          vec3 q=(ray-up*h)/(h+.19);
-          float x=dot(q,vec3(5.2,1.7,2.5))+.024*biome.z;
-          float z=dot(q,vec3(-1.3,3.1,5.1));
-          float roll=sin(x+.43*cos(z))+cos(z+sin(x*1.71))+.42*sin(x*3.12+z*2.47)+.11*sin(7.*z+2.3*x);
-          float high=smoothstep(.62,1.33,roll)*smoothstep(.01,.16,h)*(1.-smoothstep(.27,.64,h));
-          col=mix(col,vec3(1.,.932,.883),high*day*.63);
+        // Luminous Ghibli sky gradient: warm cream horizon, crisp cerulean zenith.
+        vec3 warmEdge=mix(horizon,vec3(1.,.80,.62),smoothstep(.05,.4,day)*(1.-smoothstep(.55,.95,day))*.65);
+        vec3 col=mix(warmEdge,zenith,smoothstep(-.14,.52,h));
+        float sunGlow=pow(disc,8.)*.44+pow(disc,64.)*.62+smoothstep(.9962,.9969,disc)*1.35;
+        col+=vec3(1.,.84,.52)*day*sunGlow;
+        // Clouds as a brush leaves them: torn edges and three flat washes, white
+        // over blue by day, amber at dusk, and lamplit gold over navy at night.
+        float cover=0.;
+        if(h>0.&&space<1.){
+          vec3 q=(ray-up*h)/(h+.16)*1.25+up*1.5+vec3(.006,0.,.0045)*biome.z;
+          vec3 toSun=sun-up*dot(sun,up);
+          toSun/=max(.2,length(toSun));
+          float n=puff(q)*.5+puff(q*2.07+3.1)*.25+puff(q*4.3+7.7)*.125+puff(q*8.9+1.9)*.07+puff(q*18.3+4.3)*.035;
+          vec3 l=q+toSun*.17;
+          float beyond=puff(l)*.5+puff(l*2.07+3.1)*.25+puff(l*4.3+7.7)*.125;
+          float thick=n+.26*(puff(q*.5+9.)-.5)-.53;
+          cover=smoothstep(0.,.03,thick)*smoothstep(.012,.13,h);
+          float value=.42+(n-.05-beyond)*2.6-thick*1.1+.13*(1.-day);
+          float dusk=smoothstep(0.,.35,day)*(1.-smoothstep(.55,.95,day));
+          vec3 under=mix(mix(vec3(.030,.045,.12),vec3(.42,.55,.80),day),vec3(.25,.22,.42),dusk*.6);
+          vec3 middle=mix(mix(vec3(.17,.16,.17),vec3(.80,.87,.96),day),vec3(.72,.48,.46),dusk*.6);
+          vec3 bright=mix(mix(vec3(.66,.45,.15),vec3(1.,.965,.88),day),vec3(1.,.66,.30),dusk*.8);
+          vec3 cloud=mix(mix(under,middle,smoothstep(.30,.38,value)),bright,smoothstep(.50,.58,value));
+          col=mix(col,mix(warmEdge,cloud,smoothstep(0.,.24,h)),cover*.95);
         }
         vec3 grid=floor(ray*375.);
         float star=fract(sin(dot(grid,vec3(213.2,18.57,71.321)))*10972.);
         float galaxy=biome.x, frost=biome.y;
         float visibleStars=max(1.-day,galaxy);
-        col+=vec3(.8,.95,1.)*step(.998-galaxy*.004,star)*visibleStars*smoothstep(-.11,.391,h);
+        vec3 starHue=mix(vec3(.38,.95,.92),vec3(1.,.95,.84),step(.45,fract(star*5701.)));
+        col+=starHue*step(.998-galaxy*.004,star)*visibleStars*smoothstep(-.11,.391,h)*(1.-cover);
         // Aurora curtains are fixed to the sky. Turning the camera reveals
         // different folds, while the low-frequency wind drifts along them.
         if(frost+galaxy>.001 && h>0.){
@@ -769,12 +1173,21 @@ export function landscape(scene: T.Scene) {
           col+=galaxy*(.86-.33*day)*cloud*mix(vec3(.034,.177,.23),vec3(.293,.037,.28),.5+.5*sin(z))*(.81+.19*raylet);
           col+=vec3(1.,.81,.57)*galaxy*smoothstep(.987,.994,star)*cloud;
         }
+        // Over drained land the sky holds its breath too.
+        col=mix(col,dot(col,vec3(.3,.55,.15))*vec3(.63,.57,.82)+vec3(.012,.006,.035),drain);
+        // From high orbit there is no air left, only the dark and its stars.
+        vec3 far=vec3(.013,.010,.043)+vec3(.045,.020,.095)*pow(max(0.,sin(ray.x*2.1+ray.y*1.3)*sin(ray.z*1.7-ray.y)),2.);
+        far+=mix(vec3(.75,.85,1.),vec3(1.,.86,.66),fract(star*91.))*step(.9972,star);
+        col=mix(col,far,space);
         gl_FragColor=vec4(col,1.);
         #include <colorspace_fragment>
       }`,
     }),
   );
   sky.frustumCulled = false;
+  sky.material.userData.still = cloudMat.userData.still = true;
+  const below = underside(R, height, clock, daylight);
+  world.add(below.group);
   sky.renderOrder = -10;
   world.add(sky);
   const uniforms = sky.material.uniforms;
@@ -791,20 +1204,30 @@ export function landscape(scene: T.Scene) {
     cave: boolean,
     fog: T.FogExp2,
     reduced = false,
+    space = 0,
   ) {
     world.visible = !cave;
     if (cave) return;
     clock.value = time;
+    daylight.value = day;
     if (!reduced) wind.value = time;
     sky.position.copy(cam.position);
     uniforms.up.value.copy(up);
     uniforms.sun.value.copy(light).sub(cam.position).normalize();
     uniforms.day.value = day;
+    uniforms.space.value = space;
     localLight.skyFx.value.z=reduced?0:time;
     fog.density=localLight.colour(up,day,uniforms.zenith.value,uniforms.horizon.value);
+    const drain = drainAt(up);
+    uniforms.drain.value = drain * 0.92;
+    witherTone(localLight.sunlight, drain * 0.7);
+    witherTone(localLight.ground, drain * 0.8);
+    witherTone(localLight.reef, drain);
+    witherTone(localLight.deep, drain);
     const immersion = T.MathUtils.smoothstep(underwater, 0, 0.67);
     sky.visible = immersion < 1;
     fog.color.copy(uniforms.horizon.value);
+    witherTone(fog.color, drain * 0.92);
     if (underwater > 0) {
       tint
         .copy(localLight.reef)
@@ -816,7 +1239,8 @@ export function landscape(scene: T.Scene) {
       uniforms.horizon.value.copy(fog.color);
       uniforms.day.value *= 1 - immersion;
     }
-    const reach = horizon(cam.position.length(), solid);
+    below.frame(fog, uniforms.sun.value);
+    const reach = horizon(cam.position.length(), solid) + outlook();
     cam.updateMatrixWorld();
     visibleTrees(cam, immersion === 1);
     visibleClouds(cam, immersion === 1);

@@ -14,11 +14,48 @@ import {
 } from "./atlas";
 import type { Skills } from "./motion";
 import type { Climate } from "./climate";
+import { MOLE } from "./moleconfig";
 import { sightings, species } from "./wildlife";
 import { goals, taskKeys, type Task } from "./excursions";
+import { after, before, landAt, order } from "./faults";
 
 const KEY = "planet.drip.v1";
+// Everything the planet keeps about a journey, on foot, in the sky and below.
+const again = "planet.again",
+  journals = [
+    "planet.guardians.v1",
+    "planet.intro",
+    "wingdianTracks",
+    "wingdianBest",
+    "wingdianSchool",
+    "wingdianPlumes",
+    "wingdianShop",
+    MOLE.bestKey,
+    MOLE.village.shopKey,
+    MOLE.coach.practiceKey,
+  ];
+// Reload first and clear after, so nothing on the way out can write an old
+// journey back.
+export function startOver() {
+  sessionStorage.setItem(again, "1");
+  location.reload();
+}
+function beginAgain() {
+  try {
+    if (!sessionStorage.getItem(again)) return;
+    sessionStorage.removeItem(again);
+    const old = JSON.parse(localStorage.getItem(KEY) || "{}") || {},
+      kept = { edition: 2, volume: old.volume, music: old.music, reduced: old.reduced, sensitivity: old.sensitivity, invert: old.invert, detail: old.detail, guide: old.guide };
+    for (const key of journals) localStorage.removeItem(key);
+    localStorage.setItem(KEY, JSON.stringify(kept));
+  } catch {
+    // Without storage there is nothing to clear.
+  }
+}
+beginAgain();
+// Caelumbra starts with three hearts and can earn three more.
 export const maxHearts = 3;
+export const mostHearts = 6;
 export const beaconValue = 250;
 export const flightPrice = 250;
 export type Keepsake = "wings" | "lamp";
@@ -43,15 +80,39 @@ type RecordData = {
   ribbons: number;
   marks: Partial<Record<Task, number>>;
   volume: number;
+  music: number;
   reduced: boolean;
   sensitivity: number;
   invert: boolean;
   detail: boolean;
   guide: boolean;
+  // How far the story has gone, and a bit for every closed rift.
+  chapter: number;
+  rifts: number;
+  // A bit for every lost thing Caelumbra carries, and for every one returned.
+  pocket: number;
+  gifts: number;
 };
 const allItems = [...pickups, ...secrets];
 const allLessons = schools.flatMap((s) => lessons[s]);
 const freeLessons = schools.map((s) => lessons[s][0].id);
+// What each mended land asks for before its bridge will hold. The first task is
+// its mentor's first lesson and the rest are any of its secrets, though these
+// ones can always be done with the forms that Caelumbra has by then.
+export const tasksEach = 3;
+export const tutors: (Element | null)[] = ["water", "air", "rock", "forest", null, "fire", "ice", "star"];
+export const errandsFirst = [
+  ["rings", "skipChest", "falls", "old"],
+  ["kite", "windsock", "star"],
+  ["pressure", "strata", "cache"],
+  ["canopy", "honey", "beacon2"],
+  ["beacon1", "carillon", "parcel1"],
+  ["kiln", "furnace", "beacon0"],
+  ["mail", "icehouse", "mirror"],
+  ["constellation", "beacon3", "meteor"],
+];
+const secretsOf: string[][] = tutors.map(() => []);
+for (const s of secrets) secretsOf[landAt(s.pos.clone().normalize())].push(s.id);
 export const loot = new Map(allItems.map((it) => [it.id, it]));
 function counter() {
   return { found: 0, total: 0, gems: 0, maxGems: 0, secrets: 0, maxSecrets: 0, pearls: 0, relics: 0 };
@@ -61,6 +122,8 @@ function clean<T extends string>(value: unknown, valid: (key: T) => boolean): T[
   if (!Array.isArray(value)) return [];
   return [...new Set<T>(value.filter((v) => typeof v === "string" && valid(v as T)))];
 }
+const whole = (value: unknown, max: number) =>
+  typeof value === "number" && Number.isInteger(value) && value > 0 && value <= max ? value : 0;
 export class Progress {
   data: RecordData;
   readonly counts = Object.fromEntries(regions.map((r) => [r, counter()])) as Record<Region, Stats>;
@@ -68,8 +131,11 @@ export class Progress {
   readonly found = new Set<string>();
   readonly cuts = gems.map(() => ({ found: 0, total: 0 }));
   lifetime = 0;
+  // A bit for each land whose bridge is given, in a test that starts later on.
+  given = 0;
   spent = 0;
   hearts = maxHearts;
+
   saved = true;
   revision = 0;
   private store?: Storage;
@@ -100,12 +166,18 @@ export class Progress {
       ribbons: 0,
       marks: {},
       volume: typeof save.volume === "number" ? Math.max(0, Math.min(1, save.volume)) : 0.7,
+      music: typeof save.music === "number" ? Math.max(0, Math.min(1, save.music)) : 0.8,
       reduced: typeof save.reduced === "boolean" ? save.reduced : reduced,
       detail: save.detail !== false,
       guide: save.guide !== false,
       sensitivity: typeof save.sensitivity === "number" ? Math.max(0.5, Math.min(2, save.sensitivity)) : 1,
       invert: save.invert === true,
+      chapter: whole(save.chapter, 9),
+      rifts: whole(save.rifts, 255),
+      pocket: whole(save.pocket, 255),
+      gifts: whole(save.gifts, 255),
     };
+    this.hearts = this.maxHearts;
     for (const task of taskKeys) {
       const n = save.marks?.[task];
       if (typeof n === "number" && Number.isInteger(n) && n > 0 && n <= goals[task]) this.data.marks[task] = n;
@@ -274,6 +346,107 @@ export class Progress {
     this.save();
     return true;
   }
+  // Heart shards: one from every rift Caelumbra closes.
+  get shards() {
+    let n = 0;
+    for (let bits = this.data.rifts; bits; bits &= bits - 1) n++;
+    return n;
+  }
+  // The first chapter ends when the Hollow wakes and the colour goes.
+  wake() {
+    this.data.chapter = Math.max(1, this.data.chapter);
+    this.save();
+  }
+  heal(rift: number) {
+    this.data.rifts |= 1 << rift;
+    this.data.chapter = Math.max(1, this.data.chapter);
+    this.save();
+    this.settle();
+  }
+  // The second chapter ends when the heart is whole and the last land has done
+  // its part. Returns true when that has just happened.
+  settle() {
+    if (this.data.chapter !== 1 || this.data.rifts !== 255 || !this.spanned(order[order.length - 1])) return false;
+    this.data.chapter = 2;
+    this.save();
+    return true;
+  }
+  mended(land: number) {
+    return (this.data.rifts & (1 << land)) !== 0;
+  }
+  // Tasks done in a land, up to three.
+  tasks(land: number) {
+    const tutor = tutors[land];
+    let found = 0;
+    for (const id of secretsOf[land]) if (this.found.has(id)) found++;
+    if (!tutor) return Math.min(tasksEach, found);
+    return (this.learned(tutor) ? 1 : 0) + Math.min(tasksEach - 1, found);
+  }
+  // Spans of light that a land has raised, and how many its bridge needs. The
+  // headland lost nothing, so three will do.
+  spans(land: number) {
+    if (!this.mended(land)) return 0;
+    if (this.given & (1 << land)) return this.spansOf(land);
+    return this.tasks(land) + (land && this.data.gifts & (1 << land) ? 1 : 0);
+  }
+  spansOf(land: number) {
+    return tasksEach + (land ? 1 : 0);
+  }
+  spanned(land: number) {
+    return this.spans(land) >= this.spansOf(land);
+  }
+  // Whether Caelumbra can go to a land yet.
+  open(land: number) {
+    if (this.data.chapter !== 1 || this.mended(land)) return true;
+    const from = before(land);
+    return from < 0 || (this.mended(from) && this.spanned(from));
+  }
+  // The mended land whose bridge is still to be built or crossed, or -1.
+  get frontier() {
+    if (this.data.chapter !== 1) return -1;
+    for (const land of order) {
+      if (!this.mended(land)) return -1;
+      const next = after(land);
+      if (next < 0 || !this.mended(next)) return land;
+    }
+    return -1;
+  }
+  // The third chapter ends with the Hollow filled and the planet in flower.
+  bloom() {
+    this.data.chapter = Math.max(3, this.data.chapter);
+    this.save();
+  }
+  // The story is over once everybody has said goodbye.
+  part() {
+    this.data.chapter = Math.max(4, this.data.chapter);
+    this.save();
+  }
+  lost(i: number) {
+    const bit = 1 << i;
+    return (this.data.rifts & bit) !== 0 && ((this.data.pocket | this.data.gifts) & bit) === 0;
+  }
+  carrying(i: number) {
+    const bit = 1 << i;
+    return (this.data.pocket & bit) !== 0 && (this.data.gifts & bit) === 0;
+  }
+  pocket(i: number) {
+    this.data.pocket |= 1 << i;
+    this.save();
+  }
+  giveBack(i: number) {
+    this.data.gifts |= 1 << i;
+    this.hearts = this.maxHearts;
+    this.save();
+  }
+  get returned() {
+    let n = 0;
+    for (let bits = this.data.gifts; bits; bits &= bits - 1) n++;
+    return n;
+  }
+  // Every second belonging returned adds a heart.
+  get maxHearts() {
+    return maxHearts + Math.min(3, this.returned >> 1);
+  }
   meet(id: string) {
     if (this.data.met.includes(id) || !villagers.some((v) => v.id === id)) return;
     this.data.met.push(id);
@@ -294,6 +467,10 @@ export class Progress {
       ribbons: this.data.ribbons,
       marks: this.data.marks,
       flights: this.data.flights,
+      chapter: this.data.chapter,
+      rifts: this.data.rifts,
+      pocket: this.data.pocket,
+      gifts: this.data.gifts,
       found,
       purchases,
       badges,
@@ -366,6 +543,10 @@ export class Progress {
           if (other.data.marks[key]) this.data.marks[key] = (this.data.marks[key] || 0) | other.data.marks[key]!;
         this.data.stars |= other.data.stars;
         this.data.seals |= other.data.seals;
+        this.data.rifts |= other.data.rifts;
+        this.data.pocket |= other.data.pocket;
+        this.data.gifts |= other.data.gifts;
+        this.data.chapter = Math.max(this.data.chapter, other.data.chapter);
         this.data.met = [...new Set([...this.data.met, ...other.data.met])];
         this.data.visits = [...new Set([...this.data.visits, ...other.data.visits])];
         this.data.badges = [...new Set([...this.data.badges, ...other.data.badges])];

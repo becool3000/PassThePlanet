@@ -59,7 +59,7 @@ export function villageGames(
     const school = race && CONFIG.school.on && !race.schoolDone;
     const gate = school ? "Flight School" : tracks[0];
     return `<h3>Village games</h3>
-      <p>Pick a destination for directions. Finish a game to earn something for Drip to wear in Treasure.</p>
+      <p>Pick a destination for directions. Finish a game to earn something for Caelumbra to wear in Treasure.</p>
       <div class="outing-grid">
       ${
         race

@@ -47,15 +47,29 @@ export interface Controls {
   downHeld: boolean;
   pulse: boolean;
 }
-export type Area = "meadow" | "sky" | "cave";
+export type Area = "meadow" | "sky" | "cave" | "core";
 const clamp = T.MathUtils.clamp,
   TAU = Math.PI * 2;
+
+// Where the blade points through a stroke, in radians to the right of the cut.
+// The trail and the hero's hands both follow it.
+export const strokeEnd = 0.52;
+export function bladeAngle(kind: number, k: number) {
+  const sweep = T.MathUtils.smoothstep(k, 0.04, strokeEnd);
+  return kind === 2 ? 1.2 - TAU * sweep : (kind === 1 ? -1 : 1) * (1.85 - 3.7 * sweep);
+}
 
 // Movement is advanced at 60 Hz. The camera and the soft-body response follow
 // independently. Times are seconds, speeds metres per second on the tangent plane.
 export class Motion {
   readonly horizontal = new T.Vector3();
   readonly tether = new Tether();
+  // The blade: progress through a stroke, which stroke, seconds until it is
+  // sheathed again and the way it cuts.
+  slash = 0;
+  slashKind = 0;
+  armed = 0;
+  readonly aim = new T.Vector3();
   current = 0;
   skating = false;
   moonlight = 0;
@@ -81,6 +95,14 @@ export class Motion {
   spin = 0;
   tuck = 0;
   crouch = 0;
+  // Thrown to her hands and knees by the ground, from 0 to 1.
+  knee = 0;
+  // True for the one step in which she goes down.
+  felled = false;
+  // She has gone down by herself, upright, with her hands in her lap.
+  spent = false;
+  private stay = 0;
+  private unfooted = 0;
   ventHeight = 0;
   private spinEnd = 0;
   private fountainArmed = true;
@@ -131,7 +153,7 @@ export class Motion {
   // Animation uses the same render fraction as the interpolated player root.
   // Keep the previous pose channels on the simulation clock, including on
   // long frames when several movement steps precede a single draw.
-  readonly previous = { impact: 0, launch: 0, anticipation: 0, vy: 0, spin: 0, flip: 0, tuck: 0 };
+  readonly previous = { impact: 0, launch: 0, anticipation: 0, vy: 0, spin: 0, flip: 0, tuck: 0, knee: 0 };
   private rememberPose() {
     const p = this.previous;
     p.impact = this.impact;
@@ -147,6 +169,7 @@ export class Motion {
   reset(p: Player, area: Area) {
     this.tether.reset();
     this.onKite = false;
+    this.slash = 0;
     this.bank = this.kitePitch = 0;
     this.skating = this.flared = false;
     this.current = this.moonlight = 0;
@@ -156,6 +179,8 @@ export class Motion {
     this.floor = p.altitude;
     this.vy = this.roll = this.dive = this.skid = this.spin = this.flip = this.buffer = this.grace = 0;
     this.tuck = this.crouch = this.spinEnd = 0;
+    this.previous.knee = this.knee = this.stay = this.unfooted = 0;
+    this.felled = false;
     this.fountainArmed = true;
     this.boost = this.lock = this.burrow = this.pulse = this.unsteady = this.cooldown = 0;
     this.airJumped =
@@ -182,6 +207,40 @@ export class Motion {
     this.selected = form;
     this.form = form;
     return true;
+  }
+
+  // The ground is pulled from under her. In the air it waits for her to land.
+  topple(seconds: number, spent = false) {
+    this.spent = spent;
+    this.unfooted = 1.6;
+    this.stay = seconds;
+  }
+  // Lets her up again after this long.
+  recover(seconds: number) {
+    this.unfooted = 0;
+    this.stay = Math.min(this.stay, seconds);
+  }
+  // Call once a step, before the controls are read.
+  totter(dt: number) {
+    this.felled = false;
+    this.previous.knee = this.knee;
+    if (this.unfooted > 0) {
+      this.unfooted -= dt;
+      if (!this.grounded || this.swimming || this.floating || this.onKite) return;
+      this.unfooted = 0;
+      this.felled = !this.spent;
+      this.horizontal.multiplyScalar(0.3);
+      this.roll = this.dive = this.boost = this.burrow = this.buffer = this.slash = 0;
+      this.knee = Math.max(this.knee, 0.01);
+    }
+    if (this.knee <= 0) return;
+    this.idle = 0;
+    this.stay -= dt;
+    this.knee = T.MathUtils.clamp(this.knee + (this.stay > 0 ? dt / (this.spent ? 0.85 : 0.26) : -dt / 1.15), 0, 1);
+  }
+  // Her hands are on the ground, so nothing else can be asked of her.
+  get kneeling() {
+    return this.knee > 0.3;
   }
 
   knock(p: Player, from: T.Vector3) {

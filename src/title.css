@@ -12,35 +12,42 @@ body.opening #skymap {
   position: fixed;
   inset: 0;
   z-index: 1000;
-  background: #102f47;
   font:
     900 min(3.55vw, 6.25vh) Planet,
     system-ui,
     sans-serif;
   --stroke: #092644;
 }
-#title .painting {
+#title h1 {
   position: absolute;
-  inset: 0;
-  background: center/100% 100% no-repeat url("./sunrise.webp");
+  left: 27.5%;
+  top: 4%;
+  width: min(41vw, 73vh);
+  margin: 0;
+  transform: translateX(-50%);
+  filter: drop-shadow(0 0.1em 0.16em #0a2a4a66);
+}
+#title h1 img {
+  display: block;
+  width: 100%;
 }
 #title i {
   position: absolute;
-  left: 56.6%;
-  top: 32.5%;
+  left: 81%;
+  top: 77%;
   color: white;
   font-style: normal;
   animation: twinkle 2.6s infinite;
   text-shadow: 0 0 0.4em #ffdd90;
 }
 #title i:nth-child(2) {
-  left: 36%;
-  top: 37%;
+  left: 14%;
+  top: 70%;
   animation-delay: -1.4s;
 }
 #title i:nth-child(3) {
-  left: 92%;
-  top: 76%;
+  left: 62%;
+  top: 20%;
   animation-delay: -0.8s;
 }
 @keyframes twinkle {
@@ -110,14 +117,14 @@ body.opening #skymap {
 #title button:active {
   scale: 0.96;
 }
-#title.options:before {
+#title:is(.options, .asking):before {
   content: "";
   position: absolute;
   inset: 0;
   background: #071d3da8;
   z-index: 1;
 }
-#title.options nav {
+#title:is(.options, .asking) nav {
   top: 50%;
   left: 50%;
   z-index: 2;
@@ -128,16 +135,32 @@ body.opening #skymap {
   font-size: 0.78em;
   gap: 0.48em;
 }
+#title.asking nav {
+  width: min(88vw, 17em);
+}
+#title nav p {
+  margin: 0.1em 0.3em 0.35em;
+  font-size: 0.7em;
+  line-height: 1.32;
+  text-align: center;
+  text-wrap: balance;
+  color: #fff6de;
+}
 #title.story {
   background: linear-gradient(#0c0d26 0 5%, transparent 5% 84%, #050e26a6 95%, #0c0d26 95%);
   pointer-events: auto;
+}
+#title.story.waiting {
+  background: #050818;
 }
 #title.story p {
   position: absolute;
   bottom: 8%;
   margin: 0;
-  width: 96%;
-  left: 2%;
+  width: min(92%, 30em);
+  left: 50%;
+  transform: translateX(-50%);
+  text-wrap: balance;
   font-size: 0.64em;
   text-align: center;
   line-height: 1.21;
@@ -159,68 +182,21 @@ body.opening #skymap {
 #title.still i {
   display: none;
 }
-@media (min-aspect-ratio: 2/1) {
-  #title .painting {
-    background-size: auto 100%;
-    mask-image: linear-gradient(
-      90deg,
-      transparent calc(50% - 89vh),
-      black calc(50% - 81vh) calc(50% + 81vh),
-      transparent calc(50% + 89vh)
-    );
-  }
-  #title nav {
-    left: calc(50% - 39vh);
-  }
-  #title i {
-    display: none;
-  }
-}
-@media (max-aspect-ratio: 6/5) {
+@media (max-aspect-ratio: 1/1) {
   #title {
-    background: linear-gradient(#255f6b, #113352 88%);
-    font-size: min(7.4vw, 5vh);
+    font-size: min(7vw, 3.9vh);
   }
-  #title .painting {
-    background-position: center top;
-    background-size: 100% auto;
-    mask-image: linear-gradient(black 47vw, transparent 56.25vw);
+  #title h1 {
+    left: 50%;
+    top: max(3.5%, env(safe-area-inset-top));
+    width: min(82vw, 44vh);
   }
   #title nav {
     left: 50%;
-    top: calc(50% + 21vw);
-  }
-  #title i {
-    display: none;
+    top: 83%;
   }
   #title.story p {
     font-size: max(0.62em, 17px);
-  }
-}
-@media (max-aspect-ratio: 4/5) {
-  #title {
-    background: #032d30;
-    font-size: min(7.8vw, 4.7vh);
-  }
-  #title .painting {
-    background-image: url("./sunrise-phone.webp");
-    background-size: 100% auto;
-    mask-image: linear-gradient(black 185vw, transparent 216vw);
-  }
-  #title nav {
-    top: 80%;
-  }
-}
-@media (min-aspect-ratio: 1/2) and (max-aspect-ratio: 4/5) {
-  #title .painting {
-    background-size: auto 100%;
-    background-position: 50% 50%;
-    mask-image: linear-gradient(
-      90deg,
-      transparent calc(50% - 23.1vh),
-      black calc(50% - 19vh) calc(50% + 19vh),
-      transparent calc(50% + 23.1vh)
-    );
   }
 }
 @media (prefers-reduced-motion: reduce) {

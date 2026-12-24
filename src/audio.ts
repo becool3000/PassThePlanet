@@ -5,6 +5,7 @@ import { undertow } from "./undertow";
 import type { Climate } from "./climate";
 import { fieldSound } from "./soundscape";
 import { gemTone, shimmerDelay } from "./chime";
+import { openScore, score, scoreFrame, scoreState } from "./score";
 
 const S = CONFIG.sound,
   M = CONFIG.music;
@@ -19,11 +20,15 @@ const songEl: HTMLAudioElement[] = [],
 let landscape: ReturnType<typeof fieldSound> | null = null;
 let songFailed = false,
   track = 0,
+  visits = 0,
+  fresh = false,
   songQ = -1;
 let ctx: AudioContext | null = null,
   master: GainNode | null = null,
   // Music bus: songs and stems go through it so the commentator can duck them.
   musicBus: GainNode | null = null,
+  // All music, at the Music setting. It skips the compressor on the effects.
+  musicOut: GainNode | null = null,
   voiceGain: GainNode | null = null,
   bed: GainNode | null = null,
   deepGain: GainNode | null = null,
@@ -291,13 +296,29 @@ export function unlockAudio() {
     master.gain.value = S.volume*level;
     makeDripSounds(ctx);
     const comp = ctx.createDynamicsCompressor();
-    master.connect(comp).connect(ctx.destination);
+    // Music, a fight and a voice can meet, so the sum ends in a limiter. The
+    // gain before it takes back what the limiter adds to quiet sound.
+    const sum = ctx.createGain(),
+      limit = ctx.createDynamicsCompressor();
+    sum.gain.value = 0.82;
+    limit.threshold.value = -3;
+    limit.knee.value = 0;
+    limit.ratio.value = 20;
+    limit.attack.value = 0.002;
+    limit.release.value = 0.2;
+    sum.connect(limit).connect(ctx.destination);
+    master.connect(comp).connect(sum);
+    musicOut = ctx.createGain();
+    musicOut.gain.value = M.level * level * musicLevel;
+    musicOut.connect(sum);
     musicBus = ctx.createGain();
-    musicBus.connect(master);
+    musicBus.connect(musicOut);
+    openScore(ctx, musicBus);
     voiceGain = ctx.createGain();
     voiceGain.gain.value = CONFIG.comm.volume;
     voiceGain.connect(master);
     build();
+    void loadClips(ctx);
   } catch {
     ctx = null;
   }
@@ -320,13 +341,153 @@ export function playGem(tier:number,chain=0) {
   play(flashes[tier]);
 }
 
-export function play(name: string) {
+// Recorded one-shots from public/sfx. A name with several takes never plays
+// the same one twice in a row. The number is its loudness in the mix.
+const clips: Record<string, [string[], number]> = {
+  bladeSwing: [["sfx/swing_01.mp3", "sfx/swing_02.mp3", "sfx/swing_03.mp3"], 0.3],
+  bladeSpin: [["sfx/spin.mp3"], 0.42],
+  bladeHit: [["sfx/hit_01.mp3", "sfx/hit_02.mp3", "sfx/hit_03.mp3"], 0.5],
+  quake: [["sfx/quake.mp3"], 0.6],
+  boom: [["sfx/boom.mp3"], 0.68],
+  colourDrain: [["sfx/colour-drain.mp3"], 0.5],
+  landBreak: [["sfx/land-break.mp3"], 0.8],
+  landHome: [["sfx/land-home.mp3"], 0.95],
+  riftOpen: [["sfx/rift-open.mp3"], 0.6],
+  riftHeal: [["sfx/rift-heal.mp3"], 0.6],
+  thornBreak: [["sfx/thorn-break.mp3"], 0.6],
+  hollowWave: [["sfx/hollow-wave_01.mp3", "sfx/hollow-wave_02.mp3"], 0.5],
+  hollowVoice: [["sfx/hollow-voice.mp3"], 0.7],
+  heartbeat: [["sfx/heartbeat.mp3"], 0.55],
+  shardGive: [["sfx/shard-give.mp3"], 0.6],
+  bloomRise: [["sfx/bloom-rise.mp3"], 0.58],
+};
+const lastTake: Record<string, number> = {};
+async function loadClips(ac: AudioContext) {
+  for (const [files] of Object.values(clips))
+    for (const file of files) {
+      try {
+        bufs[file] = await ac.decodeAudioData(await (await fetch(file)).arrayBuffer());
+      } catch {
+        // A missing clip stays silent.
+      }
+    }
+}
+function playClip(name: string, loud: number) {
+  const [files, level] = clips[name];
+  let i = Math.floor(Math.random() * files.length);
+  if (files.length > 1 && i === lastTake[name]) i = (i + 1) % files.length;
+  lastTake[name] = i;
+  const b = bufs[files[i]];
+  if (!ctx || !b || !master || ctx.state !== "running") return;
+  const s = ctx.createBufferSource(),
+    g = ctx.createGain();
+  s.buffer = b;
+  s.playbackRate.value = 0.96 + Math.random() * 0.08;
+  g.gain.value = level * loud;
+  s.connect(g).connect(master);
+  s.start();
+}
+
+export function play(name: string, loud = 1) {
+  if (clips[name]) return playClip(name, loud);
   const b = bufs[name];
   if (!ctx || !b || !master || ctx.state !== "running") return;
   const s = ctx.createBufferSource();
   s.buffer = b;
   s.connect(master);
   s.start();
+}
+
+// Spoken lines, one after another. A new one takes over from the last.
+const sayings = new Map<string, Promise<AudioBuffer | null>>();
+let speaker: GainNode | null = null,
+  spoken = 0;
+export function hush() {
+  spoken++;
+  if (!ctx || !speaker) return;
+  speaker.gain.setTargetAtTime(0, ctx.currentTime, 0.08);
+  speaker = null;
+  score.listen(0);
+}
+export async function speak(files: string[], seconds: number) {
+  if (!ctx || !master || ctx.state !== "running") return;
+  hush();
+  const turn = spoken,
+    ac = ctx,
+    asked = ac.currentTime;
+  for (const file of files)
+    if (!sayings.has(file))
+      sayings.set(
+        file,
+        fetch(file)
+          .then((r) => r.arrayBuffer())
+          .then((bytes) => ac.decodeAudioData(bytes))
+          .catch(() => (sayings.delete(file), null)),
+      );
+  const takes = await Promise.all(files.map((file) => sayings.get(file)!));
+  // Too late to match the words on the page, or somebody else has begun.
+  if (turn !== spoken || ac.currentTime - asked > 2.5) return;
+  const mouth = ac.createGain();
+  mouth.gain.value = 1.6;
+  mouth.connect(master);
+  speaker = mouth;
+  score.listen(seconds);
+  let at = ac.currentTime + 0.05;
+  for (const take of takes) {
+    if (!take) continue;
+    const s = ac.createBufferSource();
+    s.buffer = take;
+    s.connect(mouth);
+    s.start(at);
+    at += take.duration + 0.35;
+  }
+}
+
+// Music for the end of the story: 0 under the ground, 1 when the planet blooms
+// and -1 for none. Each is fetched the first time it is needed.
+const themes: [string, number][] = [
+  ["music/the_core.mp3", 1],
+  ["music/the_bloom.mp3", 0.74],
+];
+let themeNow = -1,
+  themeGain: GainNode | null = null,
+  themeSource: AudioBufferSourceNode | null = null;
+export async function theme(i: number) {
+  if (i === themeNow) return;
+  themeNow = i;
+  score.lend(2, i >= 0);
+  if (ctx && themeGain && themeSource) {
+    themeGain.gain.setTargetAtTime(0, ctx.currentTime, 0.9);
+    themeSource.stop(ctx.currentTime + 6);
+    themeGain = themeSource = null;
+  }
+  if (i < 0 || !ctx || !musicBus) return;
+  const [file, loud] = themes[i];
+  try {
+    bufs[file] ??= await ctx.decodeAudioData(await (await fetch(file)).arrayBuffer());
+  } catch {
+    // The story carries on in silence.
+    return;
+  }
+  if (themeNow !== i) return;
+  themeGain = ctx.createGain();
+  themeGain.gain.value = 0;
+  themeGain.gain.setTargetAtTime(loud, ctx.currentTime, 1.1);
+  themeSource = ctx.createBufferSource();
+  themeSource.buffer = bufs[file];
+  themeSource.loop = true;
+  themeSource.connect(themeGain).connect(musicBus);
+  themeSource.start();
+}
+// The page went out of sight, or came back. All sound stops where it is.
+let sleep = 0;
+export function hushTheme(on: boolean) {
+  clearTimeout(sleep);
+  if (!ctx || !musicOut) return;
+  musicOut.gain.setTargetAtTime(on ? 0 : M.level * level * musicLevel, ctx.currentTime, on ? 0.06 : 0.3);
+  const ac = ctx;
+  if (on) sleep = window.setTimeout(() => void ac.suspend().catch(() => {}), 300);
+  else void ac.resume().catch(() => {});
 }
 
 // ---------- Commentator (batch 5) ----------
@@ -421,16 +582,22 @@ export function music(want: number, intensity: number, urgency: number) {
   if (!ready || !ctx) return;
   const now = ctx.currentTime;
   if (songFailed) {
+    score.lend(1, want > 0);
     stemMusic(want > 0, intensity, urgency, now);
     return;
   }
   if (want !== track) {
+    // The cloud city has two pieces and changes between them on every visit.
+    if (want === 1) visits++;
+    fresh = want === 1 && visits % 2 === 0;
+    score.inside(fresh ? "city" : "");
+    score.lend(1, want > 0 && !fresh);
     if (track > 0) songGain[track - 1].gain.setTargetAtTime(0, now, 0.5);
     track = want;
     songQ = -1;
-    if (track > 0) startSong(track - 1);
+    if (track > 0 && !fresh) startSong(track - 1);
   }
-  if (track === 0) return;
+  if (track === 0 || fresh) return;
   const q = Math.round(intensity * 20) * 32 + Math.round(urgency * 10);
   if (q === songQ) return;
   songQ = q;
@@ -459,6 +626,7 @@ function stemMusic(on: boolean, intensity: number, urgency: number, now: number)
 }
 export function outsideSound(place: Climate | null, day = 1, depth = 0) {
   landscape?.update(place, day, depth);
+  scoreFrame(place, day, depth);
 }
 // Based on the lens depth. The transition follows the picture when Drip
 // looks back at the beach or swims out of the reef.
@@ -514,6 +682,8 @@ export function audioState() {
     sea: deepLast,
     surroundings: landscape?.state(),
     volume: level,
+    music: musicLevel,
+    score: scoreState(),
     voiceLoaded,
     said,
     lastEvent,
@@ -543,10 +713,16 @@ export function musicPcm(lv: number[]) {
   return { sr: d.sampleRate, b64: btoa(b) };
 }
 
-let level=1;
+let level=1, musicLevel=1;
 export function volume(v:number) {
   level=v;
   if(master&&ctx)master.gain.setTargetAtTime(S.volume*level,ctx.currentTime,0.03);
+  musicVolume(musicLevel);
+}
+// The Music setting is a share of the Sound setting.
+export function musicVolume(v:number) {
+  musicLevel=v;
+  if(musicOut&&ctx)musicOut.gain.setTargetAtTime(M.level*level*musicLevel,ctx.currentTime,0.03);
 }
 
 // Short original one-shots synthesised once on first interaction.
@@ -637,40 +813,118 @@ function makeDripSounds(c:AudioContext) {
   chimes.clear();
 }
 
-// A short rising chord per shot. Use the game bus so mute, volume and
-// compression also cover the opening. Fade the whole chord on a skip.
-export function overture() {
-  const ac = ctx;
-  if (!ac || !master) return;
-  const bus = ac.createGain();
-  bus.connect(master);
+// ---------- The opening tale ----------
+// Eleven spoken lines, three pieces of music and three effects. The files are
+// fetched while the title waits and decoded when the film begins. A missing
+// file is silent, and its line keeps the time it would take to read.
+const taleFiles = [
+  ...Array.from({ length: 11 }, (_, i) => "voice/genesis_" + String(i + 1).padStart(2, "0") + ".mp3"),
+  "music/genesis_dark.mp3",
+  "music/genesis_sun.mp3",
+  "music/genesis_dawn.mp3",
+  "sfx/ice-breath.mp3",
+  "sfx/flame-breath.mp3",
+  "sfx/sun-birth.mp3",
+];
+const taleParts = { dark: 11, sun: 12, dawn: 13, ice: 14, flame: 15, burst: 16 };
+export type TalePart = keyof typeof taleParts;
+const taleMusic = 1.15,
+  taleVoice = 1.9;
+let taleBytes: Promise<ArrayBuffer | null>[] | null = null;
+export function prepareTale() {
+  taleBytes ??= taleFiles.map((file) =>
+    fetch(file)
+      .then((r) => (r.ok ? r.arrayBuffer() : null))
+      .catch(() => null),
+  );
+  return taleBytes;
+}
+export function tale() {
+  const ac = ctx,
+    out = ac && master ? ac.createGain() : null,
+    music = ac && out ? ac.createGain() : null,
+    clips: (AudioBuffer | null)[] = [];
+  if (ac && out && music && master && musicOut) {
+    out.connect(master);
+    music.gain.value = taleMusic;
+    music.connect(musicOut);
+  }
+  let settled = false,
+    piece: { source: AudioBufferSourceNode; gain: GainNode } | null = null,
+    over = false;
+  // Decoding needs no gesture, so the timing is right even with sound blocked.
+  const decoder = ac ?? new OfflineAudioContext(1, 1, 44100);
+  const reading = prepareTale().map(async (bytes, i) => {
+    clips[i] = null;
+    try {
+      const data = await bytes;
+      if (data && !over) clips[i] = await decoder.decodeAudioData(data.slice(0));
+    } catch {
+      // A missing or broken file stays silent.
+    }
+  });
+  void Promise.all(reading.slice(0, 11)).then(() => (settled = true));
+  function start(i: number, dest: AudioNode, loud: number, fade = 0) {
+    const clip = clips[i];
+    // Sound that is still blocked holds the music back until the first press.
+    // A line or an effect would come too late by then.
+    if (!ac || !clip || over || (ac.state !== "running" && dest !== music)) return null;
+    const source = ac.createBufferSource(),
+      gain = ac.createGain();
+    source.buffer = clip;
+    gain.gain.value = loud;
+    if (fade) {
+      gain.gain.setValueAtTime(0, ac.currentTime);
+      gain.gain.linearRampToValueAtTime(loud, ac.currentTime + fade);
+    }
+    source.connect(gain).connect(dest);
+    source.start();
+    return { source, gain };
+  }
   return {
-    chord(cue: number) {
-      if (ac.state !== "running") return;
+    // True once every spoken line has loaded or failed.
+    ready: () => settled,
+    seconds: (line: number) => clips[line]?.duration ?? 0,
+    speak(line: number) {
+      const clip = clips[line];
+      if (!ac || !music || !out || !clip || !start(line, out, taleVoice)) return;
+      // The music leans back for each line and returns after it.
       const now = ac.currentTime;
-      const notes = [
-        [38, 45, 62, 69],
-        [34, 41, 57, 65],
-        [41, 48, 60, 67, 76],
-        [43, 50, 59, 74],
-        [50, 57, 62, 69, 78],
-      ][cue];
-      notes.forEach((note, i) => {
-        const voice = ac.createOscillator(),
-          amp = ac.createGain();
-        voice.frequency.value = midiHz(note);
-        const start = now + i * 0.102;
-        amp.gain.setValueAtTime(0, start);
-        amp.gain.linearRampToValueAtTime(i < 2 ? 0.054 : 0.033, start + 0.19);
-        amp.gain.exponentialRampToValueAtTime(0.0001, start + 3.2);
-        voice.connect(amp).connect(bus);
-        voice.start(start);
-        voice.stop(start + 3.3);
-      });
+      music.gain.cancelScheduledValues(now);
+      music.gain.setTargetAtTime(taleMusic * 0.42, now, 0.22);
+      music.gain.setTargetAtTime(taleMusic, now + clip.duration, 0.35);
     },
-    end() {
-      bus.gain.setTargetAtTime(0, ac.currentTime, 0.06);
-      setTimeout(() => bus.disconnect(), 500);
+    cue(name: TalePart) {
+      if (!ac || !out || !music) return;
+      const i = taleParts[name];
+      if (i > 13) {
+        start(i, out, name === "burst" ? 0.6 : 0.3);
+        return;
+      }
+      if (piece) {
+        piece.gain.gain.cancelScheduledValues(ac.currentTime);
+        piece.gain.gain.setTargetAtTime(0, ac.currentTime, 0.7);
+        piece.source.stop(ac.currentTime + 5);
+      }
+      piece = start(i, music, 1, name === "dark" ? 1.5 : 0.05);
+    },
+    // Hold everything still while the page is out of sight.
+    pause(on: boolean) {
+      if (ac && !over) void (on ? ac.suspend() : ac.resume()).catch(() => {});
+    },
+    end(gently: boolean) {
+      over = true;
+      if (!ac || !out) return;
+      if (ac.state === "suspended") void ac.resume().catch(() => {});
+      const now = ac.currentTime,
+        fade = gently ? 1.1 : 0.08;
+      out.gain.setTargetAtTime(0, now, fade);
+      music?.gain.cancelScheduledValues(now);
+      music?.gain.setTargetAtTime(0, now, gently ? fade : 0.25);
+      setTimeout(() => {
+        out.disconnect();
+        music?.disconnect();
+      }, gently ? 6000 : 1800);
     },
   };
 }

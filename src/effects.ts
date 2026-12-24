@@ -95,6 +95,8 @@ export function createEffects(scene: T.Scene) {
       polygonOffsetFactor: -2,
     }),
   );
+  // These belong to whoever stands on them, on a bridge as well as on a land.
+  for (const m of [shade, impactRing, aftershock]) m.material.userData.still = true;
   scene.add(shade, sparks, pulse, impactRing, aftershock, bubbles, shock);
   let ringT = 0,
     radius = 0,
@@ -162,6 +164,10 @@ export function createEffects(scene: T.Scene) {
       }
       if (!m.reduced) burst(here, color, Math.floor(14 * f), f, m.swimming);
       play(m.splash ? "splash" : m.popped ? "spring" : m.jumped ? "hop" : m.justLanded > 13 ? "thump" : "land");
+    }
+    if (m.felled) {
+      if (!m.reduced) burst(here, 0xd9c7a2, 18, 1.3);
+      play("thump");
     }
     if (m.dive > oldDive) play("whoosh");
     if (m.dash && !oldDash) play(m.form === "water" ? "jet" : m.form === "fire" ? "blaze" : "flit");

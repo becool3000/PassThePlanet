@@ -10,80 +10,97 @@ import { createDrip } from "./drip";
 import { createControls } from "./controls";
 import * as T from "three";
 import { climateAt, landscape, height, R, shelfFloor } from "./world";
+import { createMeadowGrass } from "./meadowGrass";
 import { CONFIG } from "./config";
 import { createSky, type Player } from "./sky";
+import { solids } from "./solids";
 import { createSkyFx } from "./skyfx";
-import { audioState, musicPcm, seaLevel, prepareChimes, outsideSound, windLevel } from "./audio";
+import { audioState, hushTheme, musicPcm, seaLevel, prepareChimes, outsideSound, windLevel } from "./audio";
 import { MOLE } from "./moleconfig";
 import { createMole } from "./mole";
 import { createGuardians } from "./guardian";
 import { GUARDIAN } from "./guardianconfig";
 import { clearings } from "./atlas";
 import { title } from "./title";
-import { jamference } from "./jamference";
+import { vista } from "./vista";
+import { createInk } from "./ink";
+import { faults, setAdrift } from "./faults";
 const scene = new T.Scene(),
   camera = new T.PerspectiveCamera(57, 1, 0.05, 650);
 const arrival = document.getElementById("arrival");
 function createRenderer() {
   try {
-    return new T.WebGLRenderer({ antialias: true });
+    return new T.WebGLRenderer();
   } catch (error) {
     const reason = arrival?.querySelector("span");
     if (reason)
-      reason.textContent = "Drip needs WebGL 2. Enable hardware acceleration or try a different browser.";
+      reason.textContent = "PassThePlanet needs WebGL 2. Enable hardware acceleration or try a different browser.";
     throw error;
   }
 }
 const renderer = createRenderer();
 document.body.append(renderer.domElement);
 renderer.shadowMap.enabled = true;
-renderer.shadowMap.type = T.PCFSoftShadowMap;
+// PCFSoftShadowMap ignores shadow.radius, so use the filter that honours it.
+renderer.shadowMap.type = T.PCFShadowMap;
+renderer.toneMapping = T.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 1.08;
+renderer.outputColorSpace = T.SRGBColorSpace;
+// The ink pass smooths its own frame, so the page needs no antialiasing.
+const ink = createInk(renderer);
 let detail = true;
 function resize() {
   renderer.setPixelRatio(Math.min(devicePixelRatio, detail ? CONFIG.maxPixelRatio : 0.85));
   renderer.setSize(innerWidth, innerHeight);
+  ink.resize(detail);
   camera.aspect = innerWidth / innerHeight;
   camera.updateProjectionMatrix();
 }
 onresize = resize;
 resize();
 const planet = landscape(scene);
+const meadowGrass = createMeadowGrass(scene);
 const formations = wildSpots();
 const farShore = habitats(scene, formations);
 const shoalFrame = shoals(scene, formations);
-const sun = new T.DirectionalLight(0xffefd2, 2),
-  fill = new T.HemisphereLight(0xfffaff, 0xb6afd0, 1.55);
+const sun = new T.DirectionalLight(0xfff0cc, 2.35),
+  fill = new T.HemisphereLight(0xd9f2ff, 0x5c9b8a, 1.38);
 sun.castShadow = true;
 Object.assign(sun.shadow.camera, {
-  left: -24,
-  right: 24,
-  top: 24,
-  bottom: -24,
+  left: -26,
+  right: 26,
+  top: 26,
+  bottom: -26,
   near: 0.5,
   far: 130,
 });
 sun.shadow.camera.updateProjectionMatrix();
-sun.shadow.mapSize.set(1024, 1024);
-sun.shadow.normalBias = 0.045;
+sun.shadow.mapSize.set(2048, 2048);
+sun.shadow.normalBias = 0.04;
+sun.shadow.radius = 2.6;
 scene.add(sun, sun.target, fill);
 const sky_ = new T.Color();
-const seaFill = new T.Color(0x9df4ff),
-  seaBounce = new T.Color(0x849fff);
+const seaFill = new T.Color(0x88f0f6),
+  seaBounce = new T.Color(0x2d6aa6);
 scene.background = sky_;
 scene.fog = new T.FogExp2(sky_, 0.006);
 const actor = new T.Group();
 scene.add(actor);
 const motion = new Motion();
 const drip = createDrip(actor);
-const effects = createEffects(scene);
+const above_ = scene.children.length,
+  effects = createEffects(scene),
+  sparks = scene.children.slice(above_);
 const controls = createControls(renderer.domElement);
 const up = new T.Vector3(0, 1, 0),
   forward = new T.Vector3(0, 0, -1),
   right = new T.Vector3();
 let pitch = 0.245;
 const P: Player = { up, forward, altitude: height(up), velocity: 0 };
+const below_ = scene.children.length;
 const sky = CONFIG.skyEnabled ? createSky(scene, actor, P) : null;
-const fx = sky ? createSkyFx(scene, camera) : null;
+const fx = sky ? createSkyFx(scene, camera) : null,
+  aloft = scene.children.slice(below_);
 const mole = MOLE.enabled
   ? createMole(scene, actor, P, camera, { sun, fill, bg: sky_, fog: scene.fog as T.FogExp2 })
   : null;
@@ -160,20 +177,29 @@ const adventure = createAdventure(
   (high) => {
     if (detail === high) return;
     detail = high;
-    drip.detail(high);
     renderer.shadowMap.enabled = high;
     resize();
   },
   waitForMoon,
   guardians,
   formations,
+  // Scripted pilots fly their routes over a quiet planet.
+  !["bot", "molebot", "speed"].some((k) => params.has(k)),
+  meadowGrass.bed,
 );
+const { core, cataclysm, weaving, farewell, crossing } = adventure;
 planet.obstacles.join(adventure.obstacles);
-const barriers = { meadow: planet.obstacles, ...villageWalls() };
+planet.obstacles.join(core.stones);
+planet.obstacles.join(solids(scene, planet.obstacles));
+meadowGrass.avoid([planet.obstacles]);
+farewell.heed(planet.obstacles);
+const barriers = { meadow: planet.obstacles, core: core.walls, ...villageWalls() };
 const clock = new T.Clock();
 const move = new T.Vector3(),
   tmp = new T.Vector3(),
   focus = new T.Vector3(),
+  // The middle of what is lit and grown. It is Caelumbra, except on the last flight.
+  place = new T.Vector3(),
   basis = new T.Matrix4(),
   night = new T.Color(0x243257),
   noon = new T.Color(0x82dafa);
@@ -190,6 +216,8 @@ const scripted: Controls = {
   downHeld: false,
   pulse: false,
 };
+// What the controls say while the ground has her on her knees.
+const helpless: Controls = { ...scripted };
 let camY = P.altitude,
   walking = true,
   padHints = false;
@@ -202,9 +230,12 @@ const lastUp = up.clone(),
 let lastAltitude = P.altitude,
   lastPitch = pitch;
 let skyView = 0;
+let tilt = 0,
+  sharp = 0.45;
 let spring = 0,
   springSpeed = 0;
 function region(): Area {
+  if (motion.area === "core") return "core";
   return mole?.active() ? "cave" : sky?.mode === "city" ? "sky" : "meadow";
 }
 function context() {
@@ -225,6 +256,34 @@ function step(dt: number) {
   lastForward.copy(forward);
   lastAltitude = P.altitude;
   lastPitch = pitch;
+  // The sky is falling. Caelumbra waits until the lens comes back.
+  if (cataclysm.active) {
+    if (controls.sample().jump || controls.skip) cataclysm.press();
+    motion.horizontal.set(0, 0, 0);
+    motion.impact = motion.previous.impact = cataclysm.crouch;
+    controls.flush();
+    if (guardians) guardians.step(dt);
+    steps++;
+    return;
+  }
+  // Nymara is raising a bridge. Caelumbra stands and watches.
+  if (weaving.active) {
+    if (controls.sample().jump || controls.skip) weaving.press();
+    motion.horizontal.set(0, 0, 0);
+    controls.flush();
+    if (guardians) guardians.step(dt);
+    steps++;
+    return;
+  }
+  // The last flight. She stays by the ring while her place goes round the planet.
+  if (farewell.active) {
+    if (controls.sample().jump || controls.skip) farewell.press();
+    motion.horizontal.set(0, 0, 0);
+    farewell.step();
+    controls.flush();
+    steps++;
+    return;
+  }
   const mb = mole && mole.bot ? mole.bot() : null;
   const sb = !mb && sky && sky.bot ? sky.bot() : null;
   const b = mb || sb;
@@ -232,9 +291,11 @@ function step(dt: number) {
   // The racing and digging pilots run the long outdoor approach. Keep
   // village footwork at walking pace, especially on the narrow mine ledges.
   if (b) scripted.run = !under && (!sky || sky.mode === "ground");
-  const c = b ? scripted : controls.sample();
-  input.x = b ? b.x : controls.x;
-  input.y = b ? b.y : controls.y;
+  if (!b && walking) motion.totter(dt);
+  const down = !b && motion.kneeling;
+  const c = b ? scripted : down ? helpless : controls.sample();
+  input.x = b ? b.x : down ? 0 : controls.x;
+  input.y = b ? b.y : down ? 0 : controls.y;
   input.beat = b ? b.beat : c.jump;
   input.pedal = sb ? sb.pedal : mb ? 0 : c.held ? 1 : 0;
   input.skip = sb ? sb.skip : mb ? false : controls.skip;
@@ -263,23 +324,32 @@ function step(dt: number) {
         .multiplyScalar(T.MathUtils.clamp(input.y, -1, 1))
         .addScaledVector(right, T.MathUtils.clamp(input.x, -1, 1))
         .clampLength(0, 1);
-      const terrain = here === "meadow" ? shelfFloor(up, P.altitude, height(up), adventure.lightBridge) : 0;
+      const terrain =
+        here === "meadow"
+          ? crossing.terrain(up, P.altitude, shelfFloor(up, P.altitude, height(up), adventure.lightBridge))
+          : here === "core"
+            ? core.level
+            : 0;
       motion.begin(dt, P, move, c, planet.obstacles.support(up, P.altitude, terrain));
-      if (under) mole.clampWalk(up);
+      if (here === "core") core.clampWalk(up);
+      else if (under) mole.clampWalk(up);
       else if (sky) sky.clampWalk(up);
       const roof = barriers[here].contact(up, P.altitude, motion.horizontal);
-      if (guardians && !under && (!sky || sky.mode === "ground")) guardians.collide(up);
+      if (guardians && !under && here !== "core" && (!sky || sky.mode === "ground")) guardians.collide(up);
+      if (here === "meadow" && !b) crossing.fence(P, motion);
       forward.projectOnPlane(up).normalize();
       const h = here === "meadow" ? height(up) : 0;
-      const floor = under ? mole.floor(up) : here === "sky" && sky ? sky.floor(up) : motion.seaFloor(h, c);
+      const floor = here === "core" ? core.level : under ? mole.floor(up) : here === "sky" && sky ? sky.floor(up) : motion.seaFloor(h, c);
       const level = Math.max(
         roof,
         here === "meadow" ? shelfFloor(up, P.altitude, floor, adventure.lightBridge) : floor,
       );
-      motion.finish(dt, P, here === "meadow" && !b ? adventure.landing(level) : level);
+      motion.finish(dt, P, here === "meadow" && !b ? crossing.floor(up, P.altitude, adventure.landing(level)) : level);
+      if (here === "meadow" && !b && crossing.settle(dt, P, motion)) adventure.caught();
     }
     if (motion.justLanded > 6 && !motion.reduced && !motion.floating)
       springSpeed = -Math.min(2.8, (motion.justLanded - 6) * 0.17);
+    if (motion.felled && !motion.reduced) springSpeed = -2.6;
     springSpeed += (-169 * spring - 17 * springSpeed) * dt;
     spring += springSpeed * dt;
   } else if (!free && walking) motion.reset(P, here);
@@ -334,6 +404,12 @@ function frame(dt: number, establishing = false) {
     Math.abs(lastAltitude - P.altitude) < 0.89 &&
     lastForward.dot(forward) > 0.4;
   const blend = continuous ? T.MathUtils.clamp(acc / CONFIG.logicStep, 0, 1) : 1;
+  // On a bridge the ground beneath is changing from one land's to the next.
+  if (!cataclysm.active && walking && region() === "meadow") {
+    const poise = T.MathUtils.lerp(crossing.lastPoise, crossing.poise, blend);
+    camY += faults.poise.value - poise;
+    faults.poise.value = poise;
+  }
   const y = T.MathUtils.lerp(lastAltitude, P.altitude, blend);
   skyView += ((motion.onKite ? 1 : 0) - skyView) * (1 - Math.exp(-dt * 5.8));
   const overlook = motion.reduced ? 0 : adventure.ride.overlook;
@@ -341,17 +417,23 @@ function frame(dt: number, establishing = false) {
   drawUp.lerpVectors(lastUp, up, blend).normalize();
   drawForward.lerpVectors(lastForward, forward, blend).projectOnPlane(drawUp).normalize();
   right.crossVectors(drawForward, drawUp);
-  actor.position.copy(drawUp).multiplyScalar(R + y);
+  place.copy(drawUp).multiplyScalar(R + y);
+  actor.position.copy(place);
   basis.makeBasis(right, drawUp, tmp.copy(drawForward).negate());
   actor.quaternion.setFromRotationMatrix(basis);
   if (sky) {
     actor.rotateX(sky.pitch());
     actor.rotateZ(-sky.bank());
   }
+  if (cataclysm.active) cataclysm.pose(actor, drawUp, drawForward);
+  if (farewell.active) farewell.stand(actor, right, drawForward);
   if (!sky?.talking && mole?.mode !== "talk" && mole?.mode !== "shop")
     drip.animate(time, dt, motion, right, drawForward, walking, blend);
-  effects.frame(motion, drawUp, y, walking, drip.grip);
-  if (sky) sky.frame(time, P, motion.reduced, !!mole?.underground());
+  if (farewell.active) effects.frame(motion, farewell.home, farewell.altitude, walking, drip.grip);
+  else effects.frame(motion, drawUp, y, walking, drip.grip);
+  // Everything on the surface is out of sight from the cave and the core.
+  const buried = !!mole?.underground() || motion.area === "core";
+  if (sky) sky.frame(time, P, motion.reduced, buried);
   const smoothing = 1 - Math.exp(-dt * (motion.grounded ? 15 : 6));
   if (!continuous || Math.abs(camY - y) > 5) {
     camY = y;
@@ -363,7 +445,7 @@ function frame(dt: number, establishing = false) {
   lead.lerp(tmp.copy(motion.horizontal).multiplyScalar(motion.reduced ? 0 : cameraLead), 1 - Math.exp(-dt * 6));
   focus
     .copy(drawUp)
-    .multiplyScalar(R + camY + 1.24 + spring)
+    .multiplyScalar(R + camY + 1.24 - 0.45 * T.MathUtils.smoothstep(motion.knee, 0, 1) + spring)
     .add(lead);
   if (
     !(mole && mole.cameraFor(camera, focus, orbit, drawUp, drawForward)) &&
@@ -371,7 +453,29 @@ function frame(dt: number, establishing = false) {
   ) {
     const boom = followDistance(camera.aspect, motion.reduced ? 0 : lead.length()) + 2.2 * skyView;
     chase.follow(camera, focus, drawUp, drawForward, orbit, boom, y, motion.area === "meadow", !continuous, dt);
+    // The ground shakes the lens. The worst of it throws Caelumbra too: see topple.
+    const quake = motion.reduced ? 0 : adventure.quake;
+    if (quake > 0.002) {
+      camera.position.addScaledVector(drawUp, Math.sin(time * 47 + 0.6) * 0.03 * quake);
+      camera.rotateX(Math.sin(time * 43) * 0.0075 * quake);
+      camera.rotateY(Math.sin(time * 37 + 1.3) * 0.006 * quake);
+      camera.rotateZ(Math.sin(time * 31 + 2.1) * 0.009 * quake);
+    }
   }
+  let above = 0;
+  if (cataclysm.active) {
+    cataclysm.shoot(camera, dt, time, drawUp, drawForward, y);
+    cataclysm.carry(actor, drawUp);
+    above = cataclysm.height;
+    // Trade depth close to the lens for a view of the whole planet.
+    camera.near = cataclysm.active ? T.MathUtils.clamp(above * 0.02, 0.05, 8) : 0.05;
+    camera.far = above > 1 ? 2600 : 650;
+    camera.updateProjectionMatrix();
+  }
+  if (weaving.active) weaving.shoot(camera, dt, time);
+  if (farewell.active) farewell.shoot(camera, dt);
+  const zenith = above > 0 ? cataclysm.skyUp : up,
+    space = above > 0 ? cataclysm.space : 0;
   if (sky && fx)
     fx.update(
       dt,
@@ -385,21 +489,28 @@ function frame(dt: number, establishing = false) {
     sunOffset = T.MathUtils.lerp(waitFrom, waitTo, T.MathUtils.smootherstep(1.75 - waitTime, 0, 1.75));
   }
   const phase = (time * Math.PI) / 180 + 0.85 + sunOffset;
-  sun.position.set(48 * Math.cos(phase), 48 * Math.sin(phase), 25).add(actor.position);
-  sun.target.position.copy(actor.position);
-  const day = T.MathUtils.smoothstep(tmp.copy(sun.position).sub(actor.position).normalize().dot(up), -0.3, 0.45);
+  sun.position.set(48 * Math.cos(phase), 48 * Math.sin(phase), 25).add(place);
+  if (above > 0) cataclysm.daylight(sun.position, place);
+  if (farewell.active) farewell.daylight(sun.position, place);
+  sun.target.position.copy(place);
+  const day = T.MathUtils.smoothstep(tmp.copy(sun.position).sub(place).normalize().dot(zenith), -0.3, 0.45);
   const depth = motion.area === "meadow" && walking ? Math.max(0, R - camera.position.length()) : 0;
   seaLevel(depth);
   outsideSound(walking && region() === "meadow" ? climateAt(drawUp) : null, day, depth);
-  sun.intensity = day * 2.2;
-  fill.intensity = 0.84 + day * 0.88;
+  sun.intensity = day * 2.45 * (1 - 0.5 * space);
+  fill.intensity = (0.78 + day * 0.72) * (1 - 0.6 * space);
   sky_.copy(night).lerp(noon, day);
-  planet.update(time, day, camera, up, sun.position, depth, !!mole?.underground(), scene.fog as T.FogExp2, motion.reduced);
-  farShore(camera, !mole?.underground(), depth > 0.67, detail);
+  planet.update(time, day, camera, zenith, sun.position, depth, buried, scene.fog as T.FogExp2, motion.reduced, space);
+  // The air is a thin skin, so it clears as the lens climbs out of it.
+  if (above > 0) (scene.fog as T.FogExp2).density /= 1 + above / 22;
+  // From up there she can see further.
+  if (farewell.active) (scene.fog as T.FogExp2).density *= 0.6;
+  meadowGrass.update(time, !buried && depth < 0.4, detail, motion.reduced, place);
+  farShore(camera, !buried, depth > 0.67, detail);
   shoalFrame(
     dt,
     time,
-    actor.position,
+    place,
     drawUp,
     camera.position,
     walking && region() === "meadow",
@@ -408,8 +519,9 @@ function frame(dt: number, establishing = false) {
   );
   if (depth > 0) sky_.copy((scene.fog as T.FogExp2).color);
   // Hemisphere light follows the local sky, even at the antipode.
-  fill.position.copy(up);
-  if (!mole?.underground()) {
+  fill.position.copy(zenith);
+  if (motion.area === "core") core.light(sun, fill, sky_, scene.fog as T.FogExp2, actor.position);
+  else if (!buried) {
     const wet = T.MathUtils.smoothstep(depth, 0, 0.67);
     fill.color.setHex(0xfffbff).lerp(seaFill, wet);
     fill.groundColor.copy(planet.localLight.ground).lerp(seaBounce, wet);
@@ -418,11 +530,23 @@ function frame(dt: number, establishing = false) {
   if (mole) mole.frame(time, dt);
   drip.perform(sky?.pedals ?? null, mole?.beat ?? null, motion.reduced, !!sky?.riding);
   adventure.frame(dt, day, camera.position, actor.position, drawForward, establishing);
-  if (walking) {
+  // Nothing below the ground knows that the lands have moved.
+  if (buried) faults.gape.value = 0;
+  if (walking && !weaving.active && !farewell.active) {
     camera.updateMatrixWorld();
     sightTarget.value.copy(actor.position).addScaledVector(drawUp, 0.83).applyMatrix4(camera.matrixWorldInverse);
   } else sightTarget.value.set(0, 0, 0);
-  renderer.render(scene, camera);
+  // The lens settles after a cut and follows Caelumbra up and down the page. Light
+  // graphics leaves it out.
+  const shown = sightTarget.value;
+  // From the sky the whole page is the picture, so it is left out there too.
+  tilt += ((detail && above < 12 && !weaving.active ? (farewell.active ? 0.35 : walking ? 1 : 0.5) : 0) - tilt) * (1 - Math.exp(-dt * (above < 12 ? 2.5 : 6)));
+  const level =
+    walking && above === 0 && shown.z < -0.5
+      ? T.MathUtils.clamp(0.5 - (0.5 * shown.y) / (shown.z * Math.tan((camera.fov * Math.PI) / 360)), 0.32, 0.62)
+      : 0.5;
+  sharp += (level - sharp) * (1 - Math.exp(-dt * 6));
+  ink.render(scene, camera, tilt, sharp);
 }
 // @frame-end
 function loop() {
@@ -447,6 +571,7 @@ function warmUp() {
   far.position.set(0, 300, 1400);
   far.lookAt(0, 0, 0);
   planet.warmup();
+  meadowGrass.warmup(true);
   adventure.warmup(true);
   effects.warmup(true);
   drip.warmup(true);
@@ -505,22 +630,53 @@ function warmUp() {
   if (guardians) guardians.warmup(false);
 }
 prepareChimes();
+setAdrift(scene, [actor, ...sparks]);
 warmUp();
 arrival?.remove();
-const direct = ["play", "speed", "bot", "molebot", "gday", "molego", "school", "gate"].some((k) =>
+const direct = ["play", "waking", "rift", "bridge", "core", "speed", "bot", "molebot", "gday", "molego", "school", "gate"].some((k) =>
   params.has(k),
 );
+// The title and the opening film light the planet themselves.
+const moon = new T.Color(0x9fb4ff);
+function setLight(day: number, now: number, at: T.Vector3) {
+  sky_.copy(night).lerp(noon, day);
+  planet.update(now, day, camera, at, sun.position, 0, false, scene.fog as T.FogExp2, motion.reduced);
+  meadowGrass.update(now, true, detail, motion.reduced, actor.position);
+  sun.intensity = 0.62 + day * 1.83;
+  sun.color.copy(moon).lerp(planet.localLight.sunlight, day);
+  fill.intensity = 0.78 + day * 0.72;
+  fill.groundColor.copy(planet.localLight.ground);
+}
 let opening = direct
   ? null
   : title(
       adventure.progress,
       adventure.settings,
-      (caption) => {
+      async (caption) => {
         release();
         frame(0, true);
-        return jamference(renderer, scene, camera, actor, motion.reduced, caption);
+        const { genesis } = await import("./genesis");
+        // The sun is already where play will find it. At 1 this matches the
+        // frame above.
+        const light = (day: number, wind: number) => setLight(day, time + wind, up);
+        return () => genesis({ render: ink.render, world: scene, camera, actor, drip, light, reduced: motion.reduced, caption });
       },
       controls.leaveTitle,
+      vista({
+        camera,
+        actor,
+        drip,
+        sun,
+        light(day, now, at) {
+          setLight(day, now, at);
+          farShore(camera, true, false, detail);
+          // A clear evening, so the far lands can be seen.
+          (scene.fog as T.FogExp2).density *= 0.5;
+          fill.position.copy(at);
+        },
+        aloft,
+        draw: (blur, focus) => ink.render(scene, camera, detail ? blur : 0, focus),
+      }),
     );
 renderer.setAnimationLoop(loop);
 function release() {
@@ -538,6 +694,7 @@ document.addEventListener("visibilitychange", () => {
   }
   release();
   if (mole) mole.pause(document.hidden);
+  hushTheme(paused);
   clock.getDelta();
 });
 renderer.domElement.addEventListener("webglcontextlost", (e) => {

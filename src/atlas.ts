@@ -55,7 +55,7 @@ export const teachers = {
     region: "sea",
     title: "Keeper of the tide",
     intro:
-      "Before there were rivers, Light met Darkness. One little drop of Jamference slipped away. And here you are, dripping on my doorstep.",
+      "Before there were rivers, Light met Darkness. One stray spark of Jamference slipped away. And here you are, standing upon my shore.",
     gift: "Breathe as the Aletians do. Swim beneath the silver arches and find the five pearls our city lost.",
     hint: "Follow the shells down to the palace. The last pearl lies below the blue, where the sleeping giant dreams.",
   },
@@ -99,7 +99,7 @@ export const teachers = {
     region: "ice",
     title: "Polar postmaster",
     intro:
-      "A letter for a little drop! No address, just a picture of a puddle. I’ve asked every puddle from here to the morning.",
+      "A letter for a young wanderer! No address, just a picture of a straw hat in the wind. I’ve asked every snowdrift from here to the morning.",
     gift: "Hold Action to skate. Lean into a turn early, and let go to brake. The sea will hold you up as long as you slide.",
     hint: "Carve a single line through the blue arches, in order. Start by the striped pole. A burst of frost can stop a gloop in its tracks.",
   },
@@ -113,6 +113,25 @@ export const teachers = {
     hint: "Swing round all three suns at the observatory. High over the hill where you woke, there’s a thread I never did tie off.",
   },
 } as const;
+
+// The twelve peoples of Jamference. A people is known once Caelumbra has learned
+// from one of them. The last three are only rumours, left for later turns.
+export const peoples: { name: string; tutor?: Element; line: string }[] = [
+  { name: "Guardians", line: "Giants of the stone core. Nobody has ever seen one move." },
+  { name: "Humans", line: "They stood up on the open shore, where Light and Darkness touched alike." },
+  { name: "Aletians", tutor: "water", line: "People of the sea. Their city sank, and their Queen did not." },
+  { name: "Molepeople", tutor: "rock", line: "They woke in the deep earth, and sing to it so that it sings back." },
+  { name: "Kilnborn", tutor: "fire", line: "They rose where fire first touched stone. Nothing is broken, they say, only waiting to be made again." },
+  { name: "Rimefolk", tutor: "ice", line: "They learned to listen in the long polar night. They carry messages and keep promises." },
+  { name: "Lampwings", tutor: "star", line: "They unfolded from the first fallen star. They tend small lights in great darkness." },
+  { name: "Rootwardens", tutor: "forest", line: "Owl-folk of the first forest. Each plants a tree at birth, and the wood remembers for them." },
+  { name: "Wingdian", tutor: "air", line: "They live in the high air, where Light struck first, and race the winds they were born on." },
+];
+export const rumours: [name: string, line: string][] = [
+  ["The people of the bells", "Made of sound, it is said. No one has ever seen one."],
+  ["The people of the far shore", "They follow the tide. Wherever you arrive, they have only just left."],
+  ["The Twelfth", "Every people counts twelve. Not one of them can name the last."],
+];
 
 export type Unlock = Power | "tidegate" | "windway" | "tunnel";
 export interface Lesson {
@@ -937,9 +956,9 @@ secret(
   -61,
   "trinity",
   "relic",
-  "The first drop",
+  "The first spark",
   "Three seals protect the temple. Follow the current, fly through the wing gates and wake the Choir Stone.",
-  "In the cradle where Light met Darkness, one drop remained. Its reflection wears your smile.",
+  "In the cradle where Light met Darkness, one spark remained. Its reflection wears your smile.",
   5,
 );
 secret(

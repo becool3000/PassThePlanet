@@ -204,7 +204,7 @@ prize(
   6.18,
   "Seed vault",
   "Grow a Spring Bloom at the green rosette under the western seed vault.",
-  "All the seeds have tiny wings. They take off one by one, circling Drip on the way to a new home.",
+  "All the seeds have tiny wings. They take off one by one, circling Caelumbra on the way to a new home.",
   4,
   "challenge",
 );
@@ -365,7 +365,7 @@ prize(
   0,
   "Express delivery",
   "Keep skating from the striped pole through all nine blue arches, in order. Release to brake or start again.",
-  "Skell stamps the letter. The address reads ‘Drip, wherever you happen to be’.",
+  "Skell stamps the letter. The address reads ‘Caelumbra, wherever the wind carries you’.",
   5,
   "challenge",
 );
@@ -427,7 +427,7 @@ prize(
   0,
   "A snow day",
   "Send a Cold Snap through the fountain inside the rink.",
-  "A snow globe, with a tiny Drip shaking an even tinier snow globe.",
+  "A snow globe, with a tiny Caelumbra standing beneath falling stars.",
   4,
   "challenge",
 );
@@ -493,7 +493,7 @@ prize(
   6.73,
   "The invisible staircase",
   "Use Starlight at the crescent on the north rim. Follow the glittering steps.",
-  "One step is still warm. Someone else came looking for the first drop.",
+  "One step is still warm. Someone else came looking for the first spark.",
   4,
   "challenge",
 );
@@ -732,7 +732,7 @@ for (const [i, site] of (["picnic", "bells", "whistle", "morning"] as const).ent
     [
       "A recipe for cloud jam, written in tiny cursive.",
       "The still bell is home to a sleeping caterpillar.",
-      "The bottle is empty. Something ruffles Drip’s curl.",
+      "The bottle is empty. A warm breeze tugs at Caelumbra’s hat.",
       "A star small enough to slip into a pocket.",
     ][i],
     3,

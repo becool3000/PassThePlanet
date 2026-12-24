@@ -4,6 +4,7 @@ import type { Progress } from "./progress";
 import type { createEffects } from "./effects";
 import type { createHud } from "./hud";
 import { play } from "./audio";
+import { voiced } from "./spoken";
 
 // The three original moving Guardians each remember part of Nymara’s
 // story. None of these visits is required for a region's gem collection.
@@ -77,7 +78,7 @@ export function stoneVoices(
     const chorus = got && progress.hasAccessory("band");
     if (chorus) chord();
     else play(stone.voice);
-    hud.toast(chorus ? "Guardian band earned!" : stone.name, stone.line, 6, 4);
+    hud.toast(chorus ? "Guardian band earned!" : stone.name, stone.line, Math.max(6, voiced(stone.line)), 4);
     effects.burst(centres[near], 0xffc044, progress.data.reduced ? 3 : 24);
     return centres[near];
   }

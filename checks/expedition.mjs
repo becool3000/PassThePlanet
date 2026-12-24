@@ -74,7 +74,7 @@ export function expedition(verbose = false) {
     // On open-country runs the stick can point straight into a cliff
     // between consecutive goals. Test progress by position alone. Back up,
     // hop sideways and continue. Do not alter the player or move its goal.
-    const steer = buttons.includes(7) && !swim;
+    const steer = !swim && !buttons.includes(0);
     let sample = Infinity, detour = 0, attempts = 0;
     for (let i = 0; i < limit && context() !== "menu" && context() === start; i++) {
       const tangent = delta.copy(dest).normalize().projectOnPlane(P.up);
@@ -88,13 +88,13 @@ export function expedition(verbose = false) {
         // Great-circle distance also works on the far side of the planet.
         const remaining=P.up.angleTo(dest)*R;
         if (remaining > 2.3 && sample - remaining < 0.35) {
-          detour = 48 + Math.min(4, attempts++) * 7;
+          detour = 48 + Math.min(12, attempts++) * 14;
           sample = Infinity;
           log("Side step " + attempts + " at " + remaining.toFixed(1) + " m");
         } else sample = remaining;
       }
       if (detour > 0) {
-        const turn = attempts % 3 === 2 ? -1 : 1;
+        const turn = attempts % 2 ? 1 : -1;
         tangent.applyAxisAngle(P.up, turn * (detour > 38 ? 2.01 : detour > 12 ? 1.48 : 0.83));
         if (detour <= 36 && detour > 8) keys = [...buttons, 0];
         detour--;
@@ -120,7 +120,8 @@ export function expedition(verbose = false) {
     for (const g of route(name, reverse)) {
       const target = g.pos.clone();
       if (opt.swim) target.setLength(target.length() - 0.83);
-      move(target, opt);
+      // Rocks and walls are solid, so leave time to find a way round.
+      move(target, { limit: 3000, ...opt });
       dismiss();
       log(g.id);
       check(seen(g.id), "Missed " + g.id);
@@ -191,6 +192,8 @@ export function expedition(verbose = false) {
   go(-4, -4);
   trail("bank");
   trail("ridge");
+  // The cave opens toward the headland.
+  go(33, -17.7);
   move(pos("falls"));
   claim("falls");
   trail("lookout", true);
@@ -435,8 +438,7 @@ export function expedition(verbose = false) {
   // The Journal's home option is available anywhere on the globe.
   tap(9);
   tap(4);
-  for (let i = 0; i < 6; i++) tap(13);
-  tap(0);
+  menuItem("home");
   check(loc().distanceTo(here(0, 0)) < 0.5, "Journal return to headland");
   tap(14);
   go(4, -6);

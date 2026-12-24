@@ -156,6 +156,9 @@ body.exploring:not(.village-touch) #moletalkpad {
   filter: drop-shadow(1px 0 var(--paper)) drop-shadow(-1px 0 var(--paper)) drop-shadow(0 -1px var(--paper))
     drop-shadow(0 1px var(--paper));
 }
+#hp .unearned {
+  display: none;
+}
 #hp .lost {
   filter: brightness(0.35) saturate(0.2) drop-shadow(0 1px white);
 }
@@ -271,6 +274,159 @@ body.exploring:not(.village-touch) #moletalkpad {
   color: #fffef0;
   box-shadow: var(--rim);
   border-radius: 40px;
+}
+/* A line of story, spoken over play. It never takes the controls away. */
+#tale {
+  position: absolute;
+  z-index: 4;
+  left: 50%;
+  top: max(74px, calc(env(safe-area-inset-top) + 60px));
+  transform: translateX(-50%);
+  width: max-content;
+  max-width: min(46vw, 560px);
+  padding: 10px 24px 13px;
+  text-align: center;
+  text-wrap: balance;
+  pointer-events: none;
+  color: #fff6de;
+  background: radial-gradient(closest-side, #14304edb 55%, #14304e00);
+  text-shadow: 0 2px 4px #0d2036;
+  opacity: 0;
+  transition: opacity 0.45s;
+}
+#tale.on {
+  opacity: 1;
+}
+#tale b {
+  display: block;
+  font-size: 14px;
+  letter-spacing: 0.02em;
+  color: #ffd879;
+}
+#tale.hollow b {
+  color: #cdb0ff;
+}
+#tale.hollow span {
+  font-style: italic;
+  letter-spacing: 0.03em;
+}
+#tale span {
+  font-size: 20px;
+  font-weight: 650;
+  line-height: 1.36;
+}
+body:not(.exploring) #tale {
+  display: none;
+}
+@media (max-width: 760px) {
+  #tale {
+    top: 27%;
+    max-width: 84vw;
+  }
+  #tale span {
+    font-size: 16px;
+  }
+}
+/* The whole screen goes to the dark, or to the light, between two places. */
+#veil {
+  position: fixed;
+  inset: 0;
+  z-index: 30;
+  pointer-events: none;
+  background: radial-gradient(circle at 50% 55%, #1b0f38, #07040f 75%);
+  opacity: 0;
+  transition: opacity 0.9s ease;
+}
+#veil.light {
+  background: radial-gradient(circle at 50% 55%, #fffaf0, #ffdf9a 80%);
+}
+#veil.on {
+  opacity: 1;
+}
+/* A film moment keeps only the picture and the voices. */
+body.cinema > :not(canvas, #veil, #skipscene) {
+  visibility: hidden;
+}
+body.cinema #tale {
+  visibility: visible;
+  top: auto;
+  bottom: max(9vh, env(safe-area-inset-bottom));
+}
+#skipscene {
+  position: fixed;
+  z-index: 31;
+  right: max(24px, env(safe-area-inset-right));
+  bottom: max(24px, env(safe-area-inset-bottom));
+  padding: 9px 24px 11px;
+  font: inherit;
+  font-size: 15px;
+  color: #fffef0;
+  background: #14304ed9;
+  border: 1px solid #fff8e8ae;
+  border-radius: 40px;
+  cursor: pointer;
+  opacity: 0;
+  visibility: hidden;
+  transition: opacity 0.3s;
+}
+#skipscene.on {
+  opacity: 1;
+  visibility: visible;
+}
+/* Everybody who has held the planet, once it is in flower. */
+#passed {
+  position: absolute;
+  z-index: 5;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -46%);
+  width: min(88vw, 620px);
+  padding: 34px 40px 38px;
+  text-align: center;
+  text-wrap: balance;
+  pointer-events: none;
+  color: #fff6de;
+  background: radial-gradient(closest-side, #14304eeb 60%, #14304e00);
+  text-shadow: 0 2px 4px #0d2036;
+  opacity: 0;
+  transition:
+    opacity 1.6s,
+    transform 1.9s;
+}
+#passed.on {
+  opacity: 1;
+  transform: translate(-50%, -50%);
+}
+#passed h2 {
+  margin: 0 0 6px;
+  font-size: 30px;
+  color: #ffd879;
+}
+#passed p {
+  margin: 0;
+  font-size: 16px;
+}
+#passed ul {
+  margin: 20px 0;
+  padding: 0;
+  list-style: none;
+}
+#passed li {
+  margin: 7px 0;
+  font-size: 16px;
+}
+#passed li b {
+  display: block;
+  font-size: 20px;
+  color: #fffef0;
+}
+@media (max-width: 760px) {
+  #passed {
+    padding: 24px 16px;
+  }
+  #passed h2 {
+    font-size: 23px;
+  }
 }
 #hints {
   bottom: 25px;
@@ -664,6 +820,47 @@ body.reading-book #mole {
 #journal .beacons button:first-child {
   flex: 1;
   justify-content: flex-start;
+}
+.rifts {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr));
+  gap: 8px;
+  margin-bottom: 18px;
+}
+#journal .rifts button {
+  justify-content: flex-start;
+  text-align: left;
+  font-size: 15px;
+}
+.rifts small {
+  display: block;
+}
+.rifts .mended {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 12px;
+  font-size: 15px;
+  color: #2e7a5f;
+}
+.rifts .adrift {
+  padding: 8px 12px;
+  font-size: 15px;
+  color: #6d6480;
+}
+.shards {
+  display: flex;
+  gap: 9px;
+  margin: 4px 0 10px;
+}
+.shards i {
+  width: 20px;
+  height: 28px;
+  background: #cfc6da;
+  clip-path: polygon(50% 0, 100% 38%, 68% 100%, 24% 88%, 0 34%);
+}
+.shards i.won {
+  background: linear-gradient(120deg, #ffe08a 48%, #f4a93a 50%);
 }
 #journal .tally {
   justify-content: space-evenly;
@@ -1089,6 +1286,10 @@ body:not(.exploring) #skyhint {
   #touch-actions .face-KeyQ {
     right: 114px;
     bottom: 93px;
+  }
+  #touch-actions .face-KeyF {
+    right: 176px;
+    bottom: 36px;
   }
   #picker {
     bottom: auto;

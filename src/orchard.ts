@@ -1,12 +1,14 @@
 // Scalloped evergreens outside the orchard. A single painted mesh per
 // layer keeps the horizon culler, shadows and camera fade in lockstep.
 import * as T from "three";
+import { dabGLSL } from "./cel";
 import { clearView } from "./models";
 import { treeColour, type Climate } from "./climate";
 
 type Row = [number, number, number, number];
 function foliage(profile: Row[], top: boolean) {
-  const count = 10;
+  // Boughs hang in points, long and short by turns, like a brush pressed down.
+  const count = 26;
   const g = new T.LatheGeometry(
     profile.map((r) => new T.Vector2(r[0], r[1])),
     count,
@@ -18,8 +20,10 @@ function foliage(profile: Row[], top: boolean) {
     const j = i % profile.length;
     const a = (Math.floor(i / profile.length) * Math.PI * 2) / count;
     const [r, y, color, amount] = profile[j];
-    const wave = Math.cos(a * 5);
-    const width = r * (1 + wave * amount * 0.51);
+    const k = Math.floor(i / profile.length) % count,
+      point = k % 2 ? 1 : -1,
+      wave = 0.55 * Math.cos(a * 5) + point * (0.75 + 0.3 * Math.sin(k * 2.4));
+    const width = r * (1 + wave * amount * 0.62);
     const twist = (top ? 0.29 : 0) + y * 0.08;
     const curl = top ? 0.53 * T.MathUtils.smootherstep(y, 4.084, 6.16) : 0;
     pos.setXYZ(i, Math.sin(a + twist) * width + curl, y - wave * amount, Math.cos(a + twist) * width);
@@ -44,22 +48,27 @@ function foliage(profile: Row[], top: boolean) {
 export function forestLayers(trees: T.Object3D[], wind: { value: number }, climateAt: (p: T.Vector3) => Climate) {
   const lower = foliage(
     [
-      [0, 1.83, 0x7094ab, 0],
-      [1.19, 1.831, 0x7eafb2, 0.14],
-      [1.63, 2.248, 0xabced5, 0.221],
-      [1.387, 2.899, 0xc2e8d9, 0.078],
-      [0.661, 4.375, 0x7aa2bc, 0],
+      [0, 2.05, 0x7094ab, 0],
+      [1.1, 1.98, 0x7eafb2, 0.1],
+      [1.72, 1.95, 0x9cc4c8, 0.24],
+      [1.2, 2.62, 0xc2e8d9, 0.06],
+      [0.98, 2.98, 0x8db8bd, 0.03],
+      [1.44, 2.86, 0xabced5, 0.22],
+      [0.95, 3.62, 0xc2e8d9, 0.05],
+      [0.5, 4.5, 0x7aa2bc, 0],
       [0, 4.627, 0x7186af, 0],
     ],
     false,
   );
   const upper = foliage(
     [
-      [0, 3.01, 0x5185a5, 0],
-      [0.928, 3.073, 0x8fbdab, 0.17],
-      [1.267, 3.431, 0xd3f1d0, 0.198],
-      [1.167, 4.073, 0xf5ffd4, 0.08],
-      [0.51, 5.243, 0xffffdf, 0],
+      [0, 3.6, 0x5185a5, 0],
+      [0.8, 3.62, 0x8fbdab, 0.1],
+      [1.2, 3.6, 0xc4e6c6, 0.22],
+      [0.86, 4.22, 0xf5ffd4, 0.05],
+      [0.62, 4.6, 0xb9dcc0, 0.03],
+      [0.9, 4.5, 0xd3f1d0, 0.2],
+      [0.5, 5.24, 0xffffdf, 0.04],
       [0.252, 6.031, 0xfffaae, 0],
       [0, 6.233, 0xffe69a, 0],
     ],
@@ -87,12 +96,28 @@ export function forestLayers(trees: T.Object3D[], wind: { value: number }, clima
         compile.call(this, shader, renderer);
         shader.uniforms.groveTime = wind;
         shader.vertexShader =
-          "uniform float groveTime;\n" +
+          "uniform float groveTime; varying vec3 leafAt;\n" +
           shader.vertexShader.replace(
             "#include <begin_vertex>",
             `#include <begin_vertex>
+          leafAt = position+vec3(0.,floor(mod(instanceMatrix[3].x*3.7,50.))*8.,0.);
           float phase = dot(instanceMatrix[3].xyz,vec3(.39,.23,.26));
-          transformed.x += .0038*position.y*position.y*(sin(groveTime*1.53+phase)+.36*sin(groveTime*2.45+phase*1.9));`,
+          transformed.x += .0046*position.y*position.y*(sin(groveTime*1.53+phase)+.36*sin(groveTime*2.45+phase*1.9));`,
+          );
+        shader.fragmentShader =
+          "varying vec3 leafAt;\n" +
+          dabGLSL +
+          shader.fragmentShader.replace(
+            "#include <opaque_fragment>",
+            `
+          // Leaves are laid on in dabs, and the edge of the light breaks along them.
+          float dab = dabs(vec2(atan(leafAt.x,leafAt.z)*2.1,leafAt.y*1.35));
+          float crown = smoothstep(1.9,5.8,mod(leafAt.y,8.));
+          float litLeaf = smoothstep(.40,.45,celSun*.62+crown*.22+dab*.17);
+          vec3 leaf = diffuseColor.rgb*(1.+.13*dab);
+          outgoingLight = mix(leaf*vec3(.58,.84,.90)+vec3(0.,.012,.02),leaf*vec3(1.10,1.05,.80),litLeaf)
+            *(celGrey*.95+sunHue*RECIPROCAL_PI*.86*litLeaf);
+          #include <opaque_fragment>`,
           );
       };
       material.customProgramCacheKey = () => "drip-forest";
@@ -106,7 +131,7 @@ export function forestLayers(trees: T.Object3D[], wind: { value: number }, clima
       p = tree.position;
     const hue =
       Math.sin(p.x * 0.049 + p.z * 0.086) + Math.sin(p.y * 0.11 - p.z * 0.078) + 0.26 * Math.cos(i * 0.527);
-    const color = hue > 1.319 ? 0xff8e4e : hue < -1.44 ? 0x5fb4cc : hue < -0.12 ? 0x34b794 : 0x82cd63;
+    const color = hue > 1.319 ? 0xf08a58 : hue < -1.44 ? 0x4f9497 : hue < -0.12 ? 0x3f9178 : 0x86ab55;
     const zone = climateAt(sample.copy(p).normalize());
     const old = zone === "meadow" || zone === "sea";
     const bare = zone === "fire" || zone === "copper";

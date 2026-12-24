@@ -16,11 +16,14 @@ const server = await createServer({
           return `<html><link rel="icon" href="data:,"><body><script type="module">
       import * as T from "three";
       import {createDrip} from "./src/drip.ts";
+      import {faceReady} from "./src/expression.ts";
+      import {inked} from "./src/cel.ts";
       import {Motion} from "./src/motion.ts";
       import {teacher,local} from "./src/locals.ts";
       import {gloop} from "./src/gloops.ts";
       import {critter,flap} from "./src/critters.ts";
       import {species} from "./src/wildlife.ts";
+      await faceReady;
       let rows=5;
       const size=256;
       const renderer=new T.WebGLRenderer({antialias:true,alpha:true});
@@ -31,6 +34,13 @@ const server = await createServer({
       sun.position.set(-7.2,9.2,7.2);
       const fill=new T.HemisphereLight(0xfffbff,0xf2cfba,1.72);
       scene.add(sun,fill);
+      // In play the ink pass outlines these. A portrait has no such pass.
+      function outlined(obj){
+        const shapes=[];
+        obj.traverse(o=>{if(o.isMesh&&!o.isInstancedMesh&&!o.material.transparent)shapes.push(o)});
+        for(const o of shapes)inked(o);
+        return obj;
+      }
       function portrait(obj,tile,scale,y,angle){
         const camera=new T.OrthographicCamera(-scale,scale,scale,-scale,.1,64);
         camera.position.set(0,y+2,14);
@@ -52,7 +62,7 @@ const server = await createServer({
         for(let j=0;j<65;j++)model.animate(1+j/60,1/60,m,right,forward,true);
         model.warmup(false);
         model.animate(2.1,1/60,m,right,forward,true);
-        portrait(obj,id===4?11:id>4?id+7:id,id>=4?1.31:id===2?1.28:1.18,id>=4?1.135:1.00,id===2?-.28:.31);
+        portrait(obj,id===4?11:id>4?id+7:id,id>=4?.74:.62,id>=4?1.5:1.38,id===2?-.28:.31);
       }
       for(const [id,f] of ["water","air","rock"].entries()){
         const actor=teacher(f);
@@ -64,7 +74,7 @@ const server = await createServer({
       for(const [i,f] of ["forest","fire","ice","star"].entries()){
         portrait(teacher(f).body,16+i,[1.69,1.67,1.53,2.01][i],[1.38,1.24,1.21,1.46][i],.19);
       }
-      portrait(gloop(),7,.71,.515,-.25);
+      portrait(outlined(gloop()),7,.71,.515,-.25);
       window.strip=renderer.domElement.toDataURL("image/webp",.925);
       // A separate sheet keeps the original order for Drip and the mentors.
       rows=3;
@@ -73,6 +83,7 @@ const server = await createServer({
       for(const [i,key] of species.entries()){
         const obj=critter(key);
         flap(obj,key,1.143,.16,true);
+        outlined(obj);
         portrait(obj,i,half[i],key==="star"?-.138:.057,.33);
       }
       window.animals=renderer.domElement.toDataURL("image/webp",.92);
@@ -95,6 +106,7 @@ try {
     if (e.type() === "error") console.error(e.text());
   });
   await page.goto(server.resolvedUrls.local[0], { timeout: 120000 });
+  await page.waitForFunction("window.animals");
   for (const [name, b64] of Object.entries(
     await page.evaluate(() => ({ portraits: window.strip, animals: window.animals })),
   )) {

@@ -246,7 +246,8 @@ export function exploreFields(
     const pressure = state.tide;
     for (let i = 0; i < 3; i++) {
       const t = braziers[i];
-      if (m.form === "fire" && m.dash && padContact(t, 2.98)) win("kiln", i, "Brazier lit", t);
+      // A dash into the side of the pillar lights the basket on top of it.
+      if (m.form === "fire" && m.dash && padContact(t, 4)) win("kiln", i, "Brazier lit", t);
       if (!has("kiln", i) && padContact(t, 5)) state.reminder = "Cinder Dash through the basket";
       const pad = chimneys[i];
       if (

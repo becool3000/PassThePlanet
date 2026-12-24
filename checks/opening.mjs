@@ -85,9 +85,21 @@ try {
     );
   }
   await page.setViewportSize({ width: 390, height: 844 });
+  // The film loads after the choice, so give it real time between ticks.
+  const filmStarts = async () => {
+    for (let i = 0; i < 400; i++) {
+      if (!(await page.locator("#title.waiting").count())) return;
+      await page.waitForTimeout(100);
+      await page.evaluate(() => tick());
+    }
+    assert.fail("The opening film never started");
+  };
   await tap("story");
-  await page.evaluate(() => tick());
-  assert.match(await page.locator("#title p").textContent(), /Light/);
+  await filmStarts();
+  await page.evaluate(() => {
+    for (let i = 0; i < 26; i++) tick(-1, 250);
+  });
+  assert.match(await page.locator("#title p").textContent(), /first morning/);
   await tap("skip");
   await page.evaluate(() => {
     tick();
@@ -96,16 +108,17 @@ try {
   assert.equal(await page.evaluate(() => __game.adventure().collected.length), 1);
   console.log("PASS Menu layout, controller, touch replay, skip, existing save");
   await page.setViewportSize({ width: 640, height: 360 });
-  await page.reload();
+  await page.reload({ timeout: 90_000 });
   assert.equal(await choice(), "play");
   const data = await page.evaluate(() => JSON.parse(localStorage.getItem("planet.drip.v1")));
   assert.equal(data.volume, 0.8);
   assert.equal(data.reduced, true);
   await press(13);
   await press(0);
-  for (const words of ["Light", "When", "drop", "Drip."]) {
+  await filmStarts();
+  for (const words of ["first morning", "breath was ice", "neither one won", "which was which", "Half ember", "opened its eyes"]) {
     const caption = await page.evaluate((text) => {
-      for (let i = 0; i < 16; i++) {
+      for (let i = 0; i < 150; i++) {
         tick(-1, 250);
         if (document.querySelector("#title p")?.textContent.includes(text)) return true;
       }
@@ -114,14 +127,14 @@ try {
     assert.ok(caption, words);
   }
   await page.evaluate(() => {
-    for (let i = 0; i < 18 && document.querySelector("#title"); i++) tick(-1, 250);
+    for (let i = 0; i < 80 && document.querySelector("#title"); i++) tick(-1, 250);
     tick();
     tick();
   });
   assert.equal(await page.locator("#title").count(), 0);
   assert.equal(await page.evaluate(() => __game.adventure().collected.length), 1);
   console.log("PASS Shared settings, reduced motion and full handoff");
-  await page.reload();
+  await page.reload({ timeout: 90_000 });
   await page.evaluate(() => {
     tick(9);
     tick(9);

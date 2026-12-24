@@ -1,6 +1,7 @@
 import * as T from "three";
 import {
   gems,
+  mentors,
   pickups,
   temple,
   templeSeals,
@@ -8,6 +9,8 @@ import {
   schools,
   lessons,
   teachers,
+  peoples,
+  rumours,
   regions,
   titles,
   clues,
@@ -19,9 +22,11 @@ import {
   type Element,
   type Unlock,
 } from "./atlas";
-import { bridgeValue, sprayShelf } from "./world";
+import { bridgeValue, sprayShelf, summit } from "./world";
 import { backups } from "./backup";
 import { memories, type stoneVoices } from "./memories";
+import { belongings, shardCount, sites } from "./hollow";
+import { after, order } from "./faults";
 import type { villageGames } from "./activities";
 import { destinations, findStop, landmarkNames, nearestChapter, puzzles, tally, taskNote, type Destination, type Place } from "./itinerary";
 import { createGlobe } from "./globe";
@@ -29,9 +34,10 @@ import { portrait, portraits, mentorPortrait, welcome } from "./forms";
 import { icon, cut } from "./icons";
 import { species, wildlife, sightings, roostId } from "./wildlife";
 import { titlesByClimate, type Climate } from "./climate";
-import { play, playGem } from "./audio";
+import { musicVolume, play, playGem } from "./audio";
 import { shimmerDelay } from "./chime";
-import { maxHearts, beaconValue, flightPrice, type Progress } from "./progress";
+import { silence, voiced } from "./spoken";
+import { beaconValue, flightPrice, type Progress } from "./progress";
 import type { Form } from "./drip";
 import type { Device } from "./controls";
 
@@ -44,6 +50,7 @@ interface Actions {
   device: () => Device;
   waypoint: (dest: T.Vector3 | null, title: string, region?: Region) => void;
   puzzle: (secret: Secret) => void;
+  lead: () => void;
   games: ReturnType<typeof villageGames>;
   stones: ReturnType<typeof stoneVoices>;
   hunt: (key: Region | Place) => void;
@@ -58,6 +65,7 @@ interface Actions {
   resume: () => void;
 }
 export function createJournal(progress: Progress, up: T.Vector3, actions: Actions) {
+  musicVolume(progress.data.music);
   const el = document.createElement("section");
   el.id = "journal";
   el.setAttribute("role", "dialog");
@@ -84,6 +92,7 @@ export function createJournal(progress: Progress, up: T.Vector3, actions: Action
   let page = 0,
     active = false,
     selected = 0,
+    aloud = false,
     teacher: Element | null = null;
   let picture = -1,
     prize = -1,
@@ -122,7 +131,7 @@ export function createJournal(progress: Progress, up: T.Vector3, actions: Action
     if (known && f === "water") {
       if (progress.found.has("crown"))
         message =
-          "When I polish the pearls, I can see you swimming in them now. You’re part of our story, little drop.";
+          "When I polish the pearls, I can see you swimming in them now. You’re part of our story, Caelumbra.";
       else if (progress.pearls === 5)
         message = "All five! Bring them to the shell at the Pearl Palace. I will meet you in its reflection.";
       else if (progress.pearls) message = progress.pearls + " of the five pearls are home. " + person.hint;
@@ -189,6 +198,52 @@ export function createJournal(progress: Progress, up: T.Vector3, actions: Action
       ${rows}
       ${action("seal-temple", icon("marker") + "Guide me to the temple", done ? "primary" : "hunt")}
     </div>`;
+  }
+  // The long story: rifts still open, shards won and things to take home.
+  function heartOfThePlanet() {
+    if (!progress.data.chapter) return "";
+    const whole = progress.shards === shardCount;
+    // In the order of the one road round the planet.
+    const rows = order
+      .map((i) =>
+        progress.data.rifts & (1 << i)
+          ? `<div class="mended">${icon("check")}${sites[i].title}</div>`
+          : progress.open(i)
+            ? action("rift-" + i, icon("marker") + sites[i].title)
+            : `<div class="adrift">${sites[i].title}<small>Adrift</small></div>`,
+      )
+      .join("");
+    const land = progress.frontier,
+      lit = land < 0 ? 0 : progress.spans(land),
+      total = land < 0 ? 0 : progress.spansOf(land),
+      next = land < 0 ? -1 : after(land),
+      goal = next < 0 ? "the core" : next === 4 ? "Three Bells" : titles[sites[next].region];
+    const bridge =
+      land < 0
+        ? ""
+        : `<p><b>The bridge of light · ${lit} / ${total}</b><br>${lit < total ? `Every task you finish here gives Queen Nymara another thread of light. When she has them all she will raise the way to ${goal}.` : `The way to ${goal} is open.`}</p>${action("lead-0", icon("marker") + (lit < total ? "Guide me to the next task" : "Guide me to the bridge"), "primary")}`;
+    const carried = belongings
+      .map((b, i) =>
+        b && progress.carrying(i)
+          ? action("gift-" + i, icon("marker") + `<span><b>${b.name}</b><small>For ${teachers[b.owner].name}, ${titles[teachers[b.owner].region]}</small></span>`)
+          : b && progress.lost(i)
+            ? `<p><b>${sites[i].title}</b> · Something was left behind when the ground closed.</p>`
+            : "",
+      )
+      .join("");
+    return `<h3>The planet’s heart · ${progress.shards} / ${shardCount}</h3>
+      <div class="shards" role="img" aria-label="${progress.shards} of ${shardCount} heart shards">${sites
+        .map((_, i) => `<i class="${progress.data.rifts & (1 << i) ? "won" : ""}"></i>`)
+        .join("")}</div>
+      <p>${whole ? progress.data.chapter > 2
+            ? "The planet is in flower, and nobody below it is alone. The way down is still open."
+            : progress.data.chapter > 1
+              ? "The heart is whole and beating. Far below, something is listening. The way down is open, in the ring of stones on the hill above the bay."
+              : "Every land is home. One last kindness, and the way down will open." : "The Hollow has pulled the planet apart. Close a rift to win back a shard of its heart, and that land sinks home with its colour and its people. Then light a bridge to the next. The Hollow fears one form in every land, and that form strikes twice as hard."}</p>
+      ${bridge}
+      <div class="rifts">${rows}</div>
+      ${progress.data.chapter > 1 ? action("rift-0", icon("marker") + "Guide me to the way down", "primary") : ""}
+      ${carried ? `<h3>Lost and found · ${progress.returned} / ${belongings.length - 1}</h3><p>Every second belonging you return earns another heart.</p><div class="rifts">${carried}</div>` : ""}`;
   }
   let chapter: Destination;
   function chapterTitle() {
@@ -281,7 +336,7 @@ export function createJournal(progress: Progress, up: T.Vector3, actions: Action
   }
   function atlas() {
     return `<div class="map-layout"><div class="sphere"><div class="chart"></div>
-      <small>Drag to turn · Red marks Drip<br>Dotted lines follow gem trails</small>
+      <small>Drag to turn · Red marks Caelumbra<br>Dotted lines follow gem trails</small>
       </div>
       <div class="regions"><div class="chapter" aria-live="polite">${chapterTitle()}</div>
         <div class="destinations">${destinations
@@ -292,6 +347,7 @@ export function createJournal(progress: Progress, up: T.Vector3, actions: Action
           })
           .join("")}</div>
         </div></div>
+        ${heartOfThePlanet()}
         <div class="notes-head">${action("clear", "Clear guide", "subtle")}</div>
         <div class="notebook">${notebook()}</div>
         <div class="shrine-entry">${action(
@@ -468,14 +524,24 @@ export function createJournal(progress: Progress, up: T.Vector3, actions: Action
         })
         .join("")}`;
   }
+  // The peoples Caelumbra has met, and what is said of the last three.
+  function twelve() {
+    const met = peoples.filter((p) => !p.tutor || progress.learned(p.tutor)),
+      left = peoples.length - met.length;
+    return `<h3>The twelve peoples · ${met.length} / ${peoples.length + rumours.length}</h3>
+      ${met.map((p) => `<p><b>${p.name}</b> · ${p.line}</p>`).join("")}
+      ${left ? `<p>${left === 1 ? "One more has" : left + " more have"} somebody waiting to teach you.</p>` : ""}
+      <p>Of the last three there are only rumours.</p>
+      ${rumours.map((r) => `<p><b>${r[0]}</b> · ${r[1]}</p>`).join("")}`;
+  }
   function stories() {
     const entry = (tile: number, name: string, line: string) => `<div class="field-note">${portrait(tile)}
       <p><b>${name}</b><br>${line}</p></div>`;
     const residents = villagers
       .map((v, i) => (progress.data.met.includes(v.id) ? entry(8 + i, v.name, "“" + v.line + "”") : ""))
       .join("");
-    return `<div class="speaker">${portrait(progress.data.crown ? 11 : 0)}<div><small>Jamference</small><h2>The drop left behind</h2>
-      <p>Light and Darkness met. The planet took shape and twelve peoples woke. One drop of that first meeting rolled away. That was you.</p></div></div>
+    return `<div class="speaker">${portrait(progress.data.crown ? 11 : 0)}<div><small>Jamference</small><h2>The wanderer left behind</h2>
+      <p>Light and Darkness met. The planet took shape and twelve peoples woke. One spark of that first meeting slipped free. That was you.</p></div></div>
       <h3>People and places</h3>${progress.data.visits.map((r) => `<p><b>${titles[r]}</b> · ${clues[r]}</p>`).join("")}
       ${schools.map((f) => (progress.learned(f) ? entry(mentorPortrait[f], teachers[f].name, "“" + teachers[f].intro + "”") : "")).join("")}
       ${
@@ -485,7 +551,8 @@ export function createJournal(progress: Progress, up: T.Vector3, actions: Action
           : ""
       }
       ${guardians(true)}
-      <h3>Field notes</h3>${entry(7, "Black gloops", "They crouch just before they leap. Stomp or roll through them. Floating hearts heal you.")}
+      ${twelve()}
+      <h3>Field notes</h3>${entry(7, "Black gloops", "They climb out of the rifts and go no further. They crouch just before they leap. Swing your blade, stomp or roll through them. Floating hearts heal you.")}
       ${
         secrets
           .filter((s) => progress.found.has(s.id))
@@ -496,9 +563,10 @@ export function createJournal(progress: Progress, up: T.Vector3, actions: Action
   function controls() {
     const rows = [
       ["Move · look", "WASD · mouse", "Left · right stick"],
-      ["Run", "Shift", "RT / RB"],
+      ["Run", "Shift", "RT"],
       ["Jump · rise", "Space", "A"],
       ["Roll · dive · dash", "X", "X"],
+      ["Blade · press again to combo", "F · left click", "RB"],
       ["Crouch · slam · sink", "C", "B"],
       ["Talk · use", "E", "Y"],
       ["Echo · Tremor", "Q", "LB"],
@@ -512,7 +580,7 @@ export function createJournal(progress: Progress, up: T.Vector3, actions: Action
       ["Dig · Drink · Brew", "F · J · Space", "X · Y · A"],
       ["Level · practice · bet", "↑ ↓ · P · B", "↑ ↓ · X · LB"],
     ];
-    return `<h2>Play as Drip</h2><p>Tap Jump for a hop or hold for height. Jump just as you land to spring back up. Roll then jump for distance. Hold Drop and jump from rest for a backflip.</p>
+    return `<h2>Play as Caelumbra</h2><p>Tap Jump for a hop or hold for height. Jump just as you land to spring back up. Roll then jump for distance. Hold Drop and jump from rest for a backflip.</p>
     <p>Click the landscape to hide and lock the mouse. Move to look around. Press Esc to release the pointer. You can still drag if your browser blocks mouse capture.</p>
     <p>On touch, use the stick at left and drag the world to look around. Push fully to run. Tap a form at the top left to keep it active.</p>
     <table><thead><tr><th>Action</th><th>Keyboard</th><th>Gamepad</th></tr></thead><tbody>
@@ -523,6 +591,7 @@ export function createJournal(progress: Progress, up: T.Vector3, actions: Action
     const d = progress.data;
     return `<h2>Make it yours</h2><div class="lessons">
       ${action("volume", `<b>Sound</b><em>${Math.round(100 * d.volume)}%</em>`)}
+      ${action("music", `<b>Music</b><em>${Math.round(100 * d.music)}%</em>`)}
       ${action("motion", `<b>Reduce motion</b><em>${d.reduced ? "On" : "Off"}</em>`)}
       ${action("detail", `<b>Graphics</b><em>${d.detail ? "Full" : "Light"}</em>`)}
       ${action("speed", `<b>Mouse sensitivity</b><em>${Math.round(100 * d.sensitivity)}%</em>`)}
@@ -530,7 +599,7 @@ export function createJournal(progress: Progress, up: T.Vector3, actions: Action
       ${action("guide", `<b>Control hints</b><em>${d.guide ? "On" : "Off"}</em>`)}
       ${action("home", `<span><b>Return to the headland</b><small>Keep everything you have collected.</small></span>`)}
       </div><p>${progress.saved ? "Progress saves on this device." : "Storage is unavailable. Progress lasts for this session."}</p>
-      <h3>Adventure backup</h3><p>Carry Drip’s finds, powers and puzzle progress to another browser. Settings, race and digging records stay here.</p>
+      <h3>Adventure backup</h3><p>Carry Caelumbra’s finds, powers and puzzle progress to another browser. Settings, race and digging records stay here.</p>
       <div class="lessons">${action("export", "Download backup")}${action("import", "Choose a backup to combine")}</div>`;
   }
   const readers = [atlas, collection, powers, stories, controls, settings];
@@ -607,6 +676,8 @@ export function createJournal(progress: Progress, up: T.Vector3, actions: Action
     backup.clear();
     active = false;
     el.hidden = true;
+    if (teacher || aloud) silence();
+    aloud = false;
     teacher = null;
     document.body.classList.remove("reading-book");
     actions.resume();
@@ -698,6 +769,24 @@ export function createJournal(progress: Progress, up: T.Vector3, actions: Action
     }
     if (what === "bridge") {
       actions.waypoint(sprayShelf, "Light Bridge");
+      close();
+      return;
+    }
+    if (what === "lead") {
+      actions.lead();
+      close();
+      return;
+    }
+    if (what === "rift") {
+      const i = Number(k);
+      if (progress.data.rifts & (1 << i)) actions.waypoint(summit.anchor, "The way to the core");
+      else actions.waypoint(sites[i].pos, sites[i].title);
+      close();
+      return;
+    }
+    if (what === "gift") {
+      const owner = belongings[Number(k)]!.owner;
+      actions.waypoint(mentors[owner], teachers[owner].name, teachers[owner].region);
       close();
       return;
     }
@@ -848,6 +937,7 @@ export function createJournal(progress: Progress, up: T.Vector3, actions: Action
     else if (what === "invert") d.invert = !d.invert;
     else if (what === "guide") d.guide = !d.guide;
     else if (what === "volume") d.volume = d.volume >= 0.99 ? 0 : Math.min(1, (Math.round(4 * d.volume) + 1) / 4);
+    else if (what === "music") musicVolume((d.music = d.music >= 0.99 ? 0 : (Math.round(5 * d.music) + 1) / 5));
     progress.save();
     actions.settings();
     render(true);
@@ -925,8 +1015,9 @@ export function createJournal(progress: Progress, up: T.Vector3, actions: Action
     },
     visit(f: Element, r: Region) {
       teacher = f;
-      progress.hearts = maxHearts;
+      progress.hearts = progress.maxHearts;
       open(-1, r);
+      voiced(...Array.from(area.querySelectorAll(".speaker p"), (p) => p.textContent!));
     },
     discover(name: string, text: string, reward: string, r: Region, tier = -1, tile = -1) {
       picture = tile;
@@ -935,6 +1026,7 @@ export function createJournal(progress: Progress, up: T.Vector3, actions: Action
       description = text;
       bonus = reward === "pearl" ? "pearl" : reward === "relic" ? "scroll" : "gem";
       open(-2, r);
+      aloud = voiced(text) > 0;
     },
   };
 }
