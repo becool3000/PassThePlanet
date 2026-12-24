@@ -52,9 +52,9 @@ const lines: [string, number, number][] = [
   ["They loved each other, because there was nobody else.", 3.2, 1],
   ["For an age they circled, and every star you know was shaken from their backs.", 4.5, 0.9],
   ["Then they turned, face to face, and breathed.", 2.7, 3.4],
-  ["Where the fire met the ice, neither one won. That was the sun.", 4.8, 2],
-  ["They could not part, and they could not forgive. So they held on, closer, and closer still,", 6.2, 0.4],
-  ["until no one could have said which was which. And that was the world.", 5.2, 2],
+  ["Where the fire met the ice, neither one won.", 3.2, 5.1],
+  ["They could not part, and they could not forgive. So they held on, closer, and closer still,", 6.2, 3],
+  ["until no one could have said which was which.", 3, 6.1],
   ["One last breath was left over. Half ember, half frost. It fell a long way.", 7.4, 6],
   ["It opened its eyes.", 1.6, 9.7],
 ];
@@ -65,9 +65,10 @@ const meet = 28.4, // the dragons leave their ring
   stop = 31.9, // and hang face to face
   burst = 38.7, // the ball they made is a sun
   away = 41.8, // cut to the far side of it
-  wound = 49.5, // two bodies are one ball
-  headland = 60.4, // from space to the grass
-  landed = 63.5;
+  tie = 49.5, // the dragons begin to close into a ball
+  wound = 55.5, // two bodies are one ball
+  headland = 66.4, // from space to the grass
+  landed = 69.5;
 
 const cues: [number, TalePart][] = [
   [0.1, "dark"],
@@ -75,7 +76,7 @@ const cues: [number, TalePart][] = [
   [31.6, "flame"],
   [burst - 1.5, "burst"],
   [burst, "sun"],
-  [69.7, "dawn"],
+  [75.7, "dawn"],
 ];
 
 const smooth = T.MathUtils.smootherstep,
@@ -104,6 +105,11 @@ function phase(t: number) {
 function centre(p: number, out: T.Vector3) {
   return out.set(Math.cos(p) * orbit, Math.sin(p) * 2, Math.sin(p) * orbit);
 }
+// How far the finished ball has turned, dragons and world together. It takes
+// over as the coiling slows, then eases to the planet's own slow day.
+function whirl(now: number) {
+  return 1.9 * ramp(now, 53, 56) - 1.6 * ramp(now, 56.5, 61.5);
+}
 // The line a dragon's head follows. `side` is 1 for the white and -1 for the
 // black, `at` is any moment up to `now`.
 function flight(side: number, at: number, now: number, out: T.Vector3) {
@@ -122,32 +128,39 @@ function flight(side: number, at: number, now: number, out: T.Vector3) {
       w = r * Math.sin(turn);
     out.set(r * Math.cos(turn), -w * tiltY + lift * tiltZ, w * tiltZ + lift * tiltY);
     if (at <= meet) return out;
-    // Out of the ring in a hook, and in again along the same line as the other.
+    // Out of the ring in a wide loop, and in again along the same line as the
+    // other, so the neck comes in straight and the body trails round behind it.
     const x = Math.min(1, (at - meet) / (stop - meet)),
       u = 1 - (1 - x) * (1 - x),
       h0 = 1 - u * u * (3 - 2 * u),
       h1 = 1 - h0,
       m0 = u * (1 - u) * (1 - u),
-      m1 = u * u * (u - 1);
-    out.y = h0 * out.y + h1 * 0.25 * side;
-    out.z = h0 * out.z;
-    out.x = side * (h1 * 8 + m0 * 8.14 - m1 * 16);
+      m1 = u * u * (u - 1),
+      wide = side * u * u * (1 - u) * (1 - u),
+      white = side > 0;
+    out.y = h0 * out.y + h1 * 0.25 * side + wide * (white ? 27.5 + 108.6 * u : 24.3 + 64.9 * u);
+    out.z = h0 * out.z + wide * (white ? 16.6 * u - 15.5 : 11.5 - 6 * u);
+    out.x = side * (h1 * 8 + m0 * 8.14 - m1 * (white ? 55.5 : 47.1)) + wide * (white ? -22.5 - 33.7 * u : 27.8 - 77.9 * u);
     return out;
   }
   // Round each other as they go round the sun. As they close, the past moves
   // along with them, so the path stops being a braid and becomes a ball.
-  const hold = smooth(now, 45.5, wound),
+  const hold = smooth(now, tie, wound),
     p = phase(mix(at, now, hold)),
     t = at - 42;
-  const r = 1.62 + 2.7 * (1 - smooth(at, 43.5, 49)),
-    turn = 1.15 * t + 1.9 * ramp(at, 44, 50) + (side < 0 ? PI : 0);
-  const roll = ramp(at, 45, 49),
+  // Once wound they ride up on the growing world, then sink into it.
+  const r = 1.62 + 2.7 * (1 - smooth(at, 43.5, 53.5)) + 0.6 * smooth(now, 53.5, 57) - 0.95 * smooth(now, 57, 59.5),
+    turn = 1.15 * t + 1.9 * ramp(at, 44, 52) - 3.05 * ramp(at, 52.5, 56.5) + (side < 0 ? PI : 0);
+  // The plane they circle in tips over as they go, so the coils cover a ball,
+  // and comes to rest level, where the world's own turning takes over.
+  const roll = 0.924 * (ramp(at, 46, 51) - ramp(at, 52.5, 56.5)),
+    spun = 0.43 * roll + whirl(now),
     a = Math.cos(turn) * r,
     b = Math.sin(turn) * r;
   const up = b * Math.cos(roll * 0.85),
     ahead = b * Math.sin(roll * 0.85),
-    c = Math.cos(roll * 0.43),
-    n = Math.sin(roll * 0.43);
+    c = Math.cos(spun),
+    n = Math.sin(spun);
   const outward = a * c + ahead * n,
     along = ahead * c - a * n;
   centre(p, out);
@@ -256,7 +269,7 @@ export function genesis({ render, world, camera, actor, drip, light, reduced, ca
     // Two lengths of the path are strewn with stars: the ring, and the braid.
     const strewn = [
       [1700, -5, 28, 0],
-      [650, 37, 46.5, away],
+      [890, 37, 50.5, away],
     ].map(([count, from, till, now]) => {
       const at = new Float32Array(count * 3),
         born = new Float32Array(count);
@@ -509,14 +522,14 @@ export function genesis({ render, world, camera, actor, drip, light, reduced, ca
     for (let i = 0; i < joints; i++) {
       if (x < away) backs[i].copy(points[i]).multiplyScalar(0.045).add(Y);
       else {
-        const hold = smooth(x, 45.5, wound);
+        const hold = smooth(x, tie, wound);
         if (hold < 1) centre(phase(mix(x - i * 0.125, x, hold)), out);
         backs[i].copy(points[i]).sub(out);
       }
       backs[i].normalize();
     }
     // A slow wave runs down the body, small at the neck and wide at the tail.
-    const loose = calm * (x < away ? 1 : 1 - 0.85 * smooth(x, 44, 48.5));
+    const loose = calm * (x < away ? 1 : 1 - 0.85 * smooth(x, 44, 53.5));
     const flinch = x < away ? 1.5 * smooth(x, burst - 3.2, away - 0.4) : 0;
     d.uniforms.nose.value.subVectors(points[0], points[1]).normalize();
     for (let i = joints - 1; i > 0; i--) {
@@ -568,8 +581,8 @@ export function genesis({ render, world, camera, actor, drip, light, reduced, ca
       d.uniforms.jaw.value = 0.09 + open;
       d.uniforms.time.value = x * calm;
       d.uniforms.sunlit.value = sunNow;
-      d.uniforms.melt.value = smooth(x, wound, 51.6);
-      d.mesh.visible = x < 51.6;
+      d.uniforms.melt.value = smooth(x, 55.8, 59.2);
+      d.mesh.visible = x < 59.2;
       d.ring.tail.value = x < away ? d.tail : 99;
       d.braid.tail.value = x < away ? -99 : d.tail;
       d.ring.time.value = d.braid.time.value = x * calm;
@@ -619,7 +632,7 @@ export function genesis({ render, world, camera, actor, drip, light, reduced, ca
       } else {
         const turn = reduced ? 0 : -0.8 * (1 - smooth(x, 0, 27.5)) + 0.1 * smooth(x, 32, 41),
           rise = reduced ? 0.12 : mix(0.4, 0.06, smooth(x, 3, 28));
-        const far = fit * (reduced ? 25 : mix(31, 25, smooth(x, 0, 27)) - 3.4 * smooth(x, 31.4, 38) + 3.6 * smooth(x, burst - 2.6, away));
+        const far = fit * (reduced ? 25 : mix(31, 25, smooth(x, 0, 27)) - 1.6 * smooth(x, 31.4, 38) + 1.8 * smooth(x, burst - 2.6, away));
         view(Math.sin(turn) * Math.cos(rise) * far, Math.sin(rise) * far, Math.cos(turn) * Math.cos(rise) * far, 0, 0, 0);
       }
     } else {
@@ -629,27 +642,27 @@ export function genesis({ render, world, camera, actor, drip, light, reduced, ca
       face.set(Math.cos(p), 0, Math.sin(p));
       way.copy(face).multiplyScalar(0.66).addScaledVector(heading, -0.75).addScaledVector(Y, 0.3).normalize();
       const far =
-        fit * (mix(27, 12.5, smooth(x, 42, 49.3)) - 2 * smooth(x, 49.5, 52.6) + 7 * smooth(x, 53.4, 56.2)) -
-        fit * (reduced ? 3 : 10.6) * smooth(x, 56.8, headland);
+        fit * (mix(27, 12.5, smooth(x, 42, 55.3)) - 2 * smooth(x, 55.5, 59) + 7 * smooth(x, 59.6, 62.4)) -
+        fit * (reduced ? 3 : 10.6) * smooth(x, 62.8, headland);
       eyeAt.copy(out).addScaledVector(way, far);
-      aim.copy(out).addScaledVector(face, -0.14 * far * (1 - smooth(x, 56.8, 59.4)));
+      aim.copy(out).addScaledVector(face, -0.14 * far * (1 - smooth(x, 62.8, 65.4)));
       view(eyeAt.x, eyeAt.y, eyeAt.z, aim.x, aim.y, aim.z);
       globe.position.copy(out);
-      globe.scale.setScalar(planetSize * mix(0.45, 1, smooth(x, 48.4, 51.2)));
-      globe.rotation.set(0.35, x * 0.13 * calm, 0.2);
-      globePaint.uniforms.form.value = smooth(x, 50.2, 53);
+      globe.scale.setScalar(planetSize * mix(0.45, 1, smooth(x, 53.6, 58)));
+      globe.rotation.set(0.35 * smooth(x, 56, 61), whirl(x) - phase(x) + 2.13, 0.2);
+      globePaint.uniforms.form.value = smooth(x, 56.8, 60.8);
       globePaint.uniforms.time.value = x * calm;
       drops.from.value.copy(out).addScaledVector(way, 12 * Math.min(1.4, fit)).addScaledVector(Y, 6.5 * fit).addScaledVector(heading, 2.5);
       drops.to.value.copy(out).addScaledVector(way, planetSize * 1.02);
-      drops.fall.value = 1.16 * clamp((x - 56.2) / 4, 0, 1) ** 1.35;
+      drops.fall.value = 1.16 * clamp((x - 62.2) / 4, 0, 1) ** 1.35;
       drops.size.value = 0.55;
     }
-    globe.visible = x > 48.4;
-    dropSpace.visible = x > 56.2;
+    globe.visible = x > 53.6;
+    dropSpace.visible = x > 62.2;
     deep.position.copy(lens.position);
   }
   function filmLand(x: number, t: number) {
-    const day = smooth(x, 71.2, 78.8);
+    const day = smooth(x, 77.2, 84.8);
     // The drops come down from the stars and break in the grass.
     const u = clamp((x - headland - 0.2) / (landed - headland - 0.2), 0, 1);
     drops.from.value.copy(sky);
@@ -657,31 +670,31 @@ export function genesis({ render, world, camera, actor, drip, light, reduced, ca
     drops.fall.value = u * u * 0.4 + u * 0.6 + 0.35 * Math.max(0, x - landed);
     drops.size.value = 0.95;
     dropWorld.visible = x < landed + 0.6;
-    gleams.visible = x > landed - 0.1 && x < 74;
-    gleam.bloom.value = (reduced ? 0.45 : 1) * smooth(x, landed - 0.1, landed + 0.5) * (1 - smooth(x, 64.6, 66.6));
-    swarm.visible = x > landed - 0.1 && x < 72.6;
+    gleams.visible = x > landed - 0.1 && x < 80;
+    gleam.bloom.value = (reduced ? 0.45 : 1) * smooth(x, landed - 0.1, landed + 0.5) * (1 - smooth(x, 70.6, 72.6));
+    swarm.visible = x > landed - 0.1 && x < 78.6;
     motes.time.value = x * calm;
     motes.power.value = smooth(x, landed - 0.1, landed + 0.4);
     motes.gather.value = clamp((x - landed) / 2.1, 0, 1);
-    motes.drain.value = smooth(x, 69.7, 72.3);
-    gleam.gaze.value = 0.95 * smooth(x, 70.3, 71.5) * (1 - smooth(x, 72, 73.8));
+    motes.drain.value = smooth(x, 75.7, 78.3);
+    gleam.gaze.value = 0.95 * smooth(x, 76.3, 77.5) * (1 - smooth(x, 78, 79.8));
 
-    actor.visible = x > 64.4;
-    const blink = (x > 71.55 && x < 71.7) || (x > 72.45 && x < 72.58) || (x > 76.1 && x < 76.22);
-    drip.recline(1 - clamp((x - 73.9) / 5, 0, 1), x > 69.95 && !blink);
+    actor.visible = x > 70.4;
+    const blink = (x > 77.55 && x < 77.7) || (x > 78.45 && x < 78.58) || (x > 82.1 && x < 82.22);
+    drip.recline(1 - clamp((x - 79.9) / 5, 0, 1), x > 75.95 && !blink);
     drip.eye(-1, motes.eyes.value[0]).addScaledVector(above, 0.02);
     drip.eye(1, motes.eyes.value[1]).addScaledVector(above, 0.02);
 
     // One long move: low in the grass, up over the face, then down and back
     // to the place where the player's own camera waits.
-    let over = smooth(x, 64.5, 67.6),
-      home = smooth(x, 72.6, 79.2);
+    let over = smooth(x, 70.5, 73.6),
+      home = smooth(x, 78.6, 85.2);
     if (reduced) {
-      over = x < 65.6 ? 0 : 1;
-      home = x < 73.4 ? 0 : 1;
+      over = x < 71.6 ? 0 : 1;
+      home = x < 79.4 ? 0 : 1;
     }
     const angle = mix(mix(0.2, 1.5, over), finalAngle, home),
-      far = mix(mix(7, 1.62 * near - 0.2 * smooth(x, 67.4, 71.6), over), finalReach, home);
+      far = mix(mix(7, 1.62 * near - 0.2 * smooth(x, 73.4, 77.6), over), finalReach, home);
     face.addVectors(motes.eyes.value[0], motes.eyes.value[1]).multiplyScalar(0.5);
     aim.copy(chest).lerp(face, smooth(over, 0.2, 1)).lerp(focus, smooth(home, 0, 0.8));
     heading.copy(ahead).lerp(lying, over * (1 - home)).normalize();
@@ -692,7 +705,7 @@ export function genesis({ render, world, camera, actor, drip, light, reduced, ca
     if (over < 1) {
       // At first the lens is down in the grass and watches the drops fall.
       way.lerpVectors(sky, chest, Math.min(1, drops.fall.value));
-      way.lerp(chest, 0.25 + 0.75 * smooth(x, 62.4, landed)).addScaledVector(above, 0.35);
+      way.lerp(chest, 0.25 + 0.75 * smooth(x, 68.4, landed)).addScaledVector(above, 0.35);
       shot.setFromRotationMatrix(basis.lookAt(low, way, above));
       const go = smooth(over, 0, 0.75);
       camera.position.lerpVectors(low, eyeAt, go);
@@ -712,14 +725,14 @@ export function genesis({ render, world, camera, actor, drip, light, reduced, ca
     }
     dim = Math.max(dim, smooth(x, headland - 0.7, headland) * (1 - smooth(x, headland + 0.05, headland + 0.9)));
     if (reduced)
-      for (let i = 0; i < 2; i++) dim = Math.max(dim, 1 - smooth(Math.abs(x - (i ? 73.4 : 65.6)), 0.15, 0.9));
+      for (let i = 0; i < 2; i++) dim = Math.max(dim, 1 - smooth(Math.abs(x - (i ? 79.4 : 71.6)), 0.15, 0.9));
     veil.tone.value.copy(glare > dim ? flash : dark);
     veil.cover.value = Math.max(dim, glare);
   }
   function film(x: number, t: number) {
     cover(x);
     if (x < headland) {
-      if (x < 51.8) for (let i = 0; i < 2; i++) swim(dragons[i], x);
+      if (x < 59.3) for (let i = 0; i < 2; i++) swim(dragons[i], x);
       filmSpace(x);
       burn(x);
       render(space, lens);

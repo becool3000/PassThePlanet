@@ -116,7 +116,7 @@ try {
   await press(13);
   await press(0);
   await filmStarts();
-  for (const words of ["first morning", "breath was ice", "That was the sun", "that was the world", "Half ember", "opened its eyes"]) {
+  for (const words of ["first morning", "breath was ice", "neither one won", "which was which", "Half ember", "opened its eyes"]) {
     const caption = await page.evaluate((text) => {
       for (let i = 0; i < 150; i++) {
         tick(-1, 250);
