@@ -20,7 +20,7 @@
 
 ### Turn 4 · Caelumbra’s Journey
 
-**[SarahDragon](https://github.com/sarahzoolu)** led Turn 4 and introduced Caelumbra, the new hero, with a matching look for all eight forms. The turn also brings a new opening film, painted lighting, skies, terrain, sea and trees, the meadow grass and wildflowers, a live title screen, music for every land, updates to the story and interface text, the Wayfinder Blade and its combat, and the story of the Hollow: the day the planet loses its colour and comes apart, eight rifts to win it back, the bridges of light between the lands, the mentors’ lost belongings, the battle at the core and the planet in flower. It names four more of the twelve peoples and gives nearly everyone in the story a voice.
+**[SarahDragon](https://github.com/sarahzoolu)** led Turn 4 and introduced Caelumbra, the new hero, with a matching look for all eight forms. The turn also brings a new opening film, painted lighting, skies, terrain, sea and trees, the meadow grass and wildflowers, a live title screen, music for every land, updates to the story and interface text, the Wayfinder Blade and its combat, and the story of the Hollow: the day the planet loses its colour and comes apart, eight rifts to win it back, the bridges of light between the lands, the mentors’ lost belongings, the battle at the core, the planet in flower and a last flight round it to say goodbye. It makes the scenery solid, adds [a guide to every puzzle](lore/PUZZLES.md), names four more of the twelve peoples and gives nearly everyone in the story a voice.
 
 ## Special thanks
 
