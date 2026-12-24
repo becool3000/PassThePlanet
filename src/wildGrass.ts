@@ -5,7 +5,7 @@ import * as T from "three";
 import { mentors, villagers } from "./atlas";
 import type { Climate } from "./climate";
 import type { Spring } from "./meadowGrass";
-import { climateAt, craterRadius, districts, height, hideaways, onRift, R, worn, type Obstacles } from "./world";
+import { climateAt, craterRadius, districts, height, hideaways, onRift, R, rootTuft, worn, type Obstacles } from "./world";
 
 // How thickly it grows, how tall, its tint, and how often it flowers.
 const countries: Record<Climate, [number, number, number, number, number, number]> = {
@@ -55,17 +55,12 @@ export function wildGrass(scene: T.Scene, shape: T.BufferGeometry, paint: (sprin
     people = [...Object.values(mentors), ...villagers.map((v) => v.pos)].map((p) => p.clone().normalize()),
     nooks = Object.values(hideaways);
   let walls: Obstacles[] = [];
-  const Y = new T.Vector3(0, 1, 0),
-    here = new T.Vector3(),
+  const here = new T.Vector3(),
     last = new T.Vector3(),
     side = new T.Vector3(),
     front = new T.Vector3(),
     look = new T.Vector3(),
     up = new T.Vector3(),
-    spot = new T.Vector3(),
-    size = new T.Vector3(),
-    turn = new T.Quaternion(),
-    spin = new T.Quaternion(),
     seat = new T.Matrix4(),
     near = new Int32Array(160),
     nearWall = new Int32Array(160);
@@ -129,9 +124,7 @@ export function wildGrass(scene: T.Scene, shape: T.BufferGeometry, paint: (sprin
     return false;
   }
   function put(at: number, cell: number, wide: number, tall: number, r: number, g: number, b: number, h: number) {
-    turn.setFromUnitVectors(Y, up).multiply(spin.setFromAxisAngle(Y, chance() * Math.PI * 2));
-    seat.compose(spot.copy(up).multiplyScalar(R + h - 0.05), turn, size.set(wide, tall, wide));
-    seat.toArray(seats.array, at * 16);
+    rootTuft(seat, up, h, chance() * Math.PI * 2, wide, tall).toArray(seats.array, at * 16);
     card.setXY(at, cell % 4, cell >> 2);
     const light = 0.9 + chance() * 0.16;
     tint.setXYZ(at, r * light, g * light, b * light);

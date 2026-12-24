@@ -32,7 +32,7 @@ import { portrait, portraits, mentorPortrait, welcome } from "./forms";
 import { icon, cut } from "./icons";
 import { species, wildlife, sightings, roostId } from "./wildlife";
 import { titlesByClimate, type Climate } from "./climate";
-import { play, playGem } from "./audio";
+import { musicVolume, play, playGem } from "./audio";
 import { shimmerDelay } from "./chime";
 import { beaconValue, flightPrice, type Progress } from "./progress";
 import type { Form } from "./drip";
@@ -62,6 +62,7 @@ interface Actions {
   resume: () => void;
 }
 export function createJournal(progress: Progress, up: T.Vector3, actions: Actions) {
+  musicVolume(progress.data.music);
   const el = document.createElement("section");
   el.id = "journal";
   el.setAttribute("role", "dialog");
@@ -126,7 +127,7 @@ export function createJournal(progress: Progress, up: T.Vector3, actions: Action
     if (known && f === "water") {
       if (progress.found.has("crown"))
         message =
-          "When I polish the pearls, I can see you swimming in them now. You’re part of our story, Solen.";
+          "When I polish the pearls, I can see you swimming in them now. You’re part of our story, Caelumbra.";
       else if (progress.pearls === 5)
         message = "All five! Bring them to the shell at the Pearl Palace. I will meet you in its reflection.";
       else if (progress.pearls) message = progress.pearls + " of the five pearls are home. " + person.hint;
@@ -331,7 +332,7 @@ export function createJournal(progress: Progress, up: T.Vector3, actions: Action
   }
   function atlas() {
     return `<div class="map-layout"><div class="sphere"><div class="chart"></div>
-      <small>Drag to turn · Red marks Solen<br>Dotted lines follow gem trails</small>
+      <small>Drag to turn · Red marks Caelumbra<br>Dotted lines follow gem trails</small>
       </div>
       <div class="regions"><div class="chapter" aria-live="polite">${chapterTitle()}</div>
         <div class="destinations">${destinations
@@ -564,7 +565,7 @@ export function createJournal(progress: Progress, up: T.Vector3, actions: Action
       ["Dig · Drink · Brew", "F · J · Space", "X · Y · A"],
       ["Level · practice · bet", "↑ ↓ · P · B", "↑ ↓ · X · LB"],
     ];
-    return `<h2>Play as Solen</h2><p>Tap Jump for a hop or hold for height. Jump just as you land to spring back up. Roll then jump for distance. Hold Drop and jump from rest for a backflip.</p>
+    return `<h2>Play as Caelumbra</h2><p>Tap Jump for a hop or hold for height. Jump just as you land to spring back up. Roll then jump for distance. Hold Drop and jump from rest for a backflip.</p>
     <p>Click the landscape to hide and lock the mouse. Move to look around. Press Esc to release the pointer. You can still drag if your browser blocks mouse capture.</p>
     <p>On touch, use the stick at left and drag the world to look around. Push fully to run. Tap a form at the top left to keep it active.</p>
     <table><thead><tr><th>Action</th><th>Keyboard</th><th>Gamepad</th></tr></thead><tbody>
@@ -575,6 +576,7 @@ export function createJournal(progress: Progress, up: T.Vector3, actions: Action
     const d = progress.data;
     return `<h2>Make it yours</h2><div class="lessons">
       ${action("volume", `<b>Sound</b><em>${Math.round(100 * d.volume)}%</em>`)}
+      ${action("music", `<b>Music</b><em>${Math.round(100 * d.music)}%</em>`)}
       ${action("motion", `<b>Reduce motion</b><em>${d.reduced ? "On" : "Off"}</em>`)}
       ${action("detail", `<b>Graphics</b><em>${d.detail ? "Full" : "Light"}</em>`)}
       ${action("speed", `<b>Mouse sensitivity</b><em>${Math.round(100 * d.sensitivity)}%</em>`)}
@@ -582,7 +584,7 @@ export function createJournal(progress: Progress, up: T.Vector3, actions: Action
       ${action("guide", `<b>Control hints</b><em>${d.guide ? "On" : "Off"}</em>`)}
       ${action("home", `<span><b>Return to the headland</b><small>Keep everything you have collected.</small></span>`)}
       </div><p>${progress.saved ? "Progress saves on this device." : "Storage is unavailable. Progress lasts for this session."}</p>
-      <h3>Adventure backup</h3><p>Carry Solen’s finds, powers and puzzle progress to another browser. Settings, race and digging records stay here.</p>
+      <h3>Adventure backup</h3><p>Carry Caelumbra’s finds, powers and puzzle progress to another browser. Settings, race and digging records stay here.</p>
       <div class="lessons">${action("export", "Download backup")}${action("import", "Choose a backup to combine")}</div>`;
   }
   const readers = [atlas, collection, powers, stories, controls, settings];
@@ -917,6 +919,7 @@ export function createJournal(progress: Progress, up: T.Vector3, actions: Action
     else if (what === "invert") d.invert = !d.invert;
     else if (what === "guide") d.guide = !d.guide;
     else if (what === "volume") d.volume = d.volume >= 0.99 ? 0 : Math.min(1, (Math.round(4 * d.volume) + 1) / 4);
+    else if (what === "music") musicVolume((d.music = d.music >= 0.99 ? 0 : (Math.round(5 * d.music) + 1) / 5));
     progress.save();
     actions.settings();
     render(true);

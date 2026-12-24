@@ -4,7 +4,7 @@
 // the whole planet goes dark.
 import * as T from "three";
 import { play } from "./audio";
-import { blight, everywhere, landReach, measure, survey } from "./blight";
+import { blight, emptied, everywhere, landReach, measure, survey } from "./blight";
 import { lessons, mentors, secrets, teachers, titles, type Region, type Secret } from "./atlas";
 import { adrift, after, faults, landAt, order, weigh } from "./faults";
 import { errandsFirst, tasksEach, tutors } from "./progress";
@@ -17,6 +17,7 @@ import type { createHud } from "./hud";
 import type { Area, Motion } from "./motion";
 import type { Progress } from "./progress";
 import type { Player } from "./sky";
+import { score } from "./score";
 import { createErrands } from "./errands";
 import { beats, belongings, elder, hollow, shardCount, sites, spanned, type Foe, type Line } from "./hollow";
 import { createPillars } from "./pillars";
@@ -153,6 +154,8 @@ export function createStory(
     // The land that is building a bridge, and the spans it had last time.
     building = -2,
     lit = 0,
+    // Its bridge has already begun to unroll.
+    begun = false,
     mark = "",
     looked = -1;
 
@@ -254,6 +257,8 @@ export function createStory(
     card.show(goal, now, total, step ? step.words : next < 0 ? "The heart is ready" : "Cross the bridge of light");
     if (land === building) {
       if (now > lit) {
+        if (!begun) score.bridge();
+        begun = true;
         play("shardGive");
         play("ring");
         quake = Math.max(quake, 0.12);
@@ -267,7 +272,7 @@ export function createStory(
       // Move on when the last errand is done, but never off a chosen path.
       const key = step ? step.key : "cross";
       if (key !== mark) guideOn();
-    }
+    } else begun = building === -2 && now > 0; // A saved bridge is not news.
     building = land;
     lit = now;
     mark = step ? step.key : "cross";
@@ -323,6 +328,8 @@ export function createStory(
     play("riftHeal");
   }
   function restore(i: number) {
+    // The music opens out as the land touches down, six seconds from here.
+    score.homecoming();
     dark.mend(
       i,
       () => rejoin(i),
@@ -511,6 +518,8 @@ export function createStory(
   }
   function frame(dt: number, shown: boolean, centre: T.Vector3) {
     time += dt;
+    score.battle(phase === "battle" || phase === "bound" || phase === "bare");
+    score.drained(told && emptied(centre));
     quake *= Math.exp(-dt * 0.75);
     if (quake < 0.002) quake = 0;
     for (let i = 0; i < sites.length; i++) {

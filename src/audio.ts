@@ -5,6 +5,7 @@ import { undertow } from "./undertow";
 import type { Climate } from "./climate";
 import { fieldSound } from "./soundscape";
 import { gemTone, shimmerDelay } from "./chime";
+import { openScore, score, scoreFrame, scoreState } from "./score";
 
 const S = CONFIG.sound,
   M = CONFIG.music;
@@ -19,11 +20,15 @@ const songEl: HTMLAudioElement[] = [],
 let landscape: ReturnType<typeof fieldSound> | null = null;
 let songFailed = false,
   track = 0,
+  visits = 0,
+  fresh = false,
   songQ = -1;
 let ctx: AudioContext | null = null,
   master: GainNode | null = null,
   // Music bus: songs and stems go through it so the commentator can duck them.
   musicBus: GainNode | null = null,
+  // All music, at the Music setting. It skips the compressor on the effects.
+  musicOut: GainNode | null = null,
   voiceGain: GainNode | null = null,
   bed: GainNode | null = null,
   deepGain: GainNode | null = null,
@@ -291,9 +296,24 @@ export function unlockAudio() {
     master.gain.value = S.volume*level;
     makeDripSounds(ctx);
     const comp = ctx.createDynamicsCompressor();
-    master.connect(comp).connect(ctx.destination);
+    // Music, a fight and a voice can meet, so the sum ends in a limiter. The
+    // gain before it takes back what the limiter adds to quiet sound.
+    const sum = ctx.createGain(),
+      limit = ctx.createDynamicsCompressor();
+    sum.gain.value = 0.82;
+    limit.threshold.value = -3;
+    limit.knee.value = 0;
+    limit.ratio.value = 20;
+    limit.attack.value = 0.002;
+    limit.release.value = 0.2;
+    sum.connect(limit).connect(ctx.destination);
+    master.connect(comp).connect(sum);
+    musicOut = ctx.createGain();
+    musicOut.gain.value = M.level * level * musicLevel;
+    musicOut.connect(sum);
     musicBus = ctx.createGain();
-    musicBus.connect(master);
+    musicBus.connect(musicOut);
+    openScore(ctx, musicBus);
     voiceGain = ctx.createGain();
     voiceGain.gain.value = CONFIG.comm.volume;
     voiceGain.connect(master);
@@ -327,19 +347,19 @@ const clips: Record<string, [string[], number]> = {
   bladeSwing: [["sfx/swing_01.mp3", "sfx/swing_02.mp3", "sfx/swing_03.mp3"], 0.3],
   bladeSpin: [["sfx/spin.mp3"], 0.42],
   bladeHit: [["sfx/hit_01.mp3", "sfx/hit_02.mp3", "sfx/hit_03.mp3"], 0.5],
-  quake: [["sfx/quake.mp3"], 0.85],
-  boom: [["sfx/boom.mp3"], 0.95],
+  quake: [["sfx/quake.mp3"], 0.6],
+  boom: [["sfx/boom.mp3"], 0.68],
   colourDrain: [["sfx/colour-drain.mp3"], 0.5],
   landBreak: [["sfx/land-break.mp3"], 0.8],
   landHome: [["sfx/land-home.mp3"], 0.95],
-  riftOpen: [["sfx/rift-open.mp3"], 0.8],
+  riftOpen: [["sfx/rift-open.mp3"], 0.6],
   riftHeal: [["sfx/rift-heal.mp3"], 0.6],
   thornBreak: [["sfx/thorn-break.mp3"], 0.6],
   hollowWave: [["sfx/hollow-wave_01.mp3", "sfx/hollow-wave_02.mp3"], 0.5],
   hollowVoice: [["sfx/hollow-voice.mp3"], 0.7],
   heartbeat: [["sfx/heartbeat.mp3"], 0.55],
   shardGive: [["sfx/shard-give.mp3"], 0.6],
-  bloomRise: [["sfx/bloom-rise.mp3"], 0.75],
+  bloomRise: [["sfx/bloom-rise.mp3"], 0.58],
 };
 const lastTake: Record<string, number> = {};
 async function loadClips(ac: AudioContext) {
@@ -381,8 +401,8 @@ export function play(name: string, loud = 1) {
 // Music for the end of the story: 0 under the ground, 1 when the planet blooms
 // and -1 for none. Each is fetched the first time it is needed.
 const themes: [string, number][] = [
-  ["music/the_core.mp3", 0.34],
-  ["music/the_bloom.mp3", 0.36],
+  ["music/the_core.mp3", 1],
+  ["music/the_bloom.mp3", 0.74],
 ];
 let themeNow = -1,
   themeGain: GainNode | null = null,
@@ -390,6 +410,7 @@ let themeNow = -1,
 export async function theme(i: number) {
   if (i === themeNow) return;
   themeNow = i;
+  score.lend(2, i >= 0);
   if (ctx && themeGain && themeSource) {
     themeGain.gain.setTargetAtTime(0, ctx.currentTime, 0.9);
     themeSource.stop(ctx.currentTime + 6);
@@ -413,10 +434,15 @@ export async function theme(i: number) {
   themeSource.connect(themeGain).connect(musicBus);
   themeSource.start();
 }
-// The page went out of sight, or came back.
+// The page went out of sight, or came back. All sound stops where it is.
+let sleep = 0;
 export function hushTheme(on: boolean) {
-  if (ctx && themeGain && themeNow >= 0)
-    themeGain.gain.setTargetAtTime(on ? 0 : themes[themeNow][1], ctx.currentTime, 0.2);
+  clearTimeout(sleep);
+  if (!ctx || !musicOut) return;
+  musicOut.gain.setTargetAtTime(on ? 0 : M.level * level * musicLevel, ctx.currentTime, on ? 0.06 : 0.3);
+  const ac = ctx;
+  if (on) sleep = window.setTimeout(() => void ac.suspend().catch(() => {}), 300);
+  else void ac.resume().catch(() => {});
 }
 
 // ---------- Commentator (batch 5) ----------
@@ -511,16 +537,22 @@ export function music(want: number, intensity: number, urgency: number) {
   if (!ready || !ctx) return;
   const now = ctx.currentTime;
   if (songFailed) {
+    score.lend(1, want > 0);
     stemMusic(want > 0, intensity, urgency, now);
     return;
   }
   if (want !== track) {
+    // The cloud city has two pieces and changes between them on every visit.
+    if (want === 1) visits++;
+    fresh = want === 1 && visits % 2 === 0;
+    score.inside(fresh ? "city" : "");
+    score.lend(1, want > 0 && !fresh);
     if (track > 0) songGain[track - 1].gain.setTargetAtTime(0, now, 0.5);
     track = want;
     songQ = -1;
-    if (track > 0) startSong(track - 1);
+    if (track > 0 && !fresh) startSong(track - 1);
   }
-  if (track === 0) return;
+  if (track === 0 || fresh) return;
   const q = Math.round(intensity * 20) * 32 + Math.round(urgency * 10);
   if (q === songQ) return;
   songQ = q;
@@ -549,6 +581,7 @@ function stemMusic(on: boolean, intensity: number, urgency: number, now: number)
 }
 export function outsideSound(place: Climate | null, day = 1, depth = 0) {
   landscape?.update(place, day, depth);
+  scoreFrame(place, day, depth);
 }
 // Based on the lens depth. The transition follows the picture when Drip
 // looks back at the beach or swims out of the reef.
@@ -604,6 +637,8 @@ export function audioState() {
     sea: deepLast,
     surroundings: landscape?.state(),
     volume: level,
+    music: musicLevel,
+    score: scoreState(),
     voiceLoaded,
     said,
     lastEvent,
@@ -633,10 +668,16 @@ export function musicPcm(lv: number[]) {
   return { sr: d.sampleRate, b64: btoa(b) };
 }
 
-let level=1;
+let level=1, musicLevel=1;
 export function volume(v:number) {
   level=v;
   if(master&&ctx)master.gain.setTargetAtTime(S.volume*level,ctx.currentTime,0.03);
+  musicVolume(musicLevel);
+}
+// The Music setting is a share of the Sound setting.
+export function musicVolume(v:number) {
+  musicLevel=v;
+  if(musicOut&&ctx)musicOut.gain.setTargetAtTime(M.level*level*musicLevel,ctx.currentTime,0.03);
 }
 
 // Short original one-shots synthesised once on first interaction.
@@ -742,8 +783,8 @@ const taleFiles = [
 ];
 const taleParts = { dark: 11, sun: 12, dawn: 13, ice: 14, flame: 15, burst: 16 };
 export type TalePart = keyof typeof taleParts;
-const taleMusic = 0.4,
-  taleVoice = 1.7;
+const taleMusic = 1.15,
+  taleVoice = 1.9;
 let taleBytes: Promise<ArrayBuffer | null>[] | null = null;
 export function prepareTale() {
   taleBytes ??= taleFiles.map((file) =>
@@ -756,12 +797,12 @@ export function prepareTale() {
 export function tale() {
   const ac = ctx,
     out = ac && master ? ac.createGain() : null,
-    score = ac && out ? ac.createGain() : null,
+    music = ac && out ? ac.createGain() : null,
     clips: (AudioBuffer | null)[] = [];
-  if (ac && out && score && master) {
+  if (ac && out && music && master && musicOut) {
     out.connect(master);
-    score.gain.value = taleMusic;
-    score.connect(out);
+    music.gain.value = taleMusic;
+    music.connect(musicOut);
   }
   let settled = false,
     piece: { source: AudioBufferSourceNode; gain: GainNode } | null = null,
@@ -780,7 +821,9 @@ export function tale() {
   void Promise.all(reading.slice(0, 11)).then(() => (settled = true));
   function start(i: number, dest: AudioNode, loud: number, fade = 0) {
     const clip = clips[i];
-    if (!ac || !clip || over || ac.state !== "running") return null;
+    // Sound that is still blocked holds the music back until the first press.
+    // A line or an effect would come too late by then.
+    if (!ac || !clip || over || (ac.state !== "running" && dest !== music)) return null;
     const source = ac.createBufferSource(),
       gain = ac.createGain();
     source.buffer = clip;
@@ -799,18 +842,18 @@ export function tale() {
     seconds: (line: number) => clips[line]?.duration ?? 0,
     speak(line: number) {
       const clip = clips[line];
-      if (!ac || !score || !out || !clip || !start(line, out, taleVoice)) return;
+      if (!ac || !music || !out || !clip || !start(line, out, taleVoice)) return;
       // The music leans back for each line and returns after it.
       const now = ac.currentTime;
-      score.gain.cancelScheduledValues(now);
-      score.gain.setTargetAtTime(taleMusic * 0.55, now, 0.18);
-      score.gain.setTargetAtTime(taleMusic, now + clip.duration, 0.5);
+      music.gain.cancelScheduledValues(now);
+      music.gain.setTargetAtTime(taleMusic * 0.42, now, 0.22);
+      music.gain.setTargetAtTime(taleMusic, now + clip.duration, 0.35);
     },
     cue(name: TalePart) {
-      if (!ac || !out || !score) return;
+      if (!ac || !out || !music) return;
       const i = taleParts[name];
       if (i > 13) {
-        start(i, out, name === "burst" ? 0.75 : 0.34);
+        start(i, out, name === "burst" ? 0.6 : 0.3);
         return;
       }
       if (piece) {
@@ -818,7 +861,7 @@ export function tale() {
         piece.gain.gain.setTargetAtTime(0, ac.currentTime, 0.7);
         piece.source.stop(ac.currentTime + 5);
       }
-      piece = start(i, score, 1, name === "dark" ? 1.5 : 0.05);
+      piece = start(i, music, 1, name === "dark" ? 1.5 : 0.05);
     },
     // Hold everything still while the page is out of sight.
     pause(on: boolean) {
@@ -828,8 +871,15 @@ export function tale() {
       over = true;
       if (!ac || !out) return;
       if (ac.state === "suspended") void ac.resume().catch(() => {});
-      out.gain.setTargetAtTime(0, ac.currentTime, gently ? 1.1 : 0.08);
-      setTimeout(() => out.disconnect(), gently ? 6000 : 700);
+      const now = ac.currentTime,
+        fade = gently ? 1.1 : 0.08;
+      out.gain.setTargetAtTime(0, now, fade);
+      music?.gain.cancelScheduledValues(now);
+      music?.gain.setTargetAtTime(0, now, gently ? fade : 0.25);
+      setTimeout(() => {
+        out.disconnect();
+        music?.disconnect();
+      }, gently ? 6000 : 1800);
     },
   };
 }

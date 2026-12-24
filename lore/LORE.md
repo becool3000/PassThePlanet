@@ -72,7 +72,7 @@ The oldest tellers say Light and Darkness were two dragons, one breathing ice an
 
 ## Turn 4 · The Hollow speaks
 
-The Hollow breaks the planet’s heart into eight shards and tears the surface open in eight places. In a single hour the colour drains out of every land, and everyone who lived there goes with it. With no heart to hold them, the lands break away and drift out from the dark. Only Caelumbra is left, face down in the ash. They get up. Each rift they close with the Wayfinder Blade brings one land and its people home. The land sinks back to its place beside the others, and what its people are given back they return as light: a bridge to the next land still adrift.
+The Hollow breaks the planet’s heart into eight shards and tears the surface open in eight places. In a single hour the colour drains out of every land, and everyone who lived there goes with it. With no heart to hold them, the lands break away and drift out from the dark. Only Caelumbra is left, face down in the ash. She gets up. Each rift she closes with the Wayfinder Blade brings one land and its people home. The land sinks back to its place beside the others, and what its people are given back they return as light: a bridge to the next land still adrift.
 
 When half the shards are home, the Hollow speaks for the first time. “You slipped away when the light met the dark. I am the place you left.” It is the space the stray spark left behind.
 
@@ -80,7 +80,7 @@ Queen Nymara’s three notes rang from the island of Three Bells. They were a wa
 
 With all eight shards together the heart beats again. The Hollow asks Caelumbra to come down.
 
-At the core the Hollow wears the shape Caelumbra left behind, first as an echo and then as a giant. When the blade has done all it can, there is nothing in front of Caelumbra but an empty place. No one had ever thought to fill it. They carry the shards in, one by one, and then stay.
+At the core the Hollow wears the shape Caelumbra left behind, first as an echo and then as a giant. When the blade has done all it can, there is nothing in front of Caelumbra but an empty place. No one had ever thought to fill it. She carries the shards in, one by one, and then stays.
 
 The Hollow keeps the heart warm now. Above it, the whole planet is in flower.
 

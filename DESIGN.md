@@ -24,6 +24,7 @@ Every unit direction gets one climate. `climateAt` chooses the closest district 
 - `src/world.ts` paints the ground, sea and foreground clouds by extending the built-in materials. `src/skylight.ts` holds the sky, haze and sunlight palette for each climate. `src/orchard.ts` shades the canopies.
 - Light added inside a shader ignores the sun. Scale it by the `daylight` uniform, which follows `day` from the frame loop, or it will glow at night.
 - `src/meadowGrass.ts` plants up to 9,600 crossed cards within 62 metres of the start: grass, leafy sprigs, coral poppies, buttercups and daisies. They share the painted sheet `src/meadow-cards.webp` and one draw. They have no collision and never affect play. Light graphics hides them and Reduce Motion stops the wind.
+- Seat every tuft with `rootTuft` in `src/world.ts`. The ground is drawn in triangles up to three metres wide that cut under the crests, so a tuft set at `height()` hangs in the air there. It also leans the foot of the tuft along the slope.
 - `src/wildGrass.ts` carries the same cards over the rest of the planet. It plants patches of about fourteen metres ahead of Caelumbra and lifts them behind, in one draw, and a patch always grows back the same way. `countries` sets how thickly each climate grows, its height, tint and flowers. Worn paths, people, trunks, walls, the crater and the rift grounds stay clear.
 - Clouds have torn edges and three flat washes: white over blue by day, amber at dusk and lamplit gold over navy at night. The distant ones are in the sky shader and the near ones in `cloudMat`, both in `src/world.ts`. Keep their colours in step. The sky noise hashes whole numbers: a `sin` hash loses precision here and cuts straight lines through the clouds.
 - A tilted lens softens the top and bottom of the finished picture and keeps a band around Caelumbra sharp (`src/ink.ts`). `softest` sets its strength. The opening film, Light graphics and all interface text stay sharp.
@@ -56,6 +57,10 @@ Caelumbra replaced Drip in Turn 4. The file `src/drip.ts`, `createDrip` and the 
 - At sea, `Motion.seaFloor` chooses between the seabed, a floating depth of 0.87 metres and the surface for Water Walking. Sink takes priority over Run. A spout retains its upward momentum as it clears the surface. Release Jump before launching the next one.
 - Render between fixed steps except during a warp or authored ride. `src/chase.ts` measures clearance from Caelumbra’s chest and raises the camera when a bank would obscure the player. Keep sight lines open through foreground props with `clearView` in `src/models.ts`.
 - The six-minute day drives lighting and clam behaviour. Waiting for the moon advances the light only. Guardian, dig and race clocks run independently.
+
+## The title
+
+`src/vista.ts` stages the title in the real world. It stands Caelumbra on `knoll` (`src/world.ts`), lifts the other lands, hides the cloud city, sets a low evening sun and moves the camera. `close()` puts everything back before the film or play begins. The wind of the headland blows across the view there, so her dress and hair stream to one side. Wide pages keep the left for the logo and menu, and tall pages put her in the middle. `drip.gaze` turns her head.
 
 ## The opening film
 
@@ -138,7 +143,7 @@ The rhythm dig decodes the recorded song as before. If both attempts fail, `src/
 | Terrain and visibility | `src/terrain.ts` builds the land and sea meshes. `src/horizon.ts` keeps a copy of the original transforms and colours so trees and clouds reappear correctly after a trip around the planet. |
 | Biome progression | `src/excursions.ts` holds perches and quest positions. `src/fieldwork.ts` coordinates the local activities. `src/wonders.ts` covers the remote landmarks. `src/fieldArt.ts` builds the scenery. |
 | Long crossings | `src/roads.ts` feeds the globe and waymarkers. `src/wildlife.ts` lists family sites. `src/flights.ts` and `src/kite.ts` handle sky rides. `src/shoals.ts` places open-water fish and updates the nearby schools. |
-| Effects and sound | `src/effects.ts` coordinates pooled bursts, splashes and trails. `src/spout.ts` bends the water column from the launch point to Caelumbra. `src/audio.ts` handles synthesis, music and speech. `src/soundscape.ts` generates a daytime loop for each climate and a night layer. The rhythm game keeps its own audio clock. |
+| Effects and sound | `src/effects.ts` coordinates pooled bursts, splashes and trails. `src/spout.ts` bends the water column from the launch point to Caelumbra. `src/audio.ts` handles synthesis, music and speech. `src/score.ts` chooses the piece for the place and the moment and fades between them. `src/soundscape.ts` generates a daytime loop for each climate and a night layer. The rhythm game keeps its own audio clock. |
 | Wingdian city, villagers, shop, Flight School and three glider tracks | `src/sky.ts` handles play, `src/skyfx.ts` handles effects and `src/config.ts` holds tuning values. |
 | Molepeople village and rhythm game | `src/mole.ts` manages the cavern and its lighting. `src/dig.ts` scores taps and holds in the Dig and Drink lanes. Tune in `src/moleconfig.ts`. |
 | Guardians | `src/guardian.ts` handles collisions, movement while unseen and rare interventions in quarrels. Tune in `src/guardianconfig.ts`. Saved positions are local to this browser. |

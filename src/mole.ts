@@ -11,6 +11,7 @@ import { MOLE } from "./moleconfig";
 import { digBeat } from "./digBeat";
 import { type Chart, autoChart, createDig, HOLDING, PENDING, J_PERFECT, J_GOOD, J_MISS, J_STUMBLE } from "./dig";
 import type { Player } from "./sky";
+import { score } from "./score";
 
 type Mode =
   | "surface"
@@ -1147,6 +1148,9 @@ export function createMole(
     document.body.classList.toggle("mole-on", m !== "surface");
     document.body.dataset.mine=m;
     const digging = m === "dig" || m === "ready" || m === "result" || m === "loading";
+    // The dig counts its own beats. The cave has its own music around it.
+    score.lend(4, digging);
+    score.inside(m === "surface" || m === "ascend" ? "" : "cave");
     actor.visible = m!=="ready" && m!=="loading";
     document.body.classList.toggle("mole-dig", digging);
     document.body.classList.toggle("mole-talk", m === "talk" || m === "shop");

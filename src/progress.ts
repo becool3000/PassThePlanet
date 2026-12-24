@@ -45,7 +45,7 @@ function beginAgain() {
     if (!sessionStorage.getItem(again)) return;
     sessionStorage.removeItem(again);
     const old = JSON.parse(localStorage.getItem(KEY) || "{}") || {},
-      kept = { edition: 2, volume: old.volume, reduced: old.reduced, sensitivity: old.sensitivity, invert: old.invert, detail: old.detail, guide: old.guide };
+      kept = { edition: 2, volume: old.volume, music: old.music, reduced: old.reduced, sensitivity: old.sensitivity, invert: old.invert, detail: old.detail, guide: old.guide };
     for (const key of journals) localStorage.removeItem(key);
     localStorage.setItem(KEY, JSON.stringify(kept));
   } catch {
@@ -53,7 +53,7 @@ function beginAgain() {
   }
 }
 beginAgain();
-// Solen starts with three hearts and can earn three more.
+// Caelumbra starts with three hearts and can earn three more.
 export const maxHearts = 3;
 export const mostHearts = 6;
 export const beaconValue = 250;
@@ -80,6 +80,7 @@ type RecordData = {
   ribbons: number;
   marks: Partial<Record<Task, number>>;
   volume: number;
+  music: number;
   reduced: boolean;
   sensitivity: number;
   invert: boolean;
@@ -88,7 +89,7 @@ type RecordData = {
   // How far the story has gone, and a bit for every closed rift.
   chapter: number;
   rifts: number;
-  // A bit for every lost thing Solen carries, and for every one returned.
+  // A bit for every lost thing Caelumbra carries, and for every one returned.
   pocket: number;
   gifts: number;
 };
@@ -97,7 +98,7 @@ const allLessons = schools.flatMap((s) => lessons[s]);
 const freeLessons = schools.map((s) => lessons[s][0].id);
 // What each mended land asks for before its bridge will hold. The first task is
 // its mentor's first lesson and the rest are any of its secrets, though these
-// ones can always be done with the forms that Solen has by then.
+// ones can always be done with the forms that Caelumbra has by then.
 export const tasksEach = 3;
 export const tutors: (Element | null)[] = ["water", "air", "rock", "forest", null, "fire", "ice", "star"];
 export const errandsFirst = [
@@ -165,6 +166,7 @@ export class Progress {
       ribbons: 0,
       marks: {},
       volume: typeof save.volume === "number" ? Math.max(0, Math.min(1, save.volume)) : 0.7,
+      music: typeof save.music === "number" ? Math.max(0, Math.min(1, save.music)) : 0.8,
       reduced: typeof save.reduced === "boolean" ? save.reduced : reduced,
       detail: save.detail !== false,
       guide: save.guide !== false,
@@ -344,7 +346,7 @@ export class Progress {
     this.save();
     return true;
   }
-  // Heart shards: one from every rift Solen closes.
+  // Heart shards: one from every rift Caelumbra closes.
   get shards() {
     let n = 0;
     for (let bits = this.data.rifts; bits; bits &= bits - 1) n++;
@@ -393,7 +395,7 @@ export class Progress {
   spanned(land: number) {
     return this.spans(land) >= this.spansOf(land);
   }
-  // Whether Solen can go to a land yet.
+  // Whether Caelumbra can go to a land yet.
   open(land: number) {
     if (this.data.chapter !== 1 || this.mended(land)) return true;
     const from = before(land);

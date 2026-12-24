@@ -453,8 +453,10 @@ export const CONFIG = {
     citySong: "music/above_the_frostline.mp3",
     raceSong: "music/glass_top_pole_position.mp3",
     // Song levels: city, race (the race song gets louder with intensity up to this).
-    cityLevel: 0.55,
-    raceLevel: 0.8,
+    cityLevel: 0.9,
+    raceLevel: 0.95,
+    // All music with Sound and Music at full. With the default settings a piece plays at about -20 LUFS.
+    level: 1.2,
     // Race song tempo lift on the last 3 rings (pitch kept).
     songPump: 0.04,
     // Wind loop level at top speed.
@@ -540,8 +542,8 @@ export const CONFIG = {
     ],
   },
   sound: {
-    // Master volume.
-    volume: 0.35,
+    // Master volume of effects and voices.
+    volume: 0.62,
     // Ring chime pitch (Hz), in the 1-4 kHz band for laptop speakers.
     ringHz: 1568,
     // Countdown tick pitch (Hz).

@@ -4,7 +4,7 @@ import * as T from "three";
 import { mentors, villagers } from "./atlas";
 import type { FlowerBed, Spring } from "./meadowGrass";
 import { randomStream } from "./models";
-import { climateAt, height, R } from "./world";
+import { climateAt, height, R, rootTuft } from "./world";
 
 const tiles = 72,
   patches = 1500,
@@ -21,13 +21,10 @@ export function createBloom(scene: T.Scene, bed: FlowerBed) {
     if (grown) return;
     grown = true;
     const rng = randomStream(20261),
-      up = new T.Vector3(0, 1, 0),
       dir = new T.Vector3(),
       side = new T.Vector3(),
       ahead = new T.Vector3(),
-      at = new T.Vector3(),
-      turned = new T.Quaternion(),
-      spin = new T.Quaternion();
+      at = new T.Vector3();
     const people = [...Object.values(mentors), ...villagers.map((v) => v.pos)].map((p) => p.clone().normalize());
     // Points spread evenly over the sphere, each with a field of its own.
     const plots = Array.from({ length: tiles }, (_, i) => {
@@ -68,13 +65,11 @@ export function createBloom(scene: T.Scene, bed: FlowerBed) {
           .normalize();
         const h = height(at);
         if (h < 1.05 || Math.abs(h - level) > 0.45 * q + 0.5) continue;
-        turned.setFromUnitVectors(up, at).multiply(spin.setFromAxisAngle(up, rng() * 6.283));
-        const kind = rng(),
+        const turn = rng() * 6.283,
+          kind = rng(),
           s = 0.5 + rng() * 0.36,
           light = 0.92 + rng() * 0.14;
-        plot.matrices.push(
-          new T.Matrix4().compose(at.multiplyScalar(R + h - 0.05), turned, new T.Vector3(s, s * 1.1, s)),
-        );
+        plot.matrices.push(rootTuft(new T.Matrix4(), at, h, turn, s, s * 1.1));
         plot.cells.push(kind < 0.22 ? Math.floor(kind * 13) : kind < 0.8 ? main : 4 + Math.floor(rng() * 4));
         plot.tints.push(light, light, light);
       }

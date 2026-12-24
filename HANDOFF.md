@@ -14,18 +14,19 @@ See [development and asset credits](CREDITS.md).
 - **The sky** has torn gouache clouds, white by day, amber at dusk and gold over navy at night.
 - **Caelumbra’s eyes** are one of frost and one of ember. The last sparks of the opening film light them.
 - **A new opening film.** Two dragons, one of ice and one of flame, breathe a sun into being and wind themselves into the planet. Their last breath falls to the headland and becomes Caelumbra. The narration in `public/voice/genesis_01.mp3` to `genesis_11.mp3` is one file for each line. If you record it again, the film fits itself to the new lengths.
-- **The Hollow wakes.** Play begins as usual, then the ground shakes, harder and closer together each time. The land Caelumbra is standing in loses its colour. The camera climbs and flies round the planet as eight rifts open and swallow the rest, holds in high orbit over the dark world, then falls back to Caelumbra, face down in the ash. They get up and the fight begins.
+- **The Hollow wakes.** Play begins as usual, then the ground shakes, harder and closer together each time. The land Caelumbra is standing in loses its colour. The camera climbs and flies round the planet as eight rifts open and swallow the rest, holds in high orbit over the dark world, then falls back to Caelumbra, face down in the ash. She gets up and the fight begins.
 - **The planet comes apart.** As each rift opens, its land breaks away along ragged borders and floats outward, with bare rock beneath it, the sea falling off its edges and the dark where the heart was showing through the gaps.
 - **An empty world.** Every place belongs to the land of one rift. While that rift is open the land has no colour, people, animals, gems or quests.
 - **The planet comes back together.** Closing a rift lifts the camera to orbit. The land sinks home, joins the ones already mended, and its colour and people return. Then the camera drops back to play.
 - **Bridges of light.** Each mended land builds a bridge to the next, one span for every task. The headland needs three tasks. Every other land needs three and its lost belonging returned to its owner. A card on the screen shows the spans and the next task, and the arrow leads to it. Whoever falls off is set back on the edge.
 - **Eight rifts**, one for the headland and one for each mentor’s country, are closed in one order: Sunrise Headland, Copper Bluffs, Cinder Caldera, Three Bells, Mirrorfrost Sound, Starfall Basin, Bramblebell Wood and Kite Highlands. Flight comes last, so nobody can fly to a land that is still closed. Each earns a shard of the planet’s heart. Thorns hold some hearts out of reach, some hearts circle the rift and some send out waves to jump. The Hollow fears one form in each land, and that form strikes twice as hard there.
 - **Black gloops** only live at the rifts and in the core. None wander the planet any more.
-- **The core.** With eight shards and the last land’s tasks done, the first rift becomes the way down. Under the planet Caelumbra meets an echo of themself, then a giant, and then an empty place that no blade can touch. The ending puts the whole planet in flower.
+- **The core.** With eight shards and the last land’s tasks done, the first rift becomes the way down. Under the planet Caelumbra meets an echo of herself, then a giant, and then an empty place that no blade can touch. The ending puts the whole planet in flower.
 - **Lost and found.** Each far rift gives back something a mentor lost. Take it home. Every second return adds a heart, up to six. The Journal’s World page lists open rifts, shards and anything Caelumbra is carrying.
 - **On the water** Caelumbra swims a front crawl and treads water at rest.
 - **Start from the beginning** on the title screen clears the journey on that device after asking first. Settings stay.
-- **The title pictures** are new paintings of the poppy meadow.
+- **The title screen** is live. Caelumbra stands on a knoll at the edge of the headland with the wind in her dress and hair, looks about and looks back at the player (`src/vista.ts`).
+- **Music** plays on the title, through the opening film and in every land, with pieces for night, the caves, the cloud city, drained ground, rift battles, a land coming home and a bridge opening (`src/score.ts`). The Journal has its own Music setting beside Sound.
 - **The Wayfinder Blade** has a three-stroke combo on F, left click while the mouse is locked, RB or the Blade touch button. RB no longer runs. RT still does.
 - **Story and interface text** now describe Caelumbra as a spark of Jamference. See [the story](lore/LORE.md).
 
@@ -46,7 +47,7 @@ Add `?rift=2` to the address, up to `?rift=8`, to start beside any rift with the
 
 ### Updated artwork
 
-The title pictures (`src/sunrise.webp` and `src/sunrise-phone.webp`), Journal portraits and icon (`public/solen.png`) show Caelumbra. After changing the hero model, run `node checks/render-portraits.mjs` to refresh the portraits.
+The Journal portraits and icon (`public/solen.png`) show Caelumbra. The title uses the live model. After changing the hero model, run `node checks/render-portraits.mjs` to refresh the portraits.
 
 ## First play
 
@@ -160,5 +161,5 @@ Use a WebGL 2 browser. If the browser blocks opening local files, serve the dire
 - Verify on physical phones, controllers and GPUs. Emulated touch, a scripted standard gamepad and software WebGL check behaviour only. A browser may require a click to reconnect mouse capture or enable sound.
 - Progress is per browser and origin. With storage blocked the game stays playable in memory. Save an adventure from Journal → Settings before closing the tab. Try combining a backup in another profile. Confirm the new gem balance and check that the local control settings, race and dig records are unchanged.
 - Wren’s four wing sets include matching gem charms. Check that an earlier purchase still grants both, that equipping is free and that buying another set costs plumes. Keep approved dialogue in sync with `lore/villager_lines.json`.
-- [The three Turn 2 tracks](CREDITS.md#turn-2-assets) still need confirmation of public redistribution rights from the original contributor. No new recorded music is included in this turn.
+- [The three Turn 2 tracks](CREDITS.md#turn-2-assets) still need confirmation of public redistribution rights from the original contributor. The music added in Turn 4 was written for this project.
 - Keep the fork and review workflow in [CONTRIBUTING.md](CONTRIBUTING.md). Only a successful official main push publishes to Pages.

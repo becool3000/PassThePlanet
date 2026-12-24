@@ -2,7 +2,7 @@
 // coral poppies and buttercups on crossed cards. Everything shares one sheet
 // and one draw. Purely decorative, with no collision.
 import * as T from "three";
-import { climateAt, height, place, R } from "./world";
+import { climateAt, height, R, rootTuft } from "./world";
 import { randomStream } from "./models";
 import { blightUniforms, drainedGLSL, witherGLSL } from "./blight";
 import sheet from "./meadow-cards.webp?url&inline";
@@ -125,16 +125,11 @@ export function createMeadowGrass(scene: T.Scene) {
 
   const rng = randomStream(42071),
     up = new T.Vector3(),
-    dummy = new T.Object3D(),
     matrices: T.Matrix4[] = [],
     cells: number[] = [],
     tints: number[] = [];
   function plant(cell: number, wide: number, tall: number) {
-    place(dummy, up, -0.05);
-    dummy.rotateY(rng() * Math.PI * 2);
-    dummy.scale.set(wide, tall, wide);
-    dummy.updateMatrix();
-    matrices.push(dummy.matrix.clone());
+    matrices.push(rootTuft(new T.Matrix4(), up, height(up), rng() * Math.PI * 2, wide, tall));
     cells.push(cell);
     const light = 0.9 + rng() * 0.16;
     tints.push(light * (0.96 + rng() * 0.08), light, light * (0.94 + rng() * 0.08));

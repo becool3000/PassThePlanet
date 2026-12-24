@@ -21,6 +21,7 @@ import { createGuardians } from "./guardian";
 import { GUARDIAN } from "./guardianconfig";
 import { clearings } from "./atlas";
 import { title } from "./title";
+import { vista } from "./vista";
 import { createInk } from "./ink";
 import { faults, setAdrift } from "./faults";
 const scene = new T.Scene(),
@@ -95,8 +96,10 @@ const up = new T.Vector3(0, 1, 0),
   right = new T.Vector3();
 let pitch = 0.245;
 const P: Player = { up, forward, altitude: height(up), velocity: 0 };
+const below_ = scene.children.length;
 const sky = CONFIG.skyEnabled ? createSky(scene, actor, P) : null;
-const fx = sky ? createSkyFx(scene, camera) : null;
+const fx = sky ? createSkyFx(scene, camera) : null,
+  aloft = scene.children.slice(below_);
 const mole = MOLE.enabled
   ? createMole(scene, actor, P, camera, { sun, fill, bg: sky_, fog: scene.fog as T.FogExp2 })
   : null;
@@ -593,6 +596,17 @@ arrival?.remove();
 const direct = ["play", "waking", "rift", "core", "speed", "bot", "molebot", "gday", "molego", "school", "gate"].some((k) =>
   params.has(k),
 );
+// The title and the opening film light the planet themselves.
+const moon = new T.Color(0x9fb4ff);
+function setLight(day: number, now: number, at: T.Vector3) {
+  sky_.copy(night).lerp(noon, day);
+  planet.update(now, day, camera, at, sun.position, 0, false, scene.fog as T.FogExp2, motion.reduced);
+  meadowGrass.update(now, true, detail, motion.reduced, actor.position);
+  sun.intensity = 0.62 + day * 1.83;
+  sun.color.copy(moon).lerp(planet.localLight.sunlight, day);
+  fill.intensity = 0.78 + day * 0.72;
+  fill.groundColor.copy(planet.localLight.ground);
+}
 let opening = direct
   ? null
   : title(
@@ -602,22 +616,27 @@ let opening = direct
         release();
         frame(0, true);
         const { genesis } = await import("./genesis");
-        // The film lights the headland itself, with the sun already where play
-        // will find it. At 1 this matches the frame above.
-        const moon = new T.Color(0x9fb4ff),
-          fog = scene.fog as T.FogExp2;
-        const light = (day: number, wind: number) => {
-          sky_.copy(night).lerp(noon, day);
-          planet.update(time + wind, day, camera, up, sun.position, 0, false, fog, motion.reduced);
-          meadowGrass.update(time + wind, true, detail, motion.reduced, actor.position);
-          sun.intensity = 0.62 + day * 1.83;
-          sun.color.copy(moon).lerp(planet.localLight.sunlight, day);
-          fill.intensity = 0.78 + day * 0.72;
-          fill.groundColor.copy(planet.localLight.ground);
-        };
+        // The sun is already where play will find it. At 1 this matches the
+        // frame above.
+        const light = (day: number, wind: number) => setLight(day, time + wind, up);
         return () => genesis({ render: ink.render, world: scene, camera, actor, drip, light, reduced: motion.reduced, caption });
       },
       controls.leaveTitle,
+      vista({
+        camera,
+        actor,
+        drip,
+        sun,
+        light(day, now, at) {
+          setLight(day, now, at);
+          farShore(camera, true, false, detail);
+          // A clear evening, so the far lands can be seen.
+          (scene.fog as T.FogExp2).density *= 0.5;
+          fill.position.copy(at);
+        },
+        aloft,
+        draw: (blur, focus) => ink.render(scene, camera, detail ? blur : 0, focus),
+      }),
     );
 renderer.setAnimationLoop(loop);
 function release() {

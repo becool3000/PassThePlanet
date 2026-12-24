@@ -1,4 +1,4 @@
-// The ink line for everything except Caelumbra, who carries a line of their own.
+// The ink line for everything except Caelumbra, who carries a line of her own.
 // The world is drawn into a frame that keeps its depth. A second pass finds
 // where one shape stands in front of another, or folds sharply, and inks it.
 //

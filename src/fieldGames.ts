@@ -6,6 +6,7 @@ import type { createHud } from "./hud";
 import type { createEffects } from "./effects";
 import type { Device } from "./controls";
 import { play } from "./audio";
+import { score } from "./score";
 import { WingRun, Choir, Footprint, beat } from "./trials";
 import { trialModels } from "./trialModels";
 
@@ -35,6 +36,8 @@ function rhythmDisplay() {
     prev = -1,
     assisted = false;
   function update(active: boolean, song: Choir, input: Device, onPad: boolean, reduced: boolean) {
+    // Leave the beat of the Choir Stone alone.
+    score.lend(8, active);
     if (el.hidden === active) el.hidden = !active;
     if (!active) return;
     const message = onPad ? controls[input][1] : "Move onto the round drum";

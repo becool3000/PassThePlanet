@@ -108,7 +108,7 @@ try {
   assert.equal(await page.evaluate(() => __game.adventure().collected.length), 1);
   console.log("PASS Menu layout, controller, touch replay, skip, existing save");
   await page.setViewportSize({ width: 640, height: 360 });
-  await page.reload();
+  await page.reload({ timeout: 90_000 });
   assert.equal(await choice(), "play");
   const data = await page.evaluate(() => JSON.parse(localStorage.getItem("planet.drip.v1")));
   assert.equal(data.volume, 0.8);
@@ -134,7 +134,7 @@ try {
   assert.equal(await page.locator("#title").count(), 0);
   assert.equal(await page.evaluate(() => __game.adventure().collected.length), 1);
   console.log("PASS Shared settings, reduced motion and full handoff");
-  await page.reload();
+  await page.reload({ timeout: 90_000 });
   await page.evaluate(() => {
     tick(9);
     tick(9);

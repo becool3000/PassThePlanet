@@ -1,6 +1,9 @@
 import { unlockAudio, playGem, prepareTale } from "./audio";
 import { startOver, type Progress } from "./progress";
 import type { Film } from "./genesis";
+import type { Vista } from "./vista";
+import { scoreStage } from "./score";
+import logo from "./logo.webp?url";
 import "./title.css";
 
 export function title(
@@ -8,6 +11,8 @@ export function title(
   apply: () => void,
   begin: (caption: HTMLElement) => Promise<() => Film>,
   release: () => void,
+  // The live view behind the menu.
+  view: Vista,
 ) {
   const root = document.createElement("section");
   root.id = "title";
@@ -31,11 +36,22 @@ export function title(
     held = "",
     previous = performance.now();
   const events = new AbortController();
+  view.open();
   // Let the title settle, then fetch the film quietly behind it.
   const early = setTimeout(() => {
     void import("./genesis").catch(() => {});
     void prepareTale();
   }, 1500);
+  // Some browsers let a page they know play at once. Everywhere else the theme
+  // waits for the first press of any kind.
+  scoreStage("title");
+  try {
+    const probe = new AudioContext();
+    setTimeout(() => {
+      if (probe.state === "running" && !done) unlockAudio();
+      void probe.close().catch(() => {});
+    }, 500);
+  } catch {}
   function buttons() {
     return Array.from(root.querySelectorAll("button"));
   }
@@ -52,11 +68,13 @@ export function title(
     clearTimeout(early);
     movie?.close();
     movie = undefined;
+    view.close();
     events.abort();
     root.remove();
     document.body.classList.remove("opening");
     release();
     done = true;
+    scoreStage("");
   }
   function choose(id: string) {
     unlockAudio();
@@ -67,6 +85,8 @@ export function title(
     }
     if (id === "story") {
       telling = true;
+      view.close();
+      scoreStage("film");
       root.className = "story waiting";
       root.innerHTML = '<p aria-live="polite"></p><button data-do="skip">Skip intro</button>';
       begin(root.querySelector("p")!).then(
@@ -124,7 +144,7 @@ export function title(
     const question = asking
       ? "<p>This clears every gem, power and mended rift on this device. Your settings stay.</p>"
       : "";
-    root.innerHTML = `<div class="painting"><i>✦</i><i>✦</i><i>✦</i></div><nav aria-label="${options ? "Settings" : asking ? "Start from the beginning" : "Main menu"}">${question}${items.map(([id, label]) => `<button data-do="${id}">${label}</button>`).join("")}</nav>`;
+    root.innerHTML = `<h1><img src="${logo}" alt="Pass the Planet"><i>✦</i><i>✦</i><i>✦</i></h1><nav aria-label="${options ? "Settings" : asking ? "Start from the beginning" : "Main menu"}">${question}${items.map(([id, label]) => `<button data-do="${id}">${label}</button>`).join("")}</nav>`;
     buttons().forEach(
       (b, i) =>
         (b.onpointerenter = (e) => {
@@ -158,6 +178,7 @@ export function title(
     "keydown",
     (e) => {
       if (e.altKey || e.metaKey || e.ctrlKey) return;
+      unlockAudio();
       e.stopImmediatePropagation();
       if (["ArrowDown", "ArrowUp", "Enter", "Space", "Escape", "Tab"].includes(e.code)) {
         e.preventDefault();
@@ -190,10 +211,12 @@ export function title(
     } catch {}
     if (key && key !== held) command(key);
     held = key;
-    if (movie) {
-      const now = performance.now();
-      elapsed += Math.min(0.25, (now - previous) / 1000);
-      previous = now;
+    const now = performance.now(),
+      dt = Math.min(0.25, (now - previous) / 1000);
+    previous = now;
+    if (!telling) view.draw(Math.min(0.05, dt), data.reduced);
+    else if (movie) {
+      elapsed += dt;
       if (elapsed >= movie.length) finish();
       else {
         movie.draw(elapsed);

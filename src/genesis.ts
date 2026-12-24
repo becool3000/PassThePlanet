@@ -1,5 +1,5 @@
 // The opening film. Two dragons wind out of the dark, make a sun and a world
-// between them, and leave one breath over for Solen.
+// between them, and leave one breath over for Caelumbra.
 //
 // Every shot is a function of one number, the story second. It is laid out for
 // the lines in `lines`, and stretches to fit however long each recording runs.
@@ -385,13 +385,13 @@ export function genesis({ render, world, camera, actor, drip, light, reduced, ca
     above = start.clone().normalize(),
     ahead = new T.Vector3(0, 0, -1).applyQuaternion(actor.quaternion),
     right = new T.Vector3(1, 0, 0).applyQuaternion(actor.quaternion);
-  // Solen starts out turned toward the player. This is the way their head lies.
+  // Caelumbra starts out turned toward the player. This is the way her head lies.
   const yaw = drip.pose.yaw,
     lying = new T.Vector3(Math.sin(yaw), 0, Math.cos(yaw)).applyQuaternion(actor.quaternion);
   const chest = start.clone().addScaledVector(lying, 0.95).addScaledVector(above, 0.35),
     sky = chest.clone().addScaledVector(above, 58).addScaledVector(ahead, 52).addScaledVector(right, -9),
     focus = start.clone().addScaledVector(above, 1.24);
-  // Read the player's own camera as an angle and a distance from Solen.
+  // Read the player's own camera as an angle and a distance from Caelumbra.
   const reach = found.position.clone().sub(focus),
     finalAngle = Math.asin(clamp(reach.dot(above) / reach.length(), -1, 1)),
     finalReach = reach.length();

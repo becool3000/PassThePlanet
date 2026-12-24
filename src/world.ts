@@ -135,7 +135,13 @@ const lawns = [
   ...islandSites.map((s) => site(s.dir, 7.5, 21, s.floor)),
   ...Object.values(hideaways),
 ];
-export const terrainSites = lawns.map(({ dir, flat }) => ({ dir, extent: Math.max(12, flat + 3) }));
+// Where Caelumbra stands on the title, at the lip of the headland. The camera is
+// low there, so the ground is drawn as finely as at a landmark.
+export const knoll = new T.Vector3(0.3133, 0.9359, -0.161).normalize();
+export const terrainSites = [
+  ...lawns.map(({ dir, flat }) => ({ dir, extent: Math.max(12, flat + 3) })),
+  { dir: knoll, extent: 16 },
+];
 const climates: { dir: T.Vector3; key: Climate }[] = [
   { dir: pole, key: "meadow" },
   { dir: direction(-5, -88), key: "sea" },
@@ -569,6 +575,47 @@ export function surfaceNormal(up: T.Vector3, floor: number, out: T.Vector3) {
   const dx = difference(up, across, r),
     dz = difference(up, along, r);
   return out.copy(up).addScaledVector(across, -dx).addScaledVector(along, -dz).normalize();
+}
+
+// Seat a tuft in the ground as it is drawn. The triangles of the open country are
+// three metres wide and cut under the crests, so take the lowest chord. The foot
+// leans with the slope while the blades still grow straight up.
+const aside = new T.Vector3(),
+  onward = new T.Vector3();
+export function rootTuft(out: T.Matrix4, up: T.Vector3, h: number, turn: number, wide: number, tall: number) {
+  aside.crossVectors(up, Math.abs(up.y) > 0.95 ? Z : Y).normalize();
+  onward.crossVectors(up, aside);
+  const step = 1.3 / R,
+    a = height(probe.copy(up).addScaledVector(aside, step).normalize()),
+    b = height(probe.copy(up).addScaledVector(aside, -step).normalize()),
+    c = height(probe.copy(up).addScaledVector(onward, step).normalize()),
+    d = height(probe.copy(up).addScaledVector(onward, -step).normalize()),
+    base = R - 0.05 + Math.max(h - 0.3, Math.min(h, (a + b) / 2, (c + d) / 2)),
+    dx = T.MathUtils.clamp((a - b) / 2.6, -0.9, 0.9),
+    dz = T.MathUtils.clamp((c - d) / 2.6, -0.9, 0.9),
+    x = Math.cos(turn) * wide,
+    z = Math.sin(turn) * wide,
+    e = out.elements;
+  // Two sides along the slope, and one straight up.
+  probe.copy(aside).multiplyScalar(x).addScaledVector(onward, z).addScaledVector(up, dx * x + dz * z);
+  e[0] = probe.x;
+  e[1] = probe.y;
+  e[2] = probe.z;
+  probe.copy(up).multiplyScalar(tall);
+  e[4] = probe.x;
+  e[5] = probe.y;
+  e[6] = probe.z;
+  probe.copy(aside).multiplyScalar(z).addScaledVector(onward, -x).addScaledVector(up, dx * z - dz * x);
+  e[8] = probe.x;
+  e[9] = probe.y;
+  e[10] = probe.z;
+  probe.copy(up).multiplyScalar(base);
+  e[12] = probe.x;
+  e[13] = probe.y;
+  e[14] = probe.z;
+  e[3] = e[7] = e[11] = 0;
+  e[15] = 1;
+  return out;
 }
 
 // Points on the sky and cavern decks use metres in their own local planes.
