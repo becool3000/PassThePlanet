@@ -12,6 +12,7 @@ import { CONFIG } from "./config";
 import { emptied } from "./blight";
 import { height, R } from "./world";
 import { play, playGem, prepareSong, prepareVoice, say, unlockAudio } from "./audio";
+import { silence, voiced } from "./spoken";
 
 export type Mode =
   | "ground"
@@ -1023,12 +1024,14 @@ export function createSky(scene: T.Scene, actor: T.Object3D, P: Player) {
     shopEl.classList.toggle("on", on);
   }
   function setTalk(i: number) {
+    if (i < 0 && talking >= 0) silence();
     talking = i;
     document.body.classList.toggle("sky-talk",i>=0);
     if(talkBtn)talkBtn.textContent=i>=0?"Close":TX.talkButton;
     talkText.set(i >= 0 ? lineFor(i) : "");
     talkEl.classList.toggle("on", i >= 0);
     if (i >= 0) {
+      voiced(TX.villagerLines[VC.list[i].id] || "");
       talks++;
       talked[i] = 1;
     }

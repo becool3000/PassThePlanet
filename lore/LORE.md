@@ -1,6 +1,6 @@
 # Lore bible: creation (Open planet turn)
 
-Scope of this turn: creation of the Wingdian, Guardian, Aletian, Molepeople and Humans. The other 7 of the 12 races (shown as ???) are left for later turns.
+Scope of this turn: creation of the Wingdian, Guardian, Aletian, Molepeople and Humans. The other 7 of the 12 races (shown as ???) are left for later turns. Turn 4 names four of them below and leaves three open.
 
 ## The story of Jamference (canon, approved 2026-12-19)
 
@@ -50,7 +50,7 @@ Every race leans a little toward Light or toward Darkness, the way one place lie
 ## Deferred (outside this turn's creation scope)
 - How the Aletian homeland sank (a later event, not creation).
 - How the five named peoples meet and relate to each other.
-- The other 7 races (???): for other participants.
+- The other 7 races (???): for other participants. Turn 4 names four. Three are still open.
 
 ## Turn 3–4 · The wanderer left behind
 
@@ -64,7 +64,7 @@ Caelumbra asks Mossbell how far the wood goes. The owl looks straight up. There�
 
 The little animals at the wildflowers know routes no mapmaker has walked. Ask one to show you the way and be ready to leave the ground.
 
-Caelumbra and the little black gloops leave all seven unnamed peoples open for future turns. No one has established where the gloops come from or whether they have any connection to the Hollow.
+Caelumbra and the little black gloops leave all seven unnamed peoples open for future turns. (Turn 4 names four of them.) No one has established where the gloops come from or whether they have any connection to the Hollow.
 
 ## Turn 4 · The Queen of the drowned city
 
@@ -85,6 +85,26 @@ The great stone head on Sunrise Headland has watched the Hollow since the first 
 There is an old silence between the two. When the last bell rang under the water and the city of the Aletians began to go down, the Guardian put out a hand to catch it. Guardians are slow. All that Nymara saw was a hand of stone above her city, and the sea closing. She settled on the same headland, within sight of that stone, and never spoke to it. It never told her otherwise, because she never asked.
 
 When the planet is in flower, she speaks to it at last. “Old one. All those years I believed that you had pushed us under.” “I put my hand out to catch you,” the Guardian says. “I have always been slow.” And the Queen says, “You were in time. Thank you.”
+
+## Turn 4 · Four more peoples
+
+Four of the peoples whose stories had not been told were already here. Caelumbra had learned from one of each.
+
+In the first forest, where Light came down through leaves for the very first time, the **Rootwardens** opened round eyes. They are owl-folk, and slow to speak. Each of them plants a tree at birth and lives beside it, and what one of them learns, the wood remembers in its rings. They lean toward Light. Mossbell’s tree has three hundred rings, and a kettle somewhere near the top.
+
+Where the first fire touched stone, the **Kilnborn** climbed out of the glow. They have warm scales and bright frills that stand up when they are pleased. They hold that nothing is broken, only waiting to be made again. A Kilnborn never throws away a cracked cup. They lean toward Light, and Saffra keeps the oldest kiln they have.
+
+In the long night at the pole, the **Rimefolk** learned to listen. They are whiskered and round and quick on the ice. A word lost in a snowstorm can cost a life, so they carry messages and they keep promises, and one is as heavy to them as the other. They lean toward Darkness, which is only a long night with friends in it. Skell has never once lost a letter, though one waited a good while to be read.
+
+Where the first star fell, the ground rang like a bowl, and the **Lampwings** unfolded from the light it left. They have the wings of moths. They tend small flames in great darkness and love the two alike, so they lean both ways and never settle. It is they who say that Light and Darkness dropped a stitch when they danced. Orra kept the thread.
+
+## Turn 4 · Three still untold
+
+That makes nine. Three remain, and there are only rumours of them. They are left for later turns.
+
+- **The people of the bells.** They are made of sound, it is said, and no one has ever seen one. The island of Three Bells may be all that is left of their city, or it may be the people themselves.
+- **The people of the far shore.** They keep no land. They follow the tide around the planet, and wherever you arrive they have only just left. The ashes of their fires are warm.
+- **The Twelfth.** Every people counts twelve, and not one of them can name the last. The Guardians were there on the first morning, and when they are asked they are quiet for a long time.
 
 ## Turn 4 · The two dragons
 

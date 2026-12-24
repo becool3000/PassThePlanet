@@ -9,6 +9,8 @@ import {
   schools,
   lessons,
   teachers,
+  peoples,
+  rumours,
   regions,
   titles,
   clues,
@@ -90,6 +92,7 @@ export function createJournal(progress: Progress, up: T.Vector3, actions: Action
   let page = 0,
     active = false,
     selected = 0,
+    aloud = false,
     teacher: Element | null = null;
   let picture = -1,
     prize = -1,
@@ -521,6 +524,16 @@ export function createJournal(progress: Progress, up: T.Vector3, actions: Action
         })
         .join("")}`;
   }
+  // The peoples Caelumbra has met, and what is said of the last three.
+  function twelve() {
+    const met = peoples.filter((p) => !p.tutor || progress.learned(p.tutor)),
+      left = peoples.length - met.length;
+    return `<h3>The twelve peoples · ${met.length} / ${peoples.length + rumours.length}</h3>
+      ${met.map((p) => `<p><b>${p.name}</b> · ${p.line}</p>`).join("")}
+      ${left ? `<p>${left === 1 ? "One more has" : left + " more have"} somebody waiting to teach you.</p>` : ""}
+      <p>Of the last three there are only rumours.</p>
+      ${rumours.map((r) => `<p><b>${r[0]}</b> · ${r[1]}</p>`).join("")}`;
+  }
   function stories() {
     const entry = (tile: number, name: string, line: string) => `<div class="field-note">${portrait(tile)}
       <p><b>${name}</b><br>${line}</p></div>`;
@@ -538,6 +551,7 @@ export function createJournal(progress: Progress, up: T.Vector3, actions: Action
           : ""
       }
       ${guardians(true)}
+      ${twelve()}
       <h3>Field notes</h3>${entry(7, "Black gloops", "They climb out of the rifts and go no further. They crouch just before they leap. Swing your blade, stomp or roll through them. Floating hearts heal you.")}
       ${
         secrets
@@ -662,7 +676,8 @@ export function createJournal(progress: Progress, up: T.Vector3, actions: Action
     backup.clear();
     active = false;
     el.hidden = true;
-    if (teacher) silence();
+    if (teacher || aloud) silence();
+    aloud = false;
     teacher = null;
     document.body.classList.remove("reading-book");
     actions.resume();
@@ -1010,6 +1025,7 @@ export function createJournal(progress: Progress, up: T.Vector3, actions: Action
       description = text;
       bonus = reward === "pearl" ? "pearl" : reward === "relic" ? "scroll" : "gem";
       open(-2, r);
+      aloud = voiced(text) > 0;
     },
   };
 }

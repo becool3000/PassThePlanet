@@ -12,6 +12,7 @@ import { digBeat } from "./digBeat";
 import { type Chart, autoChart, createDig, HOLDING, PENDING, J_PERFECT, J_GOOD, J_MISS, J_STUMBLE } from "./dig";
 import type { Player } from "./sky";
 import { score } from "./score";
+import { silence, voiced } from "./spoken";
 
 type Mode =
   | "surface"
@@ -1143,6 +1144,7 @@ export function createMole(
   let lastResult: Record<string, number | string> | null = null;
 
   function setMode(m: Mode) {
+    if (mode === "talk" || mode === "shop") silence();
     mode = m;
     timer = 0;
     document.body.classList.toggle("mole-on", m !== "surface");
@@ -1221,11 +1223,13 @@ export function createMole(
     if (k === NV) {
       shopSel = 0;
       H.shopM.set(VI.shop.greet);
+      voiced(VI.shop.greet);
       setMode("shop");
       return;
     }
     talkWho = k;
     talkLine = 0;
+    voiced(VI.npcs[k].lines[0]);
     // The villager turns to face you while you talk.
     const c = NFEST + k;
     const p = toLocal(P.up);
@@ -1240,7 +1244,10 @@ export function createMole(
   function nextLine() {
     talkLine++;
     if (talkLine >= VI.npcs[talkWho].lines.length) closeTalk();
-    else renderTalk();
+    else {
+      voiced(VI.npcs[talkWho].lines[talkLine]);
+      renderTalk();
+    }
   }
   function renderShop() {
     H.shopO.set(TX.shopOre + ": " + shop.ore);

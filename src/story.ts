@@ -67,11 +67,13 @@ function voice() {
     const line = queue.shift()!;
     who.textContent = line[0];
     words.textContent = line[1];
-    left = Math.max(2.1 + line[1].length * 0.052, voiced(line[1]) + 0.2);
+    const aloud = voiced(line[1]);
+    left = Math.max(2.1 + line[1].length * 0.052, aloud + 0.2);
     box.classList.add("on");
     const deep = line[0] === hollow;
     box.classList.toggle("hollow", deep);
-    if (deep) play("hollowVoice");
+    // The dark breathes under its words.
+    if (deep) play("hollowVoice", aloud ? 0.4 : 1);
   }
   function rest() {
     box.classList.remove("on");

@@ -114,6 +114,25 @@ export const teachers = {
   },
 } as const;
 
+// The twelve peoples of Jamference. A people is known once Caelumbra has learned
+// from one of them. The last three are only rumours, left for later turns.
+export const peoples: { name: string; tutor?: Element; line: string }[] = [
+  { name: "Guardians", line: "Giants of the stone core. Nobody has ever seen one move." },
+  { name: "Humans", line: "They stood up on the open shore, where Light and Darkness touched alike." },
+  { name: "Aletians", tutor: "water", line: "People of the sea. Their city sank, and their Queen did not." },
+  { name: "Molepeople", tutor: "rock", line: "They woke in the deep earth, and sing to it so that it sings back." },
+  { name: "Kilnborn", tutor: "fire", line: "They rose where fire first touched stone. Nothing is broken, they say, only waiting to be made again." },
+  { name: "Rimefolk", tutor: "ice", line: "They learned to listen in the long polar night. They carry messages and keep promises." },
+  { name: "Lampwings", tutor: "star", line: "They unfolded from the first fallen star. They tend small lights in great darkness." },
+  { name: "Rootwardens", tutor: "forest", line: "Owl-folk of the first forest. Each plants a tree at birth, and the wood remembers for them." },
+  { name: "Wingdian", tutor: "air", line: "They live in the high air, where Light struck first, and race the winds they were born on." },
+];
+export const rumours: [name: string, line: string][] = [
+  ["The people of the bells", "Made of sound, it is said. No one has ever seen one."],
+  ["The people of the far shore", "They follow the tide. Wherever you arrive, they have only just left."],
+  ["The Twelfth", "Every people counts twelve. Not one of them can name the last."],
+];
+
 export type Unlock = Power | "tidegate" | "windway" | "tunnel";
 export interface Lesson {
   id: Unlock;
