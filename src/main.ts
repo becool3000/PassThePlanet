@@ -21,7 +21,6 @@ import { createGuardians } from "./guardian";
 import { GUARDIAN } from "./guardianconfig";
 import { clearings } from "./atlas";
 import { title } from "./title";
-import { jamference } from "./jamference";
 import { createInk } from "./ink";
 const scene = new T.Scene(),
   camera = new T.PerspectiveCamera(57, 1, 0.05, 650);
@@ -573,10 +572,24 @@ let opening = direct
   : title(
       adventure.progress,
       adventure.settings,
-      (caption) => {
+      async (caption) => {
         release();
         frame(0, true);
-        return jamference(ink.render, scene, camera, actor, motion.reduced, caption);
+        const { genesis } = await import("./genesis");
+        // The film lights the headland itself, with the sun already where play
+        // will find it. At 1 this matches the frame above.
+        const moon = new T.Color(0x9fb4ff),
+          fog = scene.fog as T.FogExp2;
+        const light = (day: number, wind: number) => {
+          sky_.copy(night).lerp(noon, day);
+          planet.update(time + wind, day, camera, up, sun.position, 0, false, fog, motion.reduced);
+          meadowGrass.update(time + wind, true, detail, motion.reduced);
+          sun.intensity = 0.62 + day * 1.83;
+          sun.color.copy(moon).lerp(planet.localLight.sunlight, day);
+          fill.intensity = 0.78 + day * 0.72;
+          fill.groundColor.copy(planet.localLight.ground);
+        };
+        return () => genesis({ render: ink.render, world: scene, camera, actor, drip, light, reduced: motion.reduced, caption });
       },
       controls.leaveTitle,
     );

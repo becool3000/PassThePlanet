@@ -66,6 +66,10 @@ The little animals at the wildflowers know routes no mapmaker has walked. Ask on
 
 Solen and the little black gloops leave all seven unnamed peoples open for future turns. No one has established where the gloops come from or whether they have any connection to the Hollow.
 
+## Turn 4 · The two dragons
+
+The oldest tellers say Light and Darkness were two dragons, one breathing ice and one flame, who hated and loved each other because there was nobody else. Their breath made the sun, their embrace made the world, and the one breath left over became Solen.
+
 ## Turn 4 · The Hollow speaks
 
 The Hollow breaks the planet’s heart into eight shards and tears the surface open in eight places. In a single hour the colour drains out of every land, and everyone who lived there goes with it. Only Solen is left, face down in the ash. They get up. Each rift they close with the Wayfinder Blade brings one land and its people home.

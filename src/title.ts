@@ -1,12 +1,12 @@
-import { unlockAudio, playGem } from "./audio";
+import { unlockAudio, playGem, prepareTale } from "./audio";
 import { startOver, type Progress } from "./progress";
-import type { jamference } from "./jamference";
+import type { Film } from "./genesis";
 import "./title.css";
 
 export function title(
   progress: Progress,
   apply: () => void,
-  begin: (caption: HTMLElement) => ReturnType<typeof jamference>,
+  begin: (caption: HTMLElement) => Promise<() => Film>,
   release: () => void,
 ) {
   const root = document.createElement("section");
@@ -19,7 +19,9 @@ export function title(
   try {
     returning ||= localStorage.getItem("planet.intro") === "seen";
   } catch {}
-  let movie: ReturnType<typeof jamference> | undefined;
+  let movie: Film | undefined;
+  // The opening has been asked for. The film itself may still be loading.
+  let telling = false;
   let selected = 0,
     options = false,
     // Starting over clears the save, so it asks first.
@@ -29,6 +31,11 @@ export function title(
     held = "",
     previous = performance.now();
   const events = new AbortController();
+  // Let the title settle, then fetch the film quietly behind it.
+  const early = setTimeout(() => {
+    void import("./genesis").catch(() => {});
+    void prepareTale();
+  }, 1500);
   function buttons() {
     return Array.from(root.querySelectorAll("button"));
   }
@@ -42,6 +49,7 @@ export function title(
     try {
       localStorage.setItem("planet.intro", "seen");
     } catch {}
+    clearTimeout(early);
     movie?.close();
     movie = undefined;
     events.abort();
@@ -58,10 +66,20 @@ export function title(
       return;
     }
     if (id === "story") {
-      root.className = "story";
+      telling = true;
+      root.className = "story waiting";
       root.innerHTML = '<p aria-live="polite"></p><button data-do="skip">Skip intro</button>';
-      movie = begin(root.querySelector("p")!);
-      previous = performance.now();
+      begin(root.querySelector("p")!).then(
+        (open) => {
+          if (done) return;
+          movie = open();
+          previous = performance.now();
+        },
+        // Without its film the game simply begins.
+        () => {
+          if (!done) finish();
+        },
+      );
       select(0);
       return;
     }
@@ -117,7 +135,7 @@ export function title(
   }
   function command(key: string) {
     if (key === "Escape") {
-      if (movie) finish();
+      if (telling) finish();
       else if (options || asking) choose("back");
       return;
     }
@@ -125,7 +143,7 @@ export function title(
       buttons()[selected]?.click();
       return;
     }
-    if (!movie) select(selected + (key === "ArrowUp" ? -1 : 1));
+    if (!telling) select(selected + (key === "ArrowUp" ? -1 : 1));
   }
   root.onclick = (e) => {
     const id = (e.target as HTMLElement).closest("button")?.dataset.do;
@@ -176,8 +194,11 @@ export function title(
       const now = performance.now();
       elapsed += Math.min(0.25, (now - previous) / 1000);
       previous = now;
-      if (elapsed >= 12) finish();
-      else movie.draw(elapsed);
+      if (elapsed >= movie.length) finish();
+      else {
+        movie.draw(elapsed);
+        root.classList.remove("waiting");
+      }
     }
     return true;
   };

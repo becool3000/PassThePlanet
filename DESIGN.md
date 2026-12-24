@@ -48,6 +48,10 @@ Solen replaced Drip in Turn 4. The file `src/drip.ts`, `createDrip` and the save
 - Render between fixed steps except during a warp or authored ride. `src/chase.ts` measures clearance from Solen’s chest and raises the camera when a bank would obscure the player. Keep sight lines open through foreground props with `clearView` in `src/models.ts`.
 - The six-minute day drives lighting and clam behaviour. Waiting for the moon advances the light only. Guardian, dig and race clocks run independently.
 
+## The opening film
+
+`src/genesis.ts` plays the opening as a function of one story clock, which stretches to fit the length of each narration clip. `src/genesisPaint.ts` holds its shaders. The dragons are one straight model bent along a flight path. The film borrows Solen, the camera and the lights, and gives them back as they were whenever it ends.
+
 ## The story and the blade
 
 `src/story.ts` owns the chapters, captions, tremors and rift fights. `src/hollow.ts` holds the data. Each entry in `sites` is a rift with a place, a radius, waves of guards, closing lines and up to three twists: `thorns`, `surge` and `drift`. The rifts can be closed in any order, so `beats` follows the number of shards instead of the place. `chapter` and `rifts` in the save record how far the story has gone and which rifts are closed. The story is off when the page runs a scripted pilot or a changed speed. Captions never take the controls. Only the flight in `src/cataclysm.ts` and the falls into and out of the core do.

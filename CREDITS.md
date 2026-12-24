@@ -20,7 +20,7 @@
 
 ### Turn 4 · Solen’s Journey
 
-**[SarahDragon](https://github.com/sarahzoolu)** led Turn 4 and introduced Solen, the new hero, with a matching look for all eight forms. The turn also brings painted lighting, skies, terrain, sea and trees, the meadow grass and wildflowers on Sunrise Headland, updates to the story and interface text, the Wayfinder Blade and its combat, and the story of the Hollow: the day the planet loses its colour, eight rifts to win it back, the mentors’ lost belongings, the battle at the core and the planet in flower.
+**[SarahDragon](https://github.com/sarahzoolu)** led Turn 4 and introduced Solen, the new hero, with a matching look for all eight forms. The turn also brings a new opening film, painted lighting, skies, terrain, sea and trees, the meadow grass and wildflowers on Sunrise Headland, updates to the story and interface text, the Wayfinder Blade and its combat, and the story of the Hollow: the day the planet loses its colour, eight rifts to win it back, the mentors’ lost belongings, the battle at the core and the planet in flower.
 
 ## Special thanks
 
@@ -28,7 +28,7 @@ Thanks to the Jamference community for sharing ideas, following the devlogs and 
 
 ## Turn 4 assets
 
-Solen (`src/solen.glb`), the drawn faces (`src/solen-face.webp`) and the meadow plants (`src/meadow-cards.webp`) were modelled and painted for this project. The scabbard, the terrain, sea, sky and cloud shading and the loading emblem are made in code for this project and use its MIT licence. The Journal portraits and the icon in `public/solen.png` are rendered from the game’s own models. The Wayfinder Blade (`src/wayfinder-blade.glb`), the Hollow’s thorns (`src/hollow-thorn.glb`), the lost belongings (`src/lost-things.glb`), the stones of the core (`src/core-stones.glb`), the music for the core and the bloom (`public/music/the_core.mp3` and `public/music/the_bloom.mp3`) and the sounds in `public/sfx/` were modelled, written and synthesised for this project and use the same licence. The title pictures (`src/sunrise.webp` and `src/sunrise-phone.webp`) are new gouache paintings of the meadow with a render of Solen. They keep the Turn 3 logo. This turn adds no recordings, fonts or runtime libraries.
+Solen (`src/solen.glb`), the drawn faces (`src/solen-face.webp`) and the meadow plants (`src/meadow-cards.webp`) were modelled and painted for this project. The scabbard, the terrain, sea, sky and cloud shading and the loading emblem are made in code for this project and use its MIT licence. The Journal portraits and the icon in `public/solen.png` are rendered from the game’s own models. The Wayfinder Blade (`src/wayfinder-blade.glb`), the Hollow’s thorns (`src/hollow-thorn.glb`), the lost belongings (`src/lost-things.glb`), the stones of the core (`src/core-stones.glb`), the music for the core and the bloom (`public/music/the_core.mp3` and `public/music/the_bloom.mp3`) and the sounds in `public/sfx/` were modelled, written and synthesised for this project and use the same licence. So were the dragons (`src/dragon-body.glb` and `src/dragon-head.glb`) and the music and sounds of the opening film. Its temporary narration (`public/voice/genesis_*.mp3`) uses the Kokoro-82M voice model by hexgrad (Apache-2.0). The title pictures (`src/sunrise.webp` and `src/sunrise-phone.webp`) are new gouache paintings of the meadow with a render of Solen. They keep the Turn 3 logo. This turn adds no recordings, fonts or runtime libraries.
 
 ## Turn 3 assets
 

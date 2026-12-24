@@ -279,6 +279,13 @@ export function createDrip(actor: T.Group) {
     flare = 0;
   let drawn = 0,
     swing = 0;
+  let resting = false;
+  const still = new T.Vector3(),
+    stillTurn = new T.Vector3(),
+    stillTails = new T.Vector2(),
+    stillHands = [new T.Vector3(), new T.Vector3()],
+    stillFeet = [new T.Vector3(), new T.Vector3()],
+    stillToes = [0, 0];
   // Out of their depth, Solen treads water, and swims a front crawl to travel.
   let afloat = 0,
     crawl = 0,
@@ -783,11 +790,69 @@ export function createDrip(actor: T.Group) {
     settle();
     if (!reduced) pivot.rotation.z += Math.cos(pedals.crank) * 0.035 * pedals.rpm;
   }
+  // The opening finds Solen on their back in the grass. `lie` runs from 1,
+  // flat with the feet toward the lens, to 0, the exact pose they had before.
+  // The boots stay planted, so they sit up, gather and stand over their feet.
+  function recline(lie: number, awake: boolean) {
+    if (!resting) {
+      resting = true;
+      still.copy(pivot.position);
+      stillTurn.set(pivot.rotation.x, headGroup.rotation.x, tailPivot.rotation.z);
+      stillTails.set(tailL.rotation.x, tailR.rotation.x);
+      for (let i = 0; i < limbs.length; i++) {
+        stillHands[i].copy(limbs[i].hand.position);
+        stillFeet[i].copy(limbs[i].shoe.position);
+        stillToes[i] = limbs[i].shoe.rotation.x;
+      }
+    }
+    const up = 1 - lie,
+      sit = T.MathUtils.smootherstep(up, 0, 0.5),
+      rise = T.MathUtils.smootherstep(up, 0.42, 1),
+      angle = (PI / 2) * (1 - sit) - 0.62 * Math.sin(PI * rise) + stillTurn.x * rise,
+      c = Math.cos(angle),
+      n = Math.sin(angle);
+    pivot.rotation.x = angle;
+    pivot.position.y = mix(0.27, still.y, rise);
+    pivot.position.z = mix(mix(0.66, 0.36, sit), 0, rise);
+    headGroup.rotation.x = stillTurn.y * rise + 0.2 * sit * (1 - rise);
+    tailPivot.rotation.z = mix(1.25, stillTurn.z, sit);
+    tailL.rotation.x = mix(0.05, stillTails.x, sit);
+    tailR.rotation.x = mix(0.05, stillTails.y, sit);
+    for (let i = 0; i < limbs.length; i++) {
+      const { s, hand, shoe } = limbs[i];
+      // Ground points are measured from the actor, then brought into the body.
+      let y = still.y + (stillFeet[i].y - 0.82) * pivot.scale.y - pivot.position.y,
+        z = stillFeet[i].z * pivot.scale.z - pivot.position.z;
+      shoe.position.set(
+        stillFeet[i].x * (1 + 0.5 * lie),
+        (y * c + z * n) / pivot.scale.y + 0.82,
+        (z * c - y * n) / pivot.scale.z,
+      );
+      shoe.rotation.x = stillToes[i] * rise - angle * sit * (1 - rise);
+      y = 0.1 - pivot.position.y;
+      z = 0.27;
+      hand.position.set(
+        s * mix(0.5, 0.34, sit),
+        mix(0.94, (y * c + z * n) / pivot.scale.y + 0.82, sit),
+        mix(0.12, (z * c - y * n) / pivot.scale.z, sit),
+      );
+      hand.position.lerp(stillHands[i], rise);
+    }
+    face.cell.value.set(awake ? 0 : 1, 0);
+    settle();
+  }
+  // Where one eye is in the world, for the sparks that drain into it.
+  function eye(s: number, out: T.Vector3) {
+    headGroup.updateWorldMatrix(true, false);
+    return headGroup.localToWorld(out.set(s * 0.078, -0.043, -0.215));
+  }
   // @frame-end
 
   return {
     animate,
     perform,
+    recline,
+    eye,
     grip: limbs[1].hand,
     pose,
     warmup(on: boolean) {
